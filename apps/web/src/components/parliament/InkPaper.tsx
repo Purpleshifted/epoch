@@ -312,8 +312,12 @@ export function InkPaper({ look = DEFAULT_INK, fogFar }: { look?: InkPaperLook; 
       gl.render(quad.sBlur, quad.cam);
     };
     const rN = look.narrow * 0.5, rW = look.wide * 0.25;
-    pass(sceneRT.texture, nA, 1, 0, rN);
-    pass(nA.texture, nB, 0, 1, rN);
+    // (no narrow softening: a pass at radius 0 is a plain copy at half size — its five taps fall on one point and weigh
+    // 1 — so the second one only copied that copy: left out, the same picture, a half-size pass less; 2026-11-28 § 성능)
+    if (rN > 0) {
+      pass(sceneRT.texture, nA, 1, 0, rN);
+      pass(nA.texture, nB, 0, 1, rN);
+    } else pass(sceneRT.texture, nB, 1, 0, 0);
     pass(nB.texture, wA, 1, 0, rW);
     pass(wA.texture, wB, 0, 1, rW);
     pass(wB.texture, wA, 1, 0, rW);
@@ -360,8 +364,11 @@ export function InkPaper({ look = DEFAULT_INK, fogFar }: { look?: InkPaperLook; 
         presentDepth.uOcclude.value = 0;
         // (the present's softening is done with its targets: the future's reuses them, the same passes at its radii)
         const fN = Math.max(0, futureInk.narrow) * 0.5, fW = Math.max(0, futureInk.wide) * 0.25;
-        pass(FR.texture, nA, 1, 0, fN);
-        pass(nA.texture, nB, 0, 1, fN);
+        // (as the present's: at radius 0 one copy)
+        if (fN > 0) {
+          pass(FR.texture, nA, 1, 0, fN);
+          pass(nA.texture, nB, 0, 1, fN);
+        } else pass(FR.texture, nB, 1, 0, 0);
         pass(nB.texture, wA, 1, 0, fW);
         pass(wA.texture, wB, 0, 1, fW);
         pass(wB.texture, wA, 1, 0, fW);
