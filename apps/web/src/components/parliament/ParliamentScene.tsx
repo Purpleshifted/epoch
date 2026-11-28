@@ -621,7 +621,8 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
   // THE CANVAS'S OWN BUFFER (the lab's performance pass, 2026-11-28, docs/mobile-view-lab.md § 성능): on paper the frame
   // reaches the screen as one full-screen picture (InkPaper's compose) — the scene itself is drawn into InkPaper's own
   // targets, which never had samples — so the screen's 4× multisampling smoothed nothing but cost its resolve every frame
-  // (at 2160×3840 the largest single cost measured); it stays for the old view, which draws straight to the screen. Read
+  // (2–3 ms of a phone-size frame; at 2160×3840, 22–26 → 36 fps without it); it stays for the old view, which draws
+  // straight to the screen. Read
   // once, as the context is made (a context cannot change it): the page's saved look decides. And nothing reads the
   // canvas back here (no capture of this view), so its picture need not be kept after it is shown.
   const [canvasAA] = useState(() => !paper);
