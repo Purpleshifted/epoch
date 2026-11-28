@@ -24,7 +24,10 @@ import { Bloom, DepthOfField, EffectComposer, N8AO, Noise } from "@react-three/p
 import { useFlowerBloom } from "./plantCloudsGpu";
 import { VEG_FLOW_W, VegFlow, vegFlowSupported, type VegFlowKnobs } from "./vegFlow";
 import { useFutureRender } from "./futureLife";
-import { BONE_GLSL, boneLight, boneU, FOSSIL_AT_GLSL, pickClock, wayBoneShader, type FossilClock } from "./boneLook";
+import { BONE_GLSL, boneLight, boneU, FOSSIL_AT_GLSL, pickClock, type FossilClock } from "./boneLook";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { BlendFunction } from "postprocessing";
 import { Leva, button, buttonGroup, folder, levaStore, monitor, useControls as useLevaControls } from "leva";
 import * as THREE from "three";
@@ -86,7 +89,6 @@ import {
   type WalkConfig,
   type WaterConfig,
   type Border,
-  nearestOnBorder,
   villageBorders,
   DEFAULT_FUSE,
   DEFAULT_STUDY,
@@ -102,7 +104,7 @@ import { WALL_BUILD } from "@/lib/parliament/build";
 import { FutureVillage, futureGround, futureLink } from "./FutureVillage";
 import { FutureUnder, futureUnder } from "./FutureUnder";
 import { FutureExcavatorsWall, wallMeetSkip } from "./FutureExcavatorsWall";
-import { PointLod } from "./PointLod";
+import { PointFrame, PointLod } from "./PointLod";
 import { excavatorsAt } from "@/lib/parliament/excavators";
 import { futureMeetRule, futureMeetRuleFrom } from "@/lib/parliament/futureMeetRule";
 import { wrapDist } from "@/lib/parliament/world";
@@ -985,6 +987,8 @@ interface WalkLook {
   /** A free end's dot (px); opacity of the kept lines (below the present). */
   walkDot: number;
   walkKeptOpacity: number;
+  /** The ways' lines' width (px). */
+  walkWidth: number;
   /** A way just over the threshold against one as trodden as can be: its brightness and its opacity (1 = no difference). */
   walkUseDim: number;
   walkUseFade: number;
@@ -1031,6 +1035,34 @@ function setSegmentUse(lines: THREE.LineSegments | null, use: Float32Array, buil
     col[i * 4 + 3] = fade + (1 - fade) * u;
   }
   lines.geometry.setAttribute("color", new THREE.BufferAttribute(col, 4));
+}
+
+/**
+ * THE WAYS AS LINES WITH A WIDTH (the artist, 2026-11-28: "길은 너무 가늘어서 안 보이고"): a GL line is one pixel, whatever
+ * is asked; these are drawn as quads (three's LineSegments2), `walkWidth` pixels wide. Their use (brighter and more there
+ * the more used) is in the colour: per-vertex alpha is not had, so the less used are darker instead of fainter.
+ */
+function setFatSegments(lines: LineSegments2, segs: Float32Array): void {
+  const g = new LineSegmentsGeometry();
+  if (segs.length >= 6) {
+    g.setPositions(segs);
+    // (white until the use comes: a colour for every vertex, or the line reads none)
+    g.setColors(new Float32Array(segs.length).fill(1));
+  }
+  lines.geometry.dispose();
+  lines.geometry = g;
+  lines.userData.n = segs.length / 3;
+}
+function setFatUse(lines: LineSegments2, use: Float32Array, buildAt: number, dim: number, fade: number): void {
+  const n = use.length;
+  if (!n || n !== lines.userData.n) return;
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = Math.max(0, Math.min(1, (use[i] - buildAt) / Math.max(1e-6, 1 - buildAt)));
+    const v = (dim + (1 - dim) * u) * (fade + (1 - fade) * u);
+    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = v;
+  }
+  (lines.geometry as LineSegmentsGeometry).setColors(col);
 }
 
 /** Free ends [x, y, z, weight] × n into a points cloud (positions only: the dot takes the line's colour). */
@@ -1569,8 +1601,29 @@ function SpaceWorld({
   const stageMax = useRef<{ ms: number; at: number; stages: Record<string, number> }>({ ms: 0, at: 0, stages: {} });
   // the ticker reads the latest props through this ref
   const live = useRef({ fold, boxCfg, showEdges, wear, nature, lodNear, lodMid, farFactor, weather, fuse, immutable, bake, water, noAxis, walk, density, pathLook, onStats, resin });
-  const walkLive = useRef<THREE.LineSegments>(null);
-  const walkKept = useRef<THREE.LineSegments>(null);
+  // (the ways' lines, as quads of a width: setFatSegments)
+  const walkLines = useMemo(() => {
+    const mk = (kept: boolean) => {
+      const l = new LineSegments2(new LineSegmentsGeometry(), new LineMaterial({ vertexColors: true, linewidth: 2.5, transparent: true, depthWrite: !kept }));
+      l.frustumCulled = false;
+      l.userData.n = 0;
+      return l;
+    };
+    return { live: mk(false), kept: mk(true) };
+  }, []);
+  useEffect(() => () => {
+    for (const l of [walkLines.live, walkLines.kept]) {
+      l.geometry.dispose();
+      l.material.dispose();
+    }
+  }, [walkLines]);
+  useEffect(() => {
+    for (const [l, op] of [[walkLines.live, 1], [walkLines.kept, walkLook.walkKeptOpacity]] as const) {
+      l.material.color.set(walkLook.walkColor);
+      l.material.linewidth = walkLook.walkWidth;
+      l.material.opacity = op;
+    }
+  }, [walkLines, walkLook.walkColor, walkLook.walkWidth, walkLook.walkKeptOpacity]);
   // how used each walkway is (per vertex), and its look applied (again when the look's knobs turn)
   const walkUse = useRef<{ live: Float32Array; kept: Float32Array } | null>(null);
   const walkUseLook = useRef({ buildAt: 0.45, dim: 1, fade: 1 });
@@ -1578,14 +1631,13 @@ function SpaceWorld({
   const applyWalkUse = useCallback(() => {
     const u = walkUse.current, l = walkUseLook.current;
     if (!u) return;
-    setSegmentUse(walkLive.current, u.live, l.buildAt, l.dim, l.fade);
-    setSegmentUse(walkKept.current, u.kept, l.buildAt, l.dim, l.fade);
+    setFatUse(walkLines.live, u.live, l.buildAt, l.dim, l.fade);
+    setFatUse(walkLines.kept, u.kept, l.buildAt, l.dim, l.fade);
   }, []);
   useEffect(() => applyWalkUse(), [applyWalkUse, walk?.buildAt, walkLook.walkUseDim, walkLook.walkUseFade]);
   const endLive = useRef<THREE.Points>(null);
   const endKept = useRef<THREE.Points>(null);
   // (the ways' lines turning to bone: the mass's ruler and a slot's height — boneLook.ts)
-  const wayBone = useMemo(() => wayBoneShader(() => fuseU, () => live.current.boxCfg.unit), []);
   const dotTex = useMemo(() => dotTexture(), []);
   useEffect(() => () => dotTex.dispose(), [dotTex]);
   useEffect(() => {
@@ -1596,8 +1648,10 @@ function SpaceWorld({
   const pipeMats = useMemo(
     // (the kept pipes — below the present — turn to bone with the mass: boneLook.ts; the mass's uniforms are read when
     // the material is first drawn)
-    () => ({ live: corrodingPipeMaterial(walkLook.pipeColor, walkLook.pipeRoughness, walkLook.pipeMetalness), kept: corrodingPipeMaterial(keptPipeColor, walkLook.pipeRoughness, walkLook.pipeMetalness, () => fuseU) }),
-    [walkLook.pipeColor, keptPipeColor, walkLook.pipeRoughness, walkLook.pipeMetalness],
+    // (…ONLY WHILE THE PIPES ARE IN THE FOSSIL — 엉김 › 배관의 본줄기가 화석 덩어리에 들어감; the artist, 2026-11-28: "길이나 배관
+    // 화석화 끈 상태에서도 침식 시작하면 자동으로 묘한 상아빛 재질이 배관에도 적용이됨": off, they stay pipes, and corrode)
+    () => ({ live: corrodingPipeMaterial(walkLook.pipeColor, walkLook.pipeRoughness, walkLook.pipeMetalness), kept: corrodingPipeMaterial(keptPipeColor, walkLook.pipeRoughness, walkLook.pipeMetalness, fuse.fusePipes ? () => fuseU : undefined) }),
+    [walkLook.pipeColor, keptPipeColor, walkLook.pipeRoughness, walkLook.pipeMetalness, fuse.fusePipes],
   );
   useEffect(() => () => { pipeMats.live.dispose(); pipeMats.kept.dispose(); }, [pipeMats]);
   useEffect(() => {
@@ -1748,7 +1802,7 @@ function SpaceWorld({
     // (what was set again before its turn holds nothing any more: out of the queue, while it waits for frames)
     if (q.length > 256) chunkOps.current = q.filter((op) => op.kind !== "set" || op.mesh);
     chunkClockAt.current = m.clock0;
-    fuseStats.current = { ...fuseStats.current, fuseSide: m.stats };
+    if (m.stats) fuseStats.current = { ...fuseStats.current, fuseSide: m.stats };
     if (last.current) live.current.onStats({ ...last.current, ...focus.current, ...fuseStats.current, stages: stageMax.current, build: workerBuild.current });
     if (!(uploadBudget.current > 0)) drainChunks(Infinity);
   };
@@ -1801,6 +1855,9 @@ function SpaceWorld({
     }
     q.splice(0, i);
     chunkClock0.current = map.size ? chunkClockAt.current : null;
+    // (readable from DevTools / a headless check, as `__fuseGrow`: which chunks of the mass are on the screen — "b:" a
+    // building of whole stages, "l:" one melting away)
+    if (typeof window !== "undefined") (window as unknown as { __fuseChunkIds?: string[] }).__fuseChunkIds = [...map.keys()];
     if (i > 0) tallyScene();
   };
   /**
@@ -1913,8 +1970,8 @@ function SpaceWorld({
         ax.geometry.dispose();
         ax.geometry = g;
       }
-      setSegments(walkLive.current, p.walk.live);
-      setSegments(walkKept.current, p.walk.kept);
+      setFatSegments(walkLines.live, p.walk.live);
+      setFatSegments(walkLines.kept, p.walk.kept);
       walkUse.current = { live: p.walk.liveU, kept: p.walk.keptU };
       applyWalkUse();
       setWalkEnds(endLive.current, p.walk.liveEnds);
@@ -1951,6 +2008,8 @@ function SpaceWorld({
       botGround.shown = r.parts.cells;
       botGround.shownAt = performance.now();
     }
+    // (WHOLE STAGES: the buildings' masses, one chunk each — only those that changed: spaceModel takeChunks)
+    if (r.fuseChunks) applyChunksNow.current(r.fuseChunks);
     if (r.fuse) {
       // (the model's worker sends its one mesh EMPTY when the worker beside takes the mass over: nothing to fade
       // from, and the growing stays as that worker's chunks have set it)
@@ -1962,6 +2021,8 @@ function SpaceWorld({
     if (r.fuse) fuseStats.current = { ...fuseStats.current, fuseTris: r.fuse.index.length / 3, fuseResin: (r.fuse.index.length - r.fuse.resinStart) / 3 };
     // where the worker's time went: the slowest request of the last few is kept, so a heavy one can be read
     if (r.stages && (r.ms >= stageMax.current.ms || performance.now() - stageMax.current.at > 8000)) stageMax.current = { ms: r.ms, at: performance.now(), stages: r.stages };
+    // (the latest result's numbers, whatever its time — readable from DevTools / a headless check)
+    if (r.stages && typeof window !== "undefined") (window as unknown as { __stagesLast?: Record<string, number> }).__stagesLast = r.stages;
     workerBuild.current = r.build ?? "?";
     if (last.current) report({ ...last.current, ...focus.current, ...fuseStats.current, workerMs: r.ms, stages: stageMax.current, build: workerBuild.current });
   };
@@ -2198,9 +2259,15 @@ function SpaceWorld({
       // surely ends (all holes, or all thinning: between the two a share of the fossil stays for good)
       const dead = (() => {
         const ec = wx.erode, holes = rs.growDieHoles ?? 0;
-        if (!REDESIGN || !ec || !rs.growDie || !((ec.shift ?? 0) > 0) || (holes > 0.001 && holes < 0.999)) return undefined;
+        // (WHOLE STAGES: the going is carved into the mass itself, in steps — any mix of thinning and holes ends)
+        const whole = !!fu.wholeStages;
+        if (!REDESIGN || !ec || !rs.growDie || !((ec.shift ?? 0) > 0) || (!whole && holes > 0.001 && holes < 0.999)) return undefined;
         const perTop = Math.max(1, ec.slotSec ?? cfg.secPerUnit) / (ec.shift ?? 1);
         const slots = (min: number) => (Math.max(0, min) * 60) / perTop;
+        if (whole) {
+          const dieAfter = slots(rs.growDieAfterMin ?? 5.5), dieSpan = Math.max(1, slots(rs.growDieSpanMin ?? 8.5));
+          return { deep: Math.max(0, Math.min(1, rs.growDeep ?? 0.6)), at: dieAfter + dieSpan, after: (fossilWaitSec(ec) * 1.3) / perTop + 1, dieAfter, dieSpan, steps: Math.max(1, Math.round(fu.dieSteps ?? 3)) };
+        }
         // (every pixel of it gone: the patches of the going are behind by at most 1.5 × their share — FUSE_GONE_FRAG_BODY;
         // and a quarter more, for what a vertex reads of its neighbours' later hardening)
         const at = slots(rs.growDieAfterMin ?? 5.5) + Math.max(1, slots(rs.growDieSpanMin ?? 8.5)) * (holes >= 0.999 ? 1 + 1.5 * Math.max(0, rs.growDieRag ?? 0) : 1);
@@ -2263,15 +2330,9 @@ function SpaceWorld({
       </lineSegments>
       {/* WALKWAYS' pre-layer as lines: light grey, the kept ones (below the present) see-through; an end with nothing
           to arrive at any more is closed with a round dot */}
-      <lineSegments ref={walkLive} frustumCulled={false} visible={!!walk}>
-        <bufferGeometry />
-        <lineBasicMaterial color={walkLook.walkColor} vertexColors transparent />
-      </lineSegments>
-      <lineSegments ref={walkKept} frustumCulled={false} visible={!!walk}>
-        <bufferGeometry />
-        {/* (an old way turns to bone with the mass round it — the trace kept in the stone: boneLook.ts) */}
-        <lineBasicMaterial color={walkLook.walkColor} vertexColors transparent opacity={walkLook.walkKeptOpacity} depthWrite={false} onBeforeCompile={wayBone} customProgramCacheKey={() => "way-bone"} />
-      </lineSegments>
+      <primitive object={walkLines.live} visible={!!walk} />
+      {/* (the kept ways are drawn as they are: their bone look is gone with them out of the fossil — 2026-11-28) */}
+      <primitive object={walkLines.kept} visible={!!walk} />
       {(["live", "kept"] as const).map((w) => (
         <points key={w} ref={w === "live" ? endLive : endKept} frustumCulled={false} visible={!!walk}>
           <bufferGeometry />
@@ -2301,10 +2362,20 @@ function SpaceWorld({
       <group ref={chunkGroup} visible={fuse.enabled} />
       </group>
       {/* what is to come, inferred from the window's latest slots: apart from the column, above its top */}
-      {REDESIGN && !!density && <FutureVillage unit={boxCfg.unit} top={fuseU.uGrowTop} kindColor={KIND_COLOR} />}
+      {/* (the future layer is none of PointLod's: its points draw as they always did — the artist, 2026-11-28: "이거 미래 층에는
+          적용되면 안 됨"; an identity group, marked) */}
+      {REDESIGN && !!density && (
+        <group userData={{ noPointLod: true }}>
+          <FutureVillage unit={boxCfg.unit} top={fuseU.uGrowTop} kindColor={KIND_COLOR} />
+        </group>
+      )}
       {/* (far points clump — every point cloud of this scene with a size in the world, the hero shot's too: PointLod.tsx) */}
       {REDESIGN && <PointLod />}
-      {REDESIGN && !!density && <FutureUnder unit={boxCfg.unit} top={fuseU.uGrowTop} />}
+      {REDESIGN && !!density && (
+        <group userData={{ noPointLod: true }}>
+          <FutureUnder unit={boxCfg.unit} top={fuseU.uGrowTop} />
+        </group>
+      )}
       {/* the future's archaeologists, and the light where they meet a visitor (FutureExcavatorsWall.tsx, 2026-11-22) */}
       {REDESIGN && !!density && <FutureExcavatorsWall log={log} unit={boxCfg.unit} top={fuseU.uGrowTop} secPerUnit={boxCfg.secPerUnit} />}
       <group visible={!futureOnly()}>
@@ -2313,7 +2384,9 @@ function SpaceWorld({
         <bufferGeometry />
       </mesh>
       <lineSegments geometry={pathGeom} material={pathMat} frustumCulled={false} visible={!!pathLook} renderOrder={3} />
-      <points geometry={gatherGeom} material={gatherMat} frustumCulled={false} visible={!!nature && nature.reclaim} />
+      {/* (the vegetation on the buildings is none of PointLod's either — the artist, 2026-11-28: "건물 식생에도 적용 안 되게
+          해줘") */}
+      <points geometry={gatherGeom} material={gatherMat} frustumCulled={false} visible={!!nature && nature.reclaim} userData={{ noPointLod: true }} />
       </group>
     </>
   );
@@ -3130,8 +3203,6 @@ const useControls: typeof useLevaControls = ((...args: unknown[]) => {
  * is gone inside one and along a way that is walked, and is back where and when the tails have faded. Per frame
  * nothing is computed or uploaded.
  */
-/** The width of the clouds' texture (one texel per cloud, row after row). */
-const VEG_CLOUD_W = 256;
 /**
  * THE VEGETATION COMES AND GOES SOFTLY, AS THE LAYER ABOVE'S DOES (the artist, 2026-11-20: "글로벌 식생도 미래처럼 연속적으로
  * 움직이게 해줘"). Three things used to happen at once: every two seconds the people's share was written anew and every
@@ -3167,7 +3238,6 @@ uniform float uMix;
 uniform float uWaterMix;
 uniform float uSoft;
 uniform vec3 uLife;
-uniform sampler2D uCloudsFrom;
 uniform float uSway;
 uniform float uSwaySpeed;
 uniform float uOrganic;
@@ -3176,32 +3246,21 @@ uniform vec3 uSpan;
 uniform float uSize;
 uniform float uScale;
 uniform float uFull;
-// THE CLOUDS' MIDDLES (spots): one texel each (VEG_CLOUD_W wide); a point's position is then its offset from the
-// middle of its cloud (aCloud) — a cloud that moves is a few texels written, not every point re-uploaded
-uniform sampler2D uClouds;
-uniform float uCloudsOn;
-uniform float uHalf;
-// THE FLOW (vegFlow.ts): no clouds — each point's place is a texel of a texture the GPU writes anew every frame
-uniform sampler2D uFlow;
-uniform float uFlowOn;
+// THE CLOUDS' MIDDLES, WHERE THE FLOW HAS THEM NOW (vegFlow.ts: one texel a cloud, VEG_FLOW_W wide — or, where the
+// renderer cannot step them, where they were made); a point's position is its offset from the middle of its cloud
+uniform sampler2D uCenters;
 attribute float aCloud;
 attribute float aSeed;
 varying float vShade;
 void main() {
-  vec3 wp = position;
   float inBlock = 1.0;
-  if (uFlowOn > 0.5) {
-    wp = texelFetch(uFlow, ivec2(gl_VertexID % ${VEG_FLOW_W}, gl_VertexID / ${VEG_FLOW_W}), 0).xyz;
-  } else if (uCloudsOn > 0.5) {
-    int ci = int(aCloud + 0.5);
-    ivec2 ct = ivec2(ci % ${VEG_CLOUD_W}, ci / ${VEG_CLOUD_W});
-    vec4 cl = texelFetch(uClouds, ct, 0);
-    vec4 cf = texelFetch(uCloudsFrom, ct, 0);
-    // (on its way from where it stood: w of the one = when it set out, 0 = it stands; of the other = how long it takes)
-    float go = cl.w > 0.0 ? smoothstep(0.0, 1.0, (uLife.x - cl.w) / max(0.01, cf.w)) : 1.0;
-    vec3 mid = mix(cf.xyz, cl.xyz, go);
-    // IT WANDERS, BREATHES AND TURNS: a phase and a pace of its own (from its number), two turns of unlike lengths
-    // on each axis so the path does not close soon; the points draw in and out ring by ring, and go round the middle
+  vec3 wp = position;
+  int ci = int(aCloud + 0.5);
+  vec3 mid = texelFetch(uCenters, ivec2(ci % ${VEG_FLOW_W}, ci / ${VEG_FLOW_W}), 0).xyz;
+  {
+    // ROUND ITS FLOWING MIDDLE IT WANDERS, BREATHES AND TURNS: a phase and a pace of its own (from its number), two
+    // turns of unlike lengths on each axis so the path does not close soon; the points draw in and out ring by ring,
+    // and go round the middle
     float cn = float(ci);
     float ph = fract(sin(cn * 12.9898) * 43758.5453) * 6.2832;
     float tt = uLife.x * uSwaySpeed * (0.7 + 0.6 * fract(cn * 0.618));
@@ -3211,9 +3270,10 @@ void main() {
     vec3 off = vec3(ct2 * position.x - st2 * position.z, position.y, st2 * position.x + ct2 * position.z);
     off *= 1.0 + uOrganic * 0.3 * sin(tt * 1.7 + ph * 5.0 + length(position) * 0.6);
     wp = mid + uSway * wander + off;
-    // (a point that falls out of the block is never alive)
-    inBlock = wp.y >= 0.0 && abs(wp.x) < uHalf && abs(wp.z) < uHalf ? 1.0 : 0.0;
   }
+  // (the ground wraps, as the world does — world.ts; the height is taken round the window below)
+  wp.x = uMin.x + mod(wp.x - uMin.x, uSpan.x);
+  wp.z = uMin.z + mod(wp.z - uMin.z, uSpan.z);
   // (THE RISING WINDOW: the points fill the window, whose foot is uMin.y — a point keeps its place in the world while
   // the window rises past it, and when it drops out below it is a point of the new time at the top)
   float yl = mod(wp.y - uMin.y, uSpan.y);
@@ -3263,11 +3323,6 @@ function beltPoint(bl: { secPerUnit: number; at: (t: number) => Border[] }, y: n
   return [b.ax + ex * along - (ez / L) * side, b.az + ez * along + (ex / L) * side];
 }
 
-/** Whether a cloud stands on a border of its time (within its radius of one). */
-function onBelt(bl: { secPerUnit: number; at: (t: number) => Border[] }, c: { x: number; y: number; z: number }, base: number, unit: number, top: number, R: number): boolean {
-  return bl.at(windowTime(c.y, base, unit, top, bl.secPerUnit)).some((b) => nearestOnBorder(b, c.x, c.z).d <= R);
-}
-
 function Vegetation({
   unit,
   slots,
@@ -3282,9 +3337,6 @@ function Vegetation({
   spotGrow,
   spotLobed,
   spotJitter,
-  moveSec,
-  moveAt,
-  ease,
   sway,
   swaySec,
   organic,
@@ -3296,14 +3348,12 @@ function Vegetation({
   flow,
 }: {
   /**
-   * THE FLOW (vegFlow.ts; the artist, 2026-11-21: "전체 식생 생성해서 밀도장 따라 curl 처럼 몰려다니게"): the points are
-   * made over the whole block (no clouds: `spots` 0) and every frame each goes a step along a flow made from the
-   * vegetation's own density, on the GPU. null = the clouds, as before.
+   * THE FLOW (vegFlow.ts) THE CLOUDS' MIDDLES GO ON (the artist, 2026-11-28: "구름이랑 흐름을 통합해서 하나의 방식으로 …
+   * 단위 구름 12개 정도가 이런저런 지터를 가지고 밀도장 영향을 받도록"): every frame each cloud's middle goes a step along
+   * the flow made from the vegetation's own density, on the GPU — a texel a cloud, not a point; the points stay in their
+   * cloud round it (VEG_VERT). (Before: the clouds seated again on the CPU, or every point flowing — two ways, now one.)
    */
-  flow: VegFlowKnobs | null;
-  /** Seconds a cloud takes to a place near by when it is seated again — further ones as much longer (0 = at once, and
-   *  the points are there or not, as before). */
-  ease: number;
+  flow: VegFlowKnobs;
   /** How wide each cloud wanders round its place (world; 0 = it stands), the seconds of one turn of that path, and how
    *  much its points breathe and turn (0 … 1). */
   sway: number;
@@ -3337,10 +3387,6 @@ function Vegetation({
   spotLobed: number;
   /** ± share by which a cloud is larger or smaller than the mean (each its own). */
   spotJitter: number;
-  /** Seconds between two looks at where the clouds are (0 = they stay), and the people's share round a cloud's
-   *  middle from which it is seated again. */
-  moveSec: number;
-  moveAt: number;
   /** THE EROSION (erode.ts): where buildings erode, their share of the people's density is given back to the
    *  vegetation (by depth, × feed); null = buildings count whole. */
   erode: ErodeConfig | null;
@@ -3390,26 +3436,16 @@ function Vegetation({
   useEffect(() => () => wPair.forEach((t) => t.dispose()), [wPair]);
   /** Which of each pair holds the snapshot being shown (−1 = none written yet). */
   const snap = useRef({ human: -1, water: -1 });
-  /** The clock the clouds' moving is read against (s; begins above 0: a cloud's 0 means "it stands"), and when each
-   *  cloud on its way arrives (it is not looked at again before). */
+  /** The clock the clouds' wander, breath and turn are read against (s). */
   const lifeClock = useRef(1);
-  const arrives = useRef(new Float32Array(0));
   const wornOf = useRef<{ segs: Float32Array | null; key: string }>({ segs: null, key: "" });
   // the points: made once — anywhere in the block, or (spots) as CLOUDS IN SPACETIME (the artist, 2026-11-12: "이렇게
   // 말고 시공간상의 전자구름처럼 해야지"): each spot is a place and a time of the block, and its points are drawn from
   // a probability like an electron's — thick at the middle, thinning without an edge, in every direction of the block
   // (the ground and time alike). Most are round (1s: density ∝ e^(−2r/a)); a share are two lobes along an axis of their
   // own (2p: ∝ r² e^(−r/a) cos²θ).
-  /** The clouds' middles, and per point its cloud, its place in it (an offset from the middle) and its own draw —
-   *  what moving a cloud needs (below). */
-  const clouds = useRef<{ x: number; y: number; z: number }[]>([]);
-  /** The clouds' middles as a texture the vertex shader reads (spots only; VEG_VERT uClouds). */
-  const made = useRef<{ tex: THREE.DataTexture; from: THREE.DataTexture } | null>(null);
-  /** Which clouds stand in the belts on the borders (drawn once with the clouds). */
-  const beltOf = useRef<Uint8Array>(new Uint8Array(0));
   const beltsRef = useRef(belts);
   beltsRef.current = belts;
-  const rndState = useRef(0x2f6e2b1);
   const geom = useMemo(() => {
     const g = new THREE.BufferGeometry();
     const n = Math.max(0, Math.round(count));
@@ -3418,24 +3454,21 @@ function Vegetation({
     let a = 0x2f6e2b1;
     const rnd = () => ((a = Math.imul(a ^ (a >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0) / 4294967296;
     const top = D * unit;
-    const nSpots = Math.max(0, Math.min(60000, Math.round(spots)));
+    const nSpots = Math.max(1, Math.min(60000, Math.round(spots)));
     const R = Math.max(0.5, spotR), T = Math.max(0.2, spotGrow) * unit;
     const cloud: { x: number; y: number; z: number; lobed: boolean; ax: [number, number, number]; sc: number }[] = [];
-    const belt = new Uint8Array(nSpots);
     const bl = beltsRef.current;
     for (let i = 0; i < nSpots; i++) {
       // an axis of its own for a lobed cloud (any direction of the block)
       const c = 2 * rnd() - 1, ph = rnd() * 2 * Math.PI, sn = Math.sqrt(1 - c * c);
       const cl = { x: (rnd() - 0.5) * WORLD_SIZE * 0.85, y: rnd() * top, z: (rnd() - 0.5) * WORLD_SIZE * 0.85, lobed: rnd() < spotLobed, ax: [sn * Math.cos(ph), c, sn * Math.sin(ph)] as [number, number, number], sc: 1 + (rnd() - 0.5) * 2 * Math.max(0, Math.min(0.95, spotJitter)) };
-      // a belt cloud: on a border of its time, if there are any yet (else it is seated there when it is looked at)
+      // a belt cloud: on a border of its time, if there are any yet (and the flow draws it to the borders: vegFlow belts)
       if (bl && rnd() < bl.share) {
-        belt[i] = 1;
         const q = beltPoint(bl, cl.y, base, unit, top, R, rnd);
         if (q) [cl.x, cl.z] = q;
       }
       cloud.push(cl);
     }
-    beltOf.current = belt;
     for (let i = 0; i < n; i++) {
       let x = (rnd() - 0.5) * WORLD_SIZE, y = rnd() * top, z = (rnd() - 0.5) * WORLD_SIZE;
       let ok = true;
@@ -3485,45 +3518,29 @@ function Vegetation({
       // (a point that fell out of the block is never alive)
       seed[i] = ok ? draw[i] : 2;
     }
-    clouds.current = cloud.map((c) => ({ x: c.x, y: c.y, z: c.z }));
-    rndState.current = a;
-    if (nSpots > 0) {
-      // SPOTS ON THE GPU: a point is its offset in its cloud, its cloud's index and its own draw; the middles are a
-      // texture (moving a cloud = one texel). Whether it fell out of the block is the shader's (uHalf, y ≥ 0).
-      const H = Math.ceil(nSpots / VEG_CLOUD_W);
-      const tex = new THREE.DataTexture(new Float32Array(VEG_CLOUD_W * H * 4), VEG_CLOUD_W, H, THREE.RGBAFormat, THREE.FloatType);
-      tex.minFilter = tex.magFilter = THREE.NearestFilter;
-      tex.generateMipmaps = false;
-      const td = tex.image.data as Float32Array;
-      // (w 0: every cloud stands — VEG_VERT; and where each came from: the same place, a way of no length)
-      cloud.forEach((c, i) => td.set([c.x, c.y, c.z, 0], i * 4));
-      tex.needsUpdate = true;
-      const from = new THREE.DataTexture(new Float32Array(VEG_CLOUD_W * H * 4), VEG_CLOUD_W, H, THREE.RGBAFormat, THREE.FloatType);
-      from.minFilter = from.magFilter = THREE.NearestFilter;
-      from.generateMipmaps = false;
-      const fd = from.image.data as Float32Array;
-      cloud.forEach((c, i) => fd.set([c.x, c.y, c.z, 1], i * 4));
-      from.needsUpdate = true;
-      made.current = { tex, from };
-      arrives.current = new Float32Array(nSpots);
-      g.userData.cloudTex = tex;
-      g.userData.cloudFrom = from;
-      g.setAttribute("position", new THREE.BufferAttribute(off, 3));
-      g.setAttribute("aCloud", new THREE.BufferAttribute(Float32Array.from(of), 1));
-      g.setAttribute("aSeed", new THREE.BufferAttribute(draw, 1));
-    } else {
-      made.current = null;
-      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      g.setAttribute("aCloud", new THREE.BufferAttribute(new Float32Array(n), 1));
-      g.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
-    }
+    // THE CLOUDS' MIDDLES: where the flow begins them (vegFlow.ts), and — where the renderer cannot step them — a still
+    // texture of the same layout (VEG_FLOW_W wide). A point is its offset in its cloud, its cloud's number and its
+    // own draw; the ground wraps in the shader.
+    const centres = new Float32Array(nSpots * 3);
+    cloud.forEach((c, i) => centres.set([c.x, c.y, c.z], i * 3));
+    const H = Math.ceil(nSpots / VEG_FLOW_W);
+    const tex = new THREE.DataTexture(new Float32Array(VEG_FLOW_W * H * 4), VEG_FLOW_W, H, THREE.RGBAFormat, THREE.FloatType);
+    tex.minFilter = tex.magFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    const td = tex.image.data as Float32Array;
+    cloud.forEach((c, i) => td.set([c.x, c.y, c.z, 1], i * 4));
+    tex.needsUpdate = true;
+    g.userData.centres = centres;
+    g.userData.centresTex = tex;
+    g.setAttribute("position", new THREE.BufferAttribute(off, 3));
+    g.setAttribute("aCloud", new THREE.BufferAttribute(Float32Array.from(of), 1));
+    g.setAttribute("aSeed", new THREE.BufferAttribute(draw, 1));
     return g;
   }, [count, D, unit, spots, spotR, spotGrow, spotLobed, spotJitter, belts?.share]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(
     () => () => {
       geom.dispose();
-      (geom.userData.cloudTex as THREE.DataTexture | undefined)?.dispose();
-      (geom.userData.cloudFrom as THREE.DataTexture | undefined)?.dispose();
+      (geom.userData.centresTex as THREE.DataTexture | undefined)?.dispose();
     },
     [geom],
   );
@@ -3543,7 +3560,6 @@ function Vegetation({
           uWaterMix: { value: 1 },
           uSoft: { value: 0.15 },
           uLife: { value: new THREE.Vector3(1, 3, 3) },
-          uCloudsFrom: { value: null },
           uSway: { value: 0 },
           uSwaySpeed: { value: 0.15 },
           uOrganic: { value: 0 },
@@ -3554,27 +3570,22 @@ function Vegetation({
           uFull: { value: 1 },
           uColorA: { value: new THREE.Color() },
           uColorB: { value: new THREE.Color() },
-          uClouds: { value: null },
-          uCloudsOn: { value: 0 },
-          uHalf: { value: WORLD_HALF },
-          uFlow: { value: null },
-          uFlowOn: { value: 0 },
+          uCenters: { value: null },
         },
       }),
     [],
   );
   useEffect(() => () => mat.dispose(), [mat]);
-  // THE FLOW: the points' places as a texture the GPU steps every frame (vegFlow.ts) — made anew with the points;
-  // where the renderer cannot draw into float textures there is none, and the points stand where they were made
-  const flowOn = !!flow;
+  // THE FLOW: the clouds' middles as a texture the GPU steps every frame (vegFlow.ts) — a texel a cloud, made anew with
+  // the points; where the renderer cannot draw into float textures there is none, and the clouds stay where they were
+  // made (each still wandering, breathing and turning round its place)
   const flowSim = useMemo(() => {
-    if (!flowOn) return null;
     if (!vegFlowSupported(gl)) {
-      console.warn("[vegetation] no float render targets (EXT_color_buffer_float): the flow is off");
+      console.warn("[vegetation] no float render targets (EXT_color_buffer_float): the clouds do not flow");
       return null;
     }
-    return new VegFlow(geom.getAttribute("position").array, N, D);
-  }, [flowOn, geom, gl, N, D]);
+    return new VegFlow(geom.userData.centres as Float32Array, N, D);
+  }, [geom, gl, N, D]);
   useEffect(() => () => flowSim?.dispose(), [flowSim]);
   const flowRef = useRef(flow);
   flowRef.current = flow;
@@ -3596,7 +3607,6 @@ function Vegetation({
     mat.uniforms.uColorB.value.set(colorB);
   }, [mat, D, unit, size, full, colorA, colorB, base]);
   const timer = useRef(10);
-  const moveTimer = useRef(0);
   // where the vegetation is, and how thick: a map of the ground (N × N), and a scratch map of the ground in use
   const rangePair = useMemo(() => {
     const mk = () => {
@@ -3617,27 +3627,21 @@ function Vegetation({
     // (times the camera's zoom: 1 but while a hero shot draws its frame alone, zoomed — HeroShot.tsx)
     const fov = (camera as THREE.PerspectiveCamera).fov ?? 40;
     mat.uniforms.uScale.value = ((camera as THREE.PerspectiveCamera).zoom ?? 1) * (gl.domElement.height / (2 * Math.tan((fov * Math.PI) / 360)));
-    // the clouds' texture of the points in use (set here, before the frame is drawn, so a new set of points is never
-    // drawn with the last one's middles)
-    const cloudTex = (geom.userData.cloudTex as THREE.DataTexture | undefined) ?? null;
-    mat.uniforms.uClouds.value = cloudTex;
-    mat.uniforms.uCloudsFrom.value = (geom.userData.cloudFrom as THREE.DataTexture | undefined) ?? cloudTex;
-    mat.uniforms.uCloudsOn.value = cloudTex ? 1 : 0;
     mat.uniforms.uSway.value = Math.max(0, sway);
     mat.uniforms.uSwaySpeed.value = (2 * Math.PI) / Math.max(4, swaySec);
     mat.uniforms.uOrganic.value = Math.max(0, Math.min(1, organic));
-    // THE FLOW: every point a step along it (the newest snapshots of the people's share, the water's wear and the
-    // range), then the vertex shader reads the places just written
-    if (flowSim && flowRef.current)
+    // THE FLOW: every cloud's middle a step along it (the newest snapshots of the people's share, the water's wear and
+    // the range), then the vertex shader reads the middles just written (set here, before the frame is drawn, so a new
+    // set of points is never drawn with the last one's middles)
+    if (flowSim)
       flowSim.step(gl, dt, { human: mat.uniforms.uHuman.value, water: mat.uniforms.uWater.value, range: mat.uniforms.uRange.value, min: mat.uniforms.uMin.value, span: mat.uniforms.uSpan.value, unit, knobs: flowRef.current });
-    mat.uniforms.uFlow.value = flowSim?.ready ? flowSim.texture : null;
-    mat.uniforms.uFlowOn.value = flowSim?.ready ? 1 : 0;
-    // SOFTLY (VEG_VERT): the clock, the times, how far between two snapshots; with no time (ease 0) all at once, as before
-    // (the flow is always soft: its points grow and shrink as they pass over the people's ground)
-    const soft = flowOn || ease > 0;
+    mat.uniforms.uCenters.value = flowSim?.ready ? flowSim.texture : ((geom.userData.centresTex as THREE.DataTexture | undefined) ?? null);
+    // SOFTLY (VEG_VERT): the clock; how far between two snapshots — the points grow and shrink as their clouds pass
+    // over the people's ground
+    const soft = true;
     lifeClock.current += dt;
     const now = lifeClock.current;
-    (mat.uniforms.uLife.value as THREE.Vector3).set(now, Math.max(0.01, ease), Math.max(0.01, ease));
+    (mat.uniforms.uLife.value as THREE.Vector3).set(now, 1, 1);
     mat.uniforms.uSoft.value = soft ? 0.15 : 0.001;
     mat.uniforms.uMix.value = soft ? Math.min(1, (mat.uniforms.uMix.value as number) + dt / VEG_STEP) : 1;
     mat.uniforms.uWaterMix.value = soft ? Math.min(1, (mat.uniforms.uWaterMix.value as number) + dt / VEG_WATER_EASE) : 1;
@@ -3793,78 +3797,8 @@ function Vegetation({
       }
       wTex.needsUpdate = true;
     }
-    // THE CLOUDS KEEP OUT OF THE PEOPLE'S WAY (the artist, 2026-11-12: "구름 위치 디바운싱으로 건물/길 위치 따라
-    // 재배정"): every `moveSec` the clouds are looked at — one whose place has filled with building or way (the mean
-    // of the people's share round its middle over `moveAt`) is seated again at the emptiest of a few places tried, a
-    // few clouds at a time (nothing jumps about while the people's density is only just changing)
-    moveTimer.current += 2;
-    const m = made.current;
-    if (!m || moveSec <= 0 || moveTimer.current < moveSec) return;
-    moveTimer.current = 0;
-    const C = WORLD_SIZE / N, top = D * unit;
-    const R = Math.max(0.5, spotR), T = Math.max(0.2, spotGrow) * unit;
-    const humanAt = (x: number, y: number, z: number): number => {
-      // (a point's height is taken round the window, as the shader does)
-      const span = D * unit;
-      const cx = Math.floor(x / C) + N / 2, cz = Math.floor(z / C) + N / 2, k = Math.floor(((((y - base * unit) % span) + span) % span) / unit);
-      if (cx < 0 || cx >= N || cz < 0 || cz >= N || k < 0) return 1;
-      return k >= D ? 0 : data[cx + N * (cz + N * k)] / 255;
-    };
-    const around = (x: number, y: number, z: number): number =>
-      (humanAt(x, y, z) * 2 + humanAt(x + 0.6 * R, y, z) + humanAt(x - 0.6 * R, y, z) + humanAt(x, y, z + 0.6 * R) + humanAt(x, y, z - 0.6 * R) + humanAt(x, y + 0.6 * T, z) + humanAt(x, y - 0.6 * T, z)) / 8;
-    let a = rndState.current;
-    const rnd = () => ((a = Math.imul(a ^ (a >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0) / 4294967296;
-    const moved = new Map<number, { x: number; y: number; z: number }>();
-    const bl = beltsRef.current, belt = beltOf.current;
-    for (let i = 0; i < clouds.current.length && moved.size < 6; i++) {
-      // (a cloud on its way is not looked at again until it has come)
-      if ((arrives.current[i] ?? 0) > now) continue;
-      const c = clouds.current[i];
-      // a BELT cloud off any border of its time (its villages gone, or the window risen past it) is seated on one again
-      const isBelt = !!bl && belt[i] === 1;
-      const offBelt = isBelt && !onBelt(bl!, c, base, unit, top, R);
-      if (!offBelt && around(c.x, c.y, c.z) <= moveAt) continue;
-      // NEAR BY FIRST (it is pushed aside, not flown across the block): sixteen places within three of its radii on
-      // the ground and two in time, then eight anywhere — the emptiest near by if that is clearly free, else the
-      // emptiest of them all. (A belt cloud's places are on the borders, wherever those are.)
-      let best = c, bestH = Infinity, near = c, nearH = Infinity;
-      for (let t = 0; t < 24; t++) {
-        const close = t < 16 && !isBelt;
-        let p = close
-          ? { x: c.x + (rnd() - 0.5) * 6 * R, y: c.y + (rnd() - 0.5) * 4 * T, z: c.z + (rnd() - 0.5) * 6 * R }
-          : { x: (rnd() - 0.5) * WORLD_SIZE * 0.85, y: rnd() * top, z: (rnd() - 0.5) * WORLD_SIZE * 0.85 };
-        if (close && (Math.abs(p.x) > WORLD_HALF * 0.92 || Math.abs(p.z) > WORLD_HALF * 0.92 || p.y < 0 || p.y > top)) continue;
-        if (isBelt) {
-          const q = beltPoint(bl!, p.y, base, unit, top, R, rnd);
-          if (!q) continue;
-          p = { x: q[0], y: p.y, z: q[1] };
-        }
-        const h = around(p.x, p.y, p.z);
-        if (h < bestH) [best, bestH] = [p, h];
-        if (close && h < nearH) [near, nearH] = [p, h];
-      }
-      if (near !== c && nearH <= moveAt * 0.5) best = near;
-      if (best === c) continue;
-      moved.set(i, c);
-      clouds.current[i] = best;
-    }
-    rndState.current = a;
-    if (!moved.size) return;
-    // (the points follow in the vertex shader: only the moved clouds' texels are written — no loop over the points,
-    // no buffer upload)
-    const td = m.tex.image.data as Float32Array, fd = m.from.image.data as Float32Array;
-    for (const [i, was] of moved) {
-      const c = clouds.current[i];
-      // IT GOES THERE (VEG_VERT): from where it stood, in the time a way of 2.5 radii takes × the way's length — at
-      // most forty seconds; with no time (ease 0) it is there at once, as before
-      const far = Math.hypot(c.x - was.x, c.y - was.y, c.z - was.z);
-      const takes = soft ? Math.max(ease, Math.min(40, (ease * far) / (2.5 * R))) : 0;
-      fd.set([was.x, was.y, was.z, Math.max(0.01, takes)], i * 4);
-      td.set([c.x, c.y, c.z, soft ? now : 0], i * 4);
-      arrives.current[i] = now + takes;
-    }
-    m.tex.needsUpdate = true;
-    m.from.needsUpdate = true;
+    // (THE CLOUDS KEEP OUT OF THE PEOPLE'S WAY by the flow itself — up the density, round what is built and walked:
+    // vegFlow.ts. The re-seating of 2026-11-12 is gone with the second way of moving.)
   });
   return <points geometry={geom} material={mat} frustumCulled={false} />;
 }
@@ -4687,41 +4621,35 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   // THE PATHS, STAGE 1 (lib/parliament/trails.ts): every walk as a thread through the block
   // THE VEGETATION, AS THE OPPOSITE OF PEOPLE (Vegetation above)
   const VEG_GROUP = "식생 (사람의 반대)";
-  // (a knob only one way of moving reads is listed only while that way is on; its value is kept)
-  const vegFlowOnly = (get: (path: string) => unknown) => get(`${VEG_GROUP}.vegMotion`) === "flow";
-  const vegCloudOnly = (get: (path: string) => unknown) => get(`${VEG_GROUP}.vegMotion`) !== "flow";
   const vg = useLevaControls(
     VEG_GROUP,
     savable(VEG_GROUP, {
       vegOn: { value: true, label: "켜기" },
-      // HOW IT MOVES (the artist, 2026-11-21: "식생구름 허공에서 돌아다니게 하는 것보다 그냥 전체 식생 생성해서 밀도장 따라
-      // curl 처럼 몰려다니게"): the clouds seated again (as before), or every point flowing on the GPU (vegFlow.ts)
-      vegMotion: { value: "cloud", options: { "구름 (지금 · 구름이 자리를 옮김)": "cloud", "흐름 (새 · 전체 점이 밀도장을 따라 몰려다님 · GPU)": "flow" }, label: "식생 움직임" },
-      vegFlowSpeed: { value: 2, min: 0, max: 8, step: 0.1, label: "흐름 빠르기 (대략 월드/s · 0 = 멈춤)", render: vegFlowOnly },
-      vegFlowSwirl: { value: 14, min: 3, max: 60, step: 1, label: "소용돌이 크기 (월드 · 클수록 큰 물결)", render: vegFlowOnly },
-      vegFlowFollow: { value: 1, min: 0, max: 3, step: 0.05, label: "밀도장을 따르는 세기 (건물·길·물가를 돌아 흐르고 빈 땅으로 몰림 · 범위 밖 점을 불러옴 · 0 = 소용돌이만)", render: vegFlowOnly },
-      vegFlowHerd: { value: 0.5, min: 0, max: 2, step: 0.05, label: "떼로 뭉치는 세기 (0 = 고르게 퍼져 흐름)", render: vegFlowOnly },
-      vegFlowStray: { value: 0, min: 0, max: 190, step: 2, label: "점이 만들어진 자리에서 멀어질 수 있는 거리 (월드 · 0 = 제한 없음: 사람 땅 둘레로 다 몰려옴)", render: vegFlowOnly },
+      // HOW IT MOVES — ONE WAY (the artist, 2026-11-28: "구름이랑 흐름을 통합해서 하나의 방식으로 만들 수 있나? 단위 구름 12개
+      // 정도가 이런저런 지터를 가지고 밀도장 영향을 받도록"): a few unit clouds whose MIDDLES flow through the block on the
+      // density's field (vegFlow.ts — 12 places stepped on the GPU, not every point), each cloud with its own wander,
+      // breath, turn, size and spread round its middle (VEG_VERT). (The switch 식생 움직임, the re-seating of the clouds
+      // and the flow of every point are gone with their knobs; saved values kept.)
+      vegClouds: { value: 12, min: 1, max: 60, step: 1, label: "구름 수 (단위 구름 · 각자 지터를 갖고 밀도장 따라 흐름)" },
+      vegFlowSpeed: { value: 2, min: 0, max: 8, step: 0.1, label: "구름이 흐르는 빠르기 (대략 월드/s · 0 = 멈춤)" },
+      vegFlowSwirl: { value: 14, min: 3, max: 60, step: 1, label: "소용돌이 크기 (월드 · 클수록 큰 물결)" },
+      vegFlowFollow: { value: 1, min: 0, max: 3, step: 0.05, label: "밀도장을 따르는 세기 (구름이 건물·길·물가를 돌아 흐르고 빈 땅으로 몰림 · 범위 밖 구름을 불러옴 · 0 = 소용돌이만)" },
+      vegFlowHerd: { value: 0.5, min: 0, max: 2, step: 0.05, label: "구름끼리 떼로 모이는 세기 (0 = 고르게 퍼져 흐름)" },
+      vegFlowStray: { value: 0, min: 0, max: 190, step: 2, label: "구름이 처음 자리에서 멀어질 수 있는 거리 (월드 · 0 = 제한 없음: 사람 땅 둘레로 다 몰려옴)" },
       vegCount: { value: 60000, min: 5000, max: 400000, step: 5000, label: "점 수 (덩어리 전체 · 한 번만 만듦)" },
       // (the artist, 2026-11-15: "식생반경이 알아서 돌아다닌 범위 살짝 바깥에만 마진 두고 생성되게")
       vegMargin: { value: 8, min: -1, max: 60, step: 1, label: "돌아다닌 범위 바깥으로 식생이 옅어지며 나는 폭 (월드 · 이 거리에서 절반, 1.7배에서 없음 · -1 = 땅 전체에)" },
       vegSize: { value: 0.12, min: 0.02, max: 1, step: 0.01, label: "점 크기 (월드)" },
-      vegSpots: { value: 40, min: 0, max: 200, step: 1, label: "구름 수 (0 = 어디나 고르게)", render: vegCloudOnly },
-      vegCloudR: { value: 9, min: 1, max: 60, step: 0.5, label: "구름의 반경: 땅 (월드 · 평균)", render: vegCloudOnly },
-      vegCloudT: { value: 5, min: 0.5, max: 60, step: 0.5, label: "구름의 반경: 시간 (단 · 평균)", render: vegCloudOnly },
-      vegMoveSec: { value: 8, min: 0, max: 120, step: 2, label: "구름 자리를 다시 보는 간격 (s · 0 = 안 옮김)", render: vegCloudOnly },
-      vegMoveAt: { value: 0.2, min: 0.02, max: 1, step: 0.02, label: "자리에 사람이 이만큼 차면 빈 곳으로 옮김", render: vegCloudOnly },
-      // SOFTLY, AS THE LAYER ABOVE'S (VEG_VERT; the artist, 2026-11-20: "글로벌 식생도 미래처럼 연속적으로 움직이게 해줘")
-      // (the same key: now the time of a cloud's way to a place near by — it goes there, it no longer fades out and in)
-      vegEase: { value: 3, min: 0, max: 20, step: 0.5, label: "배경 구름이 옆 자리로 옮겨 가는 시간 (s · 사람에게 밀려난 구름이 미끄러지듯 감 · 먼 자리는 더 오래, 최대 40초 · 0 = 순간이동 · 점도 한꺼번에 나타나고 사라짐)", render: vegCloudOnly },
-      // THE BACKGROUND CLOUDS MOVE (VEG_VERT; the artist, 2026-11-20: "배경 구름들 유기적으로 움직이게 해달라고")
-      vegSway: { value: 3, min: 0, max: 12, step: 0.25, label: "배경 구름이 제자리에서 떠도는 폭 (월드 · 0 = 가만히)", render: vegCloudOnly },
-      vegSwaySec: { value: 40, min: 6, max: 240, step: 2, label: "떠도는 한 바퀴의 시간 (s · 클수록 느림 · 구름마다 조금씩 다름)", render: vegCloudOnly },
-      vegOrganic: { value: 0.6, min: 0, max: 1, step: 0.05, label: "구름 속 점들이 숨 쉬고 천천히 도는 정도 (0 = 구름 모양은 그대로)", render: vegCloudOnly },
-      vegCloudJit: { value: 0.4, min: 0, max: 0.9, step: 0.05, label: "구름 크기 지터 (± · 0 = 다 같은 크기)", render: vegCloudOnly },
+      vegCloudR: { value: 9, min: 1, max: 60, step: 0.5, label: "구름의 반경: 땅 (월드 · 평균)" },
+      vegCloudT: { value: 5, min: 0.5, max: 60, step: 0.5, label: "구름의 반경: 시간 (단 · 평균)" },
+      // EACH CLOUD ITS OWN JITTER round its flowing middle (VEG_VERT; the artist, 2026-11-20: "배경 구름들 유기적으로 움직이게")
+      vegSway: { value: 3, min: 0, max: 12, step: 0.25, label: "구름이 흐름 위에서 제 길로 떠도는 폭 (월드 · 0 = 흐름 그대로)" },
+      vegSwaySec: { value: 40, min: 6, max: 240, step: 2, label: "떠도는 한 바퀴의 시간 (s · 클수록 느림 · 구름마다 조금씩 다름)" },
+      vegOrganic: { value: 0.6, min: 0, max: 1, step: 0.05, label: "구름 속 점들이 숨 쉬고 천천히 도는 정도 (0 = 구름 모양은 그대로)" },
+      vegCloudJit: { value: 0.4, min: 0, max: 0.9, step: 0.05, label: "구름 크기 지터 (± · 0 = 다 같은 크기)" },
       // (the artist, 2026-11-16: "권역 나누기"): belts on the borders between the villages (villageBorders.ts)
-      vegBelt: { value: 0.6, min: 0, max: 1, step: 0.05, label: "마을 경계에 띠로 서는 식생 비율 (권역 · 구름: 구름의 비율 · 흐름: 점의 비율 · 0 = 아무 데나)" },
-      vegLobed: { value: 0.3, min: 0, max: 1, step: 0.05, label: "두 갈래 구름의 비율 (나머지는 둥근 구름)", render: vegCloudOnly },
+      vegBelt: { value: 0.6, min: 0, max: 1, step: 0.05, label: "마을 경계에 띠로 흐르는 구름의 비율 (권역 · 0 = 아무 데나)" },
+      vegLobed: { value: 0.3, min: 0, max: 1, step: 0.05, label: "두 갈래 구름의 비율 (나머지는 둥근 구름)" },
       vegFull: { value: 1, min: 0.05, max: 1, step: 0.05, label: "아무도 없는 곳의 무성함 (1 = 점 전부)" },
       vegPathAt: { value: 2, min: 0.25, max: 10, step: 0.25, label: "길에서 다 사라지는 겹침 (꼬리 수)" },
       vegColorA: { value: "#5f7a3a", label: "색 1 (자연색)" },
@@ -4925,6 +4853,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           {
             walkColor: { value: "#d8d8d8", label: "색 (무채색)" },
             walkKeptOpacity: { value: 0.4, min: 0.05, max: 1, step: 0.05, label: "굳은 길의 불투명도 (지금 것 = 1)" },
+            walkWidth: { value: 2.5, min: 0.5, max: 10, step: 0.25, label: "선 굵기 (px)" },
             walkDot: { value: 6, min: 0, max: 20, step: 0.5, label: "이어지지 않은 끝의 점 (px · 0 = 없음)" },
             walkUseDim: { value: 0.35, min: 0, max: 1, step: 0.05, label: "덜 쓰는 길의 밝기 × (1 = 차이 없음)" },
             walkUseFade: { value: 0.35, min: 0, max: 1, step: 0.05, label: "덜 쓰는 길의 불투명도 × (1 = 차이 없음)" },
@@ -5144,8 +5073,8 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     [pc.partMass, pc.partSlab, pc.partDrip, pc.partColumn, pc.partBeam, pc.partBrace, pc.partPlinth, pc.partBasement, pc.partPile],
   );
   const walkLook = useMemo<WalkLook>(
-    () => ({ walkColor: wlk.walkColor, walkDot: wlk.walkDot, walkKeptOpacity: wlk.walkKeptOpacity, walkUseDim: wlk.walkUseDim, walkUseFade: wlk.walkUseFade, pipeColor: wtr.pipeColor, pipeRoughness: wtr.pipeRoughness, pipeMetalness: wtr.pipeMetalness, pipeKeptDim: REDESIGN ? 1 : wtr.pipeKeptDim, pipeHoles: wtr.pipeHoles, pipeHoleOnset: wtr.pipeHoleOnset, pipeDarken: wtr.pipeDarken, pipeGrain: wtr.pipeGrain }),
-    [wlk.walkColor, wlk.walkDot, wlk.walkKeptOpacity, wlk.walkUseDim, wlk.walkUseFade, wtr.pipeColor, wtr.pipeRoughness, wtr.pipeMetalness, wtr.pipeKeptDim, wtr.pipeHoles, wtr.pipeHoleOnset, wtr.pipeDarken, wtr.pipeGrain],
+    () => ({ walkColor: wlk.walkColor, walkDot: wlk.walkDot, walkKeptOpacity: wlk.walkKeptOpacity, walkWidth: wlk.walkWidth, walkUseDim: wlk.walkUseDim, walkUseFade: wlk.walkUseFade, pipeColor: wtr.pipeColor, pipeRoughness: wtr.pipeRoughness, pipeMetalness: wtr.pipeMetalness, pipeKeptDim: REDESIGN ? 1 : wtr.pipeKeptDim, pipeHoles: wtr.pipeHoles, pipeHoleOnset: wtr.pipeHoleOnset, pipeDarken: wtr.pipeDarken, pipeGrain: wtr.pipeGrain }),
+    [wlk.walkColor, wlk.walkDot, wlk.walkKeptOpacity, wlk.walkWidth, wlk.walkUseDim, wlk.walkUseFade, wtr.pipeColor, wtr.pipeRoughness, wtr.pipeMetalness, wtr.pipeKeptDim, wtr.pipeHoles, wtr.pipeHoleOnset, wtr.pipeDarken, wtr.pipeGrain],
   );
   const { cfg: natureCfg } = useNatureControls({ hidden: REDESIGN, folder: "식생 규칙 (개인 뷰와 공유)", rulesOnly: true, collapsed: true, order: lab ? 8.5 : 6.5 });
   // BROUGHT OVER (the artist, 2026-11-15: "융합 진행하면 될 것 같고"): the fusion in the block. Its one clock — a
@@ -5236,7 +5165,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           },
           stageN: { value: 3, min: 2, max: 5, step: 1, label: "단계 수 (2 = 거칠게 · 5 = 촘촘히)", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && (get(`${FU}.화석이 생기는 과정.fuseStages`) === "stages" || get(`${FU}.화석이 생기는 과정.fuseStages`) === "whole") },
           // (WHOLE STAGES: how long a building melts from one stage into the next — the same knob as the cross-fade's, fuseFade)
-          stageMelt: { value: "위 「덩어리가 바뀔 때 녹아드는 시간」 · 다시 만드는 기준은 「건물 상태가 이만큼 달라지면」", editable: false, label: "녹아드는 시간은", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && get(`${FU}.화석이 생기는 과정.fuseStages`) === "whole" },
+          stageMeltWhen: { value: "위 「덩어리가 바뀔 때 녹아드는 시간」 · 다시 만드는 때: 부재 하나라도 단계가 바뀌면 (역치 없음)", editable: false, label: "녹아드는 시간은", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && get(`${FU}.화석이 생기는 과정.fuseStages`) === "whole" },
           stageSweep: { value: 4, min: 0, max: 20, step: 0.5, label: "단계가 바뀌는 시간 (초 · 아래부터 한 단씩 · 0 = 한꺼번에)", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && get(`${FU}.화석이 생기는 과정.fuseStages`) === "stages" },
           // (ROUND — fuse.ts roundness; "내 말은 둥글게 하라고 둥글게")
           stageRound: { value: 1, min: 0, max: 1.5, step: 0.05, label: "둥글기 (0 = 각진 그대로 · 높을수록 둥글고 구멍이 메워짐)", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && get(`${FU}.화석이 생기는 과정.fuseStages`) === "stages" },
@@ -5276,6 +5205,10 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           // backwards. Off = it stays (and, while the window rises, goes over the last two slots above its foot).
           growDie: { value: true, label: "화석에 수명 (다 나온 뒤 삭아서 사라짐 · 끄면 전시 버전처럼 오래된 것이 가장 꽉 참)", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" },
           growDieAfterMin: { value: 5.5, min: 0, max: 120, step: 0.5, label: "굳은 뒤 삭기 시작하기까지 (분 · 같은 눈금 — 깊은 곳이 먼저 닿음)", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && !!get(`${FU}.화석의 수명 (다 나온 뒤 삭아 사라짐).growDie`) },
+          // THE GOING IN STEPS, CARVED (the artist, 2026-11-28: "삭거나 뚫린다 해도 벽 자체에 두께가 있어서 늘 닫힌면이도록" —
+          // "내가 원하는 건 A"): in 전시판 + 단계 순서 the going is not drawn by the shader — each step is carved into the
+          // mass's field and its surface taken again, so every hole has a rim and every wall a thickness
+          dieSteps: { value: 3, min: 1, max: 6, step: 1, label: "삭는 단계 수 (전시판 + 단계 순서 · 단계마다 장에서 구멍을 파내 다시 만듦 — 늘 닫힌 면 · 많을수록 촘촘하고 무거움)", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && get(`${FU}.화석이 생기는 과정.fuseStages`) === "whole" && !!get(`${FU}.화석의 수명 (다 나온 뒤 삭아 사라짐).growDie`) },
           growDieSpanMin: { value: 8.5, min: 0.2, max: 120, step: 0.5, label: "삭기 시작해서 다 삭기까지 (분)", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && !!get(`${FU}.화석의 수명 (다 나온 뒤 삭아 사라짐).growDie`) },
           // IN HOLES (the artist, 2026-11-17: "구멍으로 삭게"): how the going is drawn — holes eaten through the mass, as the pipes'
           growDieHoles: { value: 1, min: 0, max: 1, step: 0.05, label: "삭는 모습: 얇아짐 ↔ 구멍 (0 = 얇아지며 들어감 · 1 = 구멍이 먹어 들어감)", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && !!get(`${FU}.화석의 수명 (다 나온 뒤 삭아 사라짐).growDie`) },
@@ -5284,7 +5217,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           growDieRag: { value: 0.6, min: 0, max: 1.5, step: 0.05, label: "삭는 경계의 얼룩 (0 = 한 층에서 한꺼번에 — 가로로 잘림 · 클수록 자리마다 먼저 · 나중에)", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && !!get(`${FU}.화석의 수명 (다 나온 뒤 삭아 사라짐).growDie`) },
           growDiePatch: { value: 9, min: 1, max: 60, step: 0.5, label: "삭는 얼룩의 크기 (월드)", render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && !!get(`${FU}.화석의 수명 (다 나온 뒤 삭아 사라짐).growDie`) },
         },
-        { collapsed: true, render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && get(`${FU}.화석이 생기는 과정.fuseStages`) !== "exhibition" && get(`${FU}.화석이 생기는 과정.fuseStages`) !== "whole" },
+        { collapsed: true, render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) === "seed" && get(`${FU}.화석이 생기는 과정.fuseStages`) !== "exhibition" },
       ),
       // THE MASS GROWS ON WHAT HAS BEEN SIMPLIFIED (fuse.ts assetsOnly; the artist, 2026-11-16: "융합!!!!! 일단 해보자")
       fuseFrom: {
@@ -5303,7 +5236,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         label: "덩어리를 만드는 단위 (예전 방식에서만)",
         render: (get: (path: string) => unknown) => REDESIGN && get(`${FU}.fuseGrow`) !== "seed",
       },
-      unitChange: { value: 0.15, min: 0.03, max: 0.5, step: 0.01, label: "건물 상태가 이만큼 달라지면 덩어리를 다시 만듦 (전시판 방식 · 작을수록 자주 바뀌고 무거움)", render: (get: (path: string) => unknown) => REDESIGN && (get(`${FU}.fuseGrow`) !== "seed" ? get(`${FU}.fuseUnit`) === "building" : ["exhibition", "whole"].includes(String(get(`${FU}.화석이 생기는 과정.fuseStages`)))) },
+      unitChange: { value: 0.15, min: 0.03, max: 0.5, step: 0.01, label: "건물 상태가 이만큼 달라지면 덩어리를 다시 만듦 (전시판 방식 · 작을수록 자주 바뀌고 무거움)", render: (get: (path: string) => unknown) => REDESIGN && (get(`${FU}.fuseGrow`) !== "seed" ? get(`${FU}.fuseUnit`) === "building" : ["exhibition"].includes(String(get(`${FU}.화석이 생기는 과정.fuseStages`)))) },
       // ONE CLOCK: what happens to a part is read off its corrosion (0 = new … 1 = gone), the same for every stage
       [FU_WHEN]: folder({
         // THREE BANDS (the artist, 2026-10-31 night): the present (풍화 · 지층 › 현재 두께), the layer where the processes
@@ -5532,6 +5465,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           // to its shadowed side and a warm rim; its own colour stays. The defaults are the matte, powdery version (2790fd1)
           boneMass: { value: 1, min: 0, max: 1, step: 0.05, label: "뼈 — 무늬 · 빛 (화석이 된 것에만 · 색은 그대로 · 0 = 끔)" },
           bonePores: { value: 0.6, min: 0, max: 1, step: 0.05, label: "뼈 — 해면질 구멍 (0 = 매끈 … 1 = 구멍마다 짙음)" },
+          bonePoreClump: { value: 0, min: 0, max: 1, step: 0.05, label: "뼈 — 해면질 구멍이 몰린 정도 (0 = 고르게 퍼짐 … 1 = 군데군데 몰리고 사이는 매끈)" },
           bonePoreSize: { value: 0.35, min: 0.05, max: 2, step: 0.01, label: "뼈 — 구멍의 크기 (월드)" },
           boneFill: { value: 0.25, min: 0, max: 1, step: 0.05, label: "뼈 — 속빛 (빛이 조금 지나오는 듯 · 그늘을 덜어 줌)" },
           boneWrap: { value: 0.5, min: 0, max: 1, step: 0.05, label: "뼈 — 빛이 그늘 쪽으로 감겨 듦 (반투명 · 보송함)" },
@@ -5594,7 +5528,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       scatter: fu.scatter,
       skeleton: fu.skeleton,
       skeletonUntil: fu.skeletonUntil,
-      ...(REDESIGN ? { freshSlots: fu.layerSlots, freshSpread: fu.layerSpread, goneMass: fu.goneMass, absorb: fu.cling, perBuilding: fu.fuseUnit === "building" || fu.fuseGrow === "seed", unitChange: fu.unitChange, crust: fu.fuseBody === "crust", crustVeg: fu.massVeg, assetsOnly: fu.fuseFrom === "assets", seeded: fu.fuseGrow === "seed" && fu.fuseStages !== "exhibition" && fu.fuseStages !== "whole", ...(fu.fuseGrow === "seed" && fu.fuseStages === "whole" ? { wholeStages: true, stageN: fu.stageN, meltSec: fu.fuseFade } : {}), pieceTile: fu.pieceTile, pieceSeg: fu.pieceSeg, voxelTie: fu.voxelTie, ...(fu.fuseStages === "stages" ? { stageN: fu.stageN, stageSweep: fu.stageSweep, roundness: fu.stageRound, stageWall: fu.stageWall } : {}) } : {}),
+      ...(REDESIGN ? { freshSlots: fu.layerSlots, freshSpread: fu.layerSpread, goneMass: fu.goneMass, absorb: fu.cling, perBuilding: fu.fuseUnit === "building" || fu.fuseGrow === "seed", unitChange: fu.unitChange, crust: fu.fuseBody === "crust", crustVeg: fu.massVeg, assetsOnly: fu.fuseFrom === "assets", seeded: fu.fuseGrow === "seed" && fu.fuseStages !== "exhibition" && fu.fuseStages !== "whole", ...(fu.fuseGrow === "seed" && fu.fuseStages === "whole" ? { wholeStages: true, stageN: fu.stageN, meltSec: fu.fuseFade, ...(fu.growDie ? { dieSteps: fu.dieSteps, dieLook: { holes: fu.growDieHoles, grain: fu.growDieGrain, rag: fu.growDieRag, patch: fu.growDiePatch } } : {}) } : {}), pieceTile: fu.pieceTile, pieceSeg: fu.pieceSeg, voxelTie: fu.voxelTie, ...(fu.fuseStages === "stages" ? { stageN: fu.stageN, stageSweep: fu.stageSweep, roundness: fu.stageRound, stageWall: fu.stageWall } : {}) } : {}),
       skeletonWrap: fu.skeletonWrap,
       // (THE FOSSIL IN STAGES: no spikes — "표면 뾰족한 거 진짜 싫어")
       spikes: REDESIGN && fu.fuseStages === "stages" ? 0 : fu.spikes,
@@ -5651,7 +5585,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           }
         : undefined,
     }),
-    [fu.fuseFade, fu.fuseStages, fu.stageN, fu.stageSweep, fu.stageRound, fu.stageWall, fuseInBlock, fu.layerSlots, fu.layerSpread, fu.goneMass, fu.cling, fu.fuseUnit, fu.unitChange, fu.fuseBody, fu.massVeg, fu.fuseFrom, fu.fuseGrow, fu.voxelTie, fu.pieceTile, fu.pieceSeg, isV2, fu.fusePipes, fu.trunkShare, fu.trunkThick, fu.wayShare, fu.wayThick, fu.fuseWalks, fu.walkRadius, fu.steelFossil, fu.foam, fu.cavity, fu.cavityRound, fu.fossilFrom, fu.fossilTo, fu.blocky, fu.platesStay, fu.pipeThickLarge, fu.pipeJoint, fu.pipeFossil, fu.ribLip, fu.envelope, fu.fossilNoise, fu.massMode, fu.meltPick, fu.meltFrame, fu.meltLump, fu.meltSteer, fu.fill, fu.fillAmount, fu.fillInset, fu.shell, fu.shellThick, fu.shellThickYoung, fu.shellSplit, fu.ribCell, fu.ribWidth, fu.ribOpen, fu.holeShape, fu.pits, fu.pitSize, fu.pitJitter, fu.pitSoft, fu.pitCover, fu.pitDepth, fu.pitGather, fu.pitPatch, fu.sizeSmall, fu.sizeLarge, fu.sizeJitter, fu.pipeSmall, fu.pipeLarge, fu.holeVoronoiSmall, fu.holeVoronoiLarge, fu.pitSmall, fu.pitLarge, fu.pitBroad, fu.pipeRadius, fu.spikes, fu.spikeLen, fu.fuseOn, fu.fuseOnset, fu.freezeSlots, botDepth, dn.densityOn, fu.fuseFull, fu.voxel, fu.blur, fu.gain, fu.porosity, fu.iso, fu.natureWeight, fu.resinShare, fu.sag, fu.smooth, fu.poreSize, fu.scatter, fu.skeleton, fu.skeletonUntil, fu.skeletonWrap],
+    [fu.fuseFade, fu.growDie, fu.dieSteps, fu.growDieHoles, fu.growDieGrain, fu.growDieRag, fu.growDiePatch, fu.fuseStages, fu.stageN, fu.stageSweep, fu.stageRound, fu.stageWall, fuseInBlock, fu.layerSlots, fu.layerSpread, fu.goneMass, fu.cling, fu.fuseUnit, fu.unitChange, fu.fuseBody, fu.massVeg, fu.fuseFrom, fu.fuseGrow, fu.voxelTie, fu.pieceTile, fu.pieceSeg, isV2, fu.fusePipes, fu.trunkShare, fu.trunkThick, fu.wayShare, fu.wayThick, fu.fuseWalks, fu.walkRadius, fu.steelFossil, fu.foam, fu.cavity, fu.cavityRound, fu.fossilFrom, fu.fossilTo, fu.blocky, fu.platesStay, fu.pipeThickLarge, fu.pipeJoint, fu.pipeFossil, fu.ribLip, fu.envelope, fu.fossilNoise, fu.massMode, fu.meltPick, fu.meltFrame, fu.meltLump, fu.meltSteer, fu.fill, fu.fillAmount, fu.fillInset, fu.shell, fu.shellThick, fu.shellThickYoung, fu.shellSplit, fu.ribCell, fu.ribWidth, fu.ribOpen, fu.holeShape, fu.pits, fu.pitSize, fu.pitJitter, fu.pitSoft, fu.pitCover, fu.pitDepth, fu.pitGather, fu.pitPatch, fu.sizeSmall, fu.sizeLarge, fu.sizeJitter, fu.pipeSmall, fu.pipeLarge, fu.holeVoronoiSmall, fu.holeVoronoiLarge, fu.pitSmall, fu.pitLarge, fu.pitBroad, fu.pipeRadius, fu.spikes, fu.spikeLen, fu.fuseOn, fu.fuseOnset, fu.freezeSlots, botDepth, dn.densityOn, fu.fuseFull, fu.voxel, fu.blur, fu.gain, fu.porosity, fu.iso, fu.natureWeight, fu.resinShare, fu.sag, fu.smooth, fu.poreSize, fu.scatter, fu.skeleton, fu.skeletonUntil, fu.skeletonWrap],
   );
   // A SHAPE KNOB TURNED SHOWS NOTHING AT ONCE (the artist, 2026-11-20, of the shell's thickness: "레바 손잡이 바꿔도 뭐가 확
   // 보이질 않으니"): the mass's shape is made in the worker beside, piece after piece — minutes for the whole wall —
@@ -5738,6 +5672,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     boneU.uBonePipes.value = fu.boneMass > 0 ? 1 : 0;
     boneU.uBoneWays.value = fu.boneMass > 0 ? 1 : 0;
     boneU.uBonePores.value = fu.bonePores;
+    boneU.uBonePoreClump.value = fu.bonePoreClump;
     boneU.uBonePoreSize.value = fu.bonePoreSize;
     boneU.uBoneFill.value = fu.boneFill;
     boneU.uBoneWrap.value = fu.boneWrap;
@@ -5745,7 +5680,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     boneU.uBoneWarm.value.set(fu.boneWarm);
     boneU.uSeeBase.value = fu.boneSee;
     boneU.uSeeParts.value = fu.boneSeeParts;
-  }, [fu.boneMass, fu.bonePores, fu.bonePoreSize, fu.boneFill, fu.boneWrap, fu.boneRim, fu.boneWarm, fu.boneSee, fu.boneSeeParts]);
+  }, [fu.boneMass, fu.bonePores, fu.bonePoreClump, fu.bonePoreSize, fu.boneFill, fu.boneWrap, fu.boneRim, fu.boneWarm, fu.boneSee, fu.boneSeeParts]);
   const rnd = useControls(
     "렌더 · 성능",
     savable("렌더 · 성능", {
@@ -5870,8 +5805,8 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   );
   // THE VEGETATION'S FLOW (vegFlow.ts): its knobs while 식생 움직임 = 흐름, else null (the clouds)
   const vegFlowKnobs = useMemo(
-    () => (vg.vegMotion === "flow" ? { speed: vg.vegFlowSpeed, swirl: vg.vegFlowSwirl, follow: vg.vegFlowFollow, herd: vg.vegFlowHerd, stray: vg.vegFlowStray } : null),
-    [vg.vegMotion, vg.vegFlowSpeed, vg.vegFlowSwirl, vg.vegFlowFollow, vg.vegFlowHerd, vg.vegFlowStray],
+    () => ({ speed: vg.vegFlowSpeed, swirl: vg.vegFlowSwirl, follow: vg.vegFlowFollow, herd: vg.vegFlowHerd, stray: vg.vegFlowStray }),
+    [vg.vegFlowSpeed, vg.vegFlowSwirl, vg.vegFlowFollow, vg.vegFlowHerd, vg.vegFlowStray],
   );
   // THE BORDERS of the villages alive at a time, for the vegetation's belts (cached per set of villages)
   const belts = useMemo(() => {
@@ -6079,6 +6014,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
             {/* (what these measure in pixels — the blur, the grain — is scaled by hero.fx while a hero shot is drawn at a
                 larger ratio than the screen's: the same look in the larger picture, HeroShot.tsx) */}
             {aoOn && <N8AO aoRadius={ro.detail.aoRadius} distanceFalloff={ro.detail.distanceFalloff} intensity={ro.detail.aoIntensity} quality={aoQuality} halfRes={aoHalfRes} color={ro.aoColor} />}
+            {/* (the point clouds in a frame of their own, softened by distance as the personal view's photograph — after
+                the AO, under the blur, the bloom and the grain: PointLod.tsx) */}
+            {REDESIGN && <PointFrame />}
             {ro.dof && <DepthOfField target={focusTarget} worldFocusRange={ro.detail.dofRange} bokehScale={ro.detail.dofBokeh * hero.fx} />}
             {flowerBloom.on && <Bloom mipmapBlur intensity={flowerBloom.intensity} luminanceThreshold={flowerBloom.threshold} luminanceSmoothing={0.2} radius={flowerBloom.radius} />}
             {/* (the exposure and the curve, then the levels: on the finished picture, under the grain) */}
@@ -6090,7 +6028,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         {/* the vegetation fills the block the bots live in (a little above it too) */}
         {/* (not in the view of the layer above alone: futureOnly.ts) */}
         {vg.vegOn && !futureOnly() && (
-          <Vegetation base={rising ? Math.max(0, Math.floor(win.top) - botDepth - 6) : 0} margin={vg.vegMargin} erode={weatherEr.erode ?? null} unit={c.unit} slots={Math.max(20, botDepth + 12)} count={ro.vegCount(vg.vegCount)} size={vg.vegSize} full={vg.vegFull} pathAt={vg.vegPathAt} colorA={vg.vegColorA} colorB={vg.vegColorB} spots={vegFlowKnobs ? 0 : vg.vegSpots} flow={vegFlowKnobs} spotR={vg.vegCloudR} spotGrow={vg.vegCloudT} spotLobed={vg.vegLobed} spotJitter={vg.vegCloudJit} moveSec={vg.vegMoveSec} moveAt={vg.vegMoveAt} ease={vg.vegEase} sway={vg.vegSway} swaySec={vg.vegSwaySec} organic={vg.vegOrganic} river={waterView && wtr.riverOn ? { gain: wtr.riverGain, keep: wtr.riverKeep, width: wtr.riverWidth } : null} belts={belts} />
+          <Vegetation base={rising ? Math.max(0, Math.floor(win.top) - botDepth - 6) : 0} margin={vg.vegMargin} erode={weatherEr.erode ?? null} unit={c.unit} slots={Math.max(20, botDepth + 12)} count={ro.vegCount(vg.vegCount)} size={vg.vegSize} full={vg.vegFull} pathAt={vg.vegPathAt} colorA={vg.vegColorA} colorB={vg.vegColorB} spots={vg.vegClouds} flow={vegFlowKnobs} spotR={vg.vegCloudR} spotGrow={vg.vegCloudT} spotLobed={vg.vegLobed} spotJitter={vg.vegCloudJit} sway={vg.vegSway} swaySec={vg.vegSwaySec} organic={vg.vegOrganic} river={waterView && wtr.riverOn ? { gain: wtr.riverGain, keep: wtr.riverKeep, width: wtr.riverWidth } : null} belts={belts} />
         )}
         {/* markers are an overlay: their own scene, drawn after the parts (and after AO / grain) on a cleared depth
             buffer, so "me" is never buried inside the masses or darkened by AO. Priority 1 also renders the main scene

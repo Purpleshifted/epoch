@@ -184,6 +184,12 @@ export interface FuseConfig {
    * the old one over `meltSec` seconds (FuseMesh.morph) instead of a cross-fade.
    */
   wholeStages?: boolean;
+  /** WHOLE STAGES' LIFE (2026-11-28, the artist: "늘 닫힌면이도록" — A): how many steps the going is carved in, and how
+   *  it looks — `holes` 0 thins the mass, 1 eats holes through it; `grain` the holes' size, `rag`/`patch` how far
+   *  patches of the world go ahead of or behind (as the shader's going). Carved into the field (FuseChunkInput.gone),
+   *  so every hole has a rim and every wall its thickness. Absent = no life. */
+  dieSteps?: number;
+  dieLook?: { holes: number; grain: number; rag: number; patch: number };
   /** WHOLE STAGES: the seconds a building's mass takes to melt from one stage into the next (0 = at once). */
   meltSec?: number;
   /**
@@ -811,6 +817,8 @@ export interface FuseChunkInput {
   parts: readonly Box[];
   /** Per part: decay = 1 − survival (0 fresh … 1 gone). Absent = 1 (all fully decayed). */
   decay?: ArrayLike<number>;
+  /** Per part (whole stages' life): the share of its fossil gone, carved out of the field (FuseConfig.dieLook). Absent = none. */
+  gone?: ArrayLike<number>;
 
   /** Per part: still standing (accretion only grows on standing parts). Absent = all standing. */
   standing?: ArrayLike<boolean>;
@@ -1491,6 +1499,54 @@ export function fuseChunk(input: FuseChunkInput): FuseMesh {
   }
 
   lap("ms shell");
+  // THE GOING, CARVED (FuseConfig.dieLook, FuseChunkInput.gone — whole stages; the artist, 2026-11-28: "삭거나 뚫린다
+  // 해도 벽 자체에 두께가 있어서 늘 닫힌면이도록"). The shader's going was a discard: through its holes the mass was a
+  // skin with nothing behind. Here the going is taken out of the FIELD before its surface is — about each part, by
+  // the share of its life gone (its step): thinned (the field drawn down towards below the iso) or eaten in holes (a
+  // noise of the world, as the shader's, the patches of the world ahead or behind) — so the surface wraps every hole's
+  // rim and every wall keeps a body. In world coordinates: the pieces and tiles meet without a seam.
+  {
+    const goneIn = input.gone, dl = cfg.dieLook;
+    let anyGone = false;
+    if (goneIn && dl) for (let pi = 0; pi < input.parts.length; pi++) if (goneIn[pi] > 0) { anyGone = true; break; }
+    if (goneIn && dl && anyGone) {
+      const G = new Float32Array(n);
+      const m = partReach(cfg) + vs;
+      for (let pi = 0; pi < input.parts.length; pi++) {
+        const g = goneIn[pi];
+        if (!(g > 0)) continue;
+        const b = input.parts[pi];
+        const hh = halfHeight(b), hx = Math.max(b.sx, vs) / 2 + m, hz = Math.max(b.sz, vs) / 2 + m, hy = Math.max(2 * hh, vs) / 2 + m;
+        fill(G, b.x - hx, b.x + hx, b.y - hy, b.y + hy, b.z - hz, b.z + hz, g);
+      }
+      const holes = Math.max(0, Math.min(1, dl.holes)), grain = Math.max(0.05, dl.grain), patch = Math.max(0.5, dl.patch), rag = Math.max(0, dl.rag);
+      const low = iso - 0.5;
+      for (let k = 0; k < nz; k++) {
+        for (let j = 0; j < ny; j++) {
+          for (let i = 0; i < nx; i++) {
+            const p = idx(i, j, k), g = G[p];
+            if (!(g > 0) || F[p] <= low) continue;
+            const x = (I0 + i) * vs, y = (J0 + j) * vs, z = (K0 + k) * vs;
+            // (the going's edge wanders patch by patch — as FUSE_GONE_FRAG_BODY's goneAt)
+            const at = Math.max(0, Math.min(1, g + (noise3(x / patch + 7.7, y / patch + 7.7, z / patch + 7.7, 77) - 0.5) * 3 * rag));
+            if (!(at > 0)) continue;
+            let f = F[p];
+            // thinned: the body drawn in towards nothing
+            const thin = at * (1 - holes);
+            if (thin > 0) f -= thin * 0.9 * (f - low);
+            // eaten in holes: an even spread of the noise, so the first holes come early and the last late
+            if (holes > 0) {
+              const nn = Math.max(0, Math.min(0.999, (0.65 * noise3(x / grain, y / grain, z / grain, 91) + 0.35 * noise3((x / grain) * 2.7 + 11.3, (y / grain) * 2.7 + 11.3, (z / grain) * 2.7 + 11.3, 93) - 0.5) * 1.9 + 0.5));
+              const c = Math.max(0, Math.min(1, (at * holes - nn) / 0.08));
+              if (c > 0) f += (Math.min(f, low) - f) * c;
+            }
+            F[p] = f;
+          }
+        }
+      }
+      lap("ms gone");
+    }
+  }
   // ── naive surface nets ──
   const cubeVert = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1);
   const cidx = (i: number, j: number, k: number) => (k * (ny - 1) + j) * (nx - 1) + i;
@@ -1812,13 +1868,35 @@ export function compactFuseMesh(mesh: FuseMesh): FuseMesh {
  * back into them). Written as a surface coming in (`going` false: it starts on the other and moves to its own) or one
  * going (it moves from its own onto the other and is not drawn once there), from `clock` (seconds). Nearest over the
  * 27 cells about the vertex first, wider only when nothing is that near: a shape that changed a little costs little.
+ *
+ * ONLY WHAT CHANGED (2026-11-28: one big building's melt took 1.3 s in the model's worker): `only` — vertex ranges of
+ * `mesh` that are to melt (the pieces made anew); every other vertex is the same in both masses and does not move — one
+ * coming is simply there, one going is gone at once (its twin in the other mass stands in its place). `otherOnly` —
+ * the ranges of `other` its points are taken from (the pieces that were replaced). Both undefined = all, as before.
  */
-export function meltMorph(mesh: FuseMesh, other: FuseMesh | null, clock: number, going: boolean, reach = 2.4, sink = 0.6): void {
+export function meltMorph(mesh: FuseMesh, other: FuseMesh | null, clock: number, going: boolean, reach = 2.4, sink = 0.6, only?: readonly (readonly [number, number])[], otherOnly?: readonly (readonly [number, number])[]): void {
   const P = mesh.position, N = mesh.normal, nv = P.length / 3;
   const out = new Float32Array(nv * 4);
   const w = going ? -clock - 1 : clock;
+  if (only) {
+    // (the unchanged: no offset — coming, no morph at all; going, already over: hidden at once)
+    const still = going ? -(clock - 1e4) - 1 : -1e9;
+    for (let v = 0; v < nv; v++) out[v * 4 + 3] = still;
+  }
   // (the other's points in a dense grid of cells over its bounds — a few a cell, kept in order of the cells)
-  const Q = other?.position ?? new Float32Array(0), nq = Q.length / 3, PER = 6;
+  const Qall = other?.position ?? new Float32Array(0);
+  let Q = Qall;
+  if (other && otherOnly) {
+    let n = 0;
+    for (const [a, b] of otherOnly) n += Math.max(0, b - a);
+    Q = new Float32Array(n * 3);
+    let o = 0;
+    for (const [a, b] of otherOnly) {
+      Q.set(Qall.subarray(a * 3, b * 3), o);
+      o += Math.max(0, b - a) * 3;
+    }
+  }
+  const nq = Q.length / 3, PER = 6;
   let cell = Math.max(0.25, reach / 4);
   let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
   for (let i = 0; i < Q.length; i += 3) {
@@ -1846,7 +1924,8 @@ export function meltMorph(mesh: FuseMesh, other: FuseMesh | null, clock: number,
     pts[o] = Q[i * 3]; pts[o + 1] = Q[i * 3 + 1]; pts[o + 2] = Q[i * 3 + 2];
   }
   const R = Math.ceil(reach / cell), reach2 = reach * reach;
-  for (let v = 0; v < nv; v++) {
+  const spans: readonly (readonly [number, number])[] = only ?? [[0, nv]];
+  for (const [va, vb] of spans) for (let v = va; v < vb; v++) {
     const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
     let best = reach2, bx = 0, by = 0, bz = 0, found = false;
     if (nc) {
