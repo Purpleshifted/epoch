@@ -385,6 +385,48 @@ function FrameCap({ fps }: { fps: number }) {
   return null;
 }
 
+/**
+ * THE CORNER'S READOUT (the role line, ♪, ●, ⏱) — a component of its own with its own two half-second clocks (the lab's
+ * performance pass, 2026-11-28, docs/mobile-view-lab.md § 성능). They lived in ParliamentScene, so the whole scene was
+ * drawn again four times a second for them, and each time every one of the view's knob groups was built and read again
+ * (Leva's schemas, levaSave inject) — most of the main thread's work outside the frame itself. The same lines in the
+ * same place.
+ */
+function SceneReadout({ withSession, phase, locked, recordingPhase, recordingLine }: { withSession: boolean; phase: string; locked: boolean; recordingPhase: string; recordingLine: string }) {
+  const [debug, setDebug] = useState<ParliamentDebug | null>(null);
+  useEffect(() => {
+    const id = setInterval(() => {
+      const d = (window as unknown as { __parliament?: ParliamentDebug }).__parliament;
+      if (d) setDebug({ ...d });
+    }, 500);
+    return () => clearInterval(id);
+  }, []);
+  // the frame rate on the screen (sound wiring: the lag the artist feels, measured where it happens)
+  const perf = usePerfMeter(true);
+  return (
+    <div className={`pointer-events-none absolute ${withSession ? "left-4 top-4" : "bottom-4 left-4"} select-none space-y-0.5 font-mono text-[9px] text-white/25`}>
+      {locked && <div>WASD · mouse · ESC</div>}
+      {debug && (
+        <div>
+          {debug.role}
+          {ROLE_IMPLEMENTED[debug.role] ? "" : " (no effect yet)"}
+          {withSession ? ` · ${phase}` : ""} · s={debug.s} (offset {debug.offset}) · ({debug.x}, {debug.z}) · events {debug.events} · slabs {debug.slabs} · paths {debug.paths}
+          {debug.fold ? ` · ${debug.fold}` : ""}
+          {debug.ledger ? ` · ${debug.ledger}` : ""}
+        </div>
+      )}
+      {debug?.sound && <div>♪ {debug.sound}</div>}
+      {recordingPhase !== "idle" && <div>● {recordingLine}</div>}
+      {perf && (
+        <div>
+          ⏱ {perf.fps} fps · 가장 느린 프레임 {perf.p95Ms} ms · 50 ms 넘는 프레임 {perf.slowPerMin}/분{perf.heapMb ? ` · heap ${perf.heapMb} MB` : ""}
+          {perf.spans.length ? ` · 최대(ms/분) ${perf.spans.map((s) => `${s.name} ${s.maxMs}`).join(" · ")}` : ""}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The mobile view lab's life: long enough never to end while an asset is tuned (an hour). */
 const LAB_LIFE_SEC = 3600;
 
@@ -406,7 +448,6 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
   const [locked, setLocked] = useState(false);
   const playerPosRef = useRef<PlayerState>({ x: 0, z: 0, vx: 0, vz: 0 });
   const playerYawRef = useRef(Math.PI);
-  const [debug, setDebug] = useState<ParliamentDebug | null>(null);
   // a kick for the Canvas's first measurement: in some embedded browser panes the ResizeObserver does not fire on the
   // first layout and the scene's children never mount until a resize (seen in the desktop app's built-in browser) —
   // once a second until the field reports its first fold, ten times at most
@@ -518,8 +559,7 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
   // the card's QR from the moment the card is up: the life's own page (/rec/<id>), which waits for the recording — it
   // goes up by itself once the reverb has rung out (the artist, 2026-11-22); none when nothing is being recorded
   const recordingQr = recording.url ?? (recording.id && recording.phase !== "failed" && recording.phase !== "idle" ? recordingPageUrl(recording.id) : undefined);
-  // the frame rate on the screen (sound wiring: the lag the artist feels, measured where it happens)
-  const perf = usePerfMeter(!hideChrome);
+  // (the frame rate on the screen and the role line: SceneReadout's own, so the scene is not drawn again for them)
   // a mute never carries over to the next visitor (sound wiring)
   useEffect(() => {
     if (sound?.muted) sound.toggleMute();
@@ -558,15 +598,6 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
   const labPeople = !lab || lab === "preview" || lab === "bot-present";
   const getRhythm = useCallback(() => (witnessRef.current ? rhythmOf(witnessRef.current.me) : null), []);
 
-  useEffect(() => {
-    if (hideChrome) return;
-    const id = setInterval(() => {
-      const d = (window as unknown as { __parliament?: ParliamentDebug }).__parliament;
-      if (d) setDebug({ ...d });
-    }, 500);
-    return () => clearInterval(id);
-  }, [hideChrome]);
-
   const grid = useMemo(() => 100 * CELL_SIZE, []);
   // 길거리: the fog pulled in to the view radius; the log's place by the eye and the device
   const street = visuals.street;
@@ -587,6 +618,13 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
   const dprWant = paper ? Math.min(2, Math.max(pixelDpr, typeof window !== "undefined" ? window.devicePixelRatio : 1, 1.5)) : pixelDpr;
   const dpr = lookOn ? Math.min(Math.max(0.5, visuals.frame.maxDpr), dprWant) : dprWant;
   const fpsCap = lookOn && visuals.frame.maxFps < 59.5 ? Math.max(5, visuals.frame.maxFps) : 0;
+  // THE CANVAS'S OWN BUFFER (the lab's performance pass, 2026-11-28, docs/mobile-view-lab.md § 성능): on paper the frame
+  // reaches the screen as one full-screen picture (InkPaper's compose) — the scene itself is drawn into InkPaper's own
+  // targets, which never had samples — so the screen's 4× multisampling smoothed nothing but cost its resolve every frame
+  // (at 2160×3840 the largest single cost measured); it stays for the old view, which draws straight to the screen. Read
+  // once, as the context is made (a context cannot change it): the page's saved look decides. And nothing reads the
+  // canvas back here (no capture of this view), so its picture need not be kept after it is shown.
+  const [canvasAA] = useState(() => !paper);
 
   return (
     <div
@@ -600,7 +638,7 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
         // 흰 바탕: the personal view is not pixel-bound — the paper is drawn at the device's own density (up to 2), edges soft
         dpr={dpr}
         frameloop={fpsCap ? "demand" : "always"}
-        gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true }}
+        gl={{ antialias: canvasAA, alpha: false, preserveDrawingBuffer: false }}
         // the pixel feel lives in the text (2026-10-28): the 3D is smooth unless the resolution knob is turned down
         style={{ background: ground, imageRendering: pixelDpr < 1 ? "pixelated" : "auto" }}
       >
@@ -694,30 +732,7 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
           <p className="font-mono text-[11px] tracking-[0.35em] text-white/15">click to enter</p>
         </div>
       )}
-      {!hideChrome && (
-        <div
-          className={`pointer-events-none absolute ${withSession ? "left-4 top-4" : "bottom-4 left-4"} select-none space-y-0.5 font-mono text-[9px] text-white/25`}
-        >
-          {locked && <div>WASD · mouse · ESC</div>}
-          {debug && (
-            <div>
-              {debug.role}
-              {ROLE_IMPLEMENTED[debug.role] ? "" : " (no effect yet)"}
-              {withSession ? ` · ${session.phase}` : ""} · s={debug.s} (offset {debug.offset}) · ({debug.x}, {debug.z}) · events {debug.events} · slabs {debug.slabs} · paths {debug.paths}
-              {debug.fold ? ` · ${debug.fold}` : ""}
-              {debug.ledger ? ` · ${debug.ledger}` : ""}
-            </div>
-          )}
-          {debug?.sound && <div>♪ {debug.sound}</div>}
-          {recording.phase !== "idle" && <div>● {recording.line}</div>}
-          {perf && (
-            <div>
-              ⏱ {perf.fps} fps · 가장 느린 프레임 {perf.p95Ms} ms · 50 ms 넘는 프레임 {perf.slowPerMin}/분{perf.heapMb ? ` · heap ${perf.heapMb} MB` : ""}
-              {perf.spans.length ? ` · 최대(ms/분) ${perf.spans.map((s) => `${s.name} ${s.maxMs}`).join(" · ")}` : ""}
-            </div>
-          )}
-        </div>
-      )}
+      {!hideChrome && <SceneReadout withSession={withSession} phase={session.phase} locked={locked} recordingPhase={recording.phase} recordingLine={recording.line} />}
     </div>
   );
 }
