@@ -3912,6 +3912,7 @@ function Markers({
   topRef,
   onActive,
   onMe,
+  bots = true,
 }: {
   log: EventLog;
   secPerUnit: number;
@@ -3927,6 +3928,8 @@ function Markers({
   topRef: React.MutableRefObject<number>;
   onActive: (n: number) => void;
   onMe: (m: MeStatus) => void;
+  /** The bots' markers drawn (보기 › 봇 마커); off: only "me" (a stand-in too) and the visitors. */
+  bots?: boolean;
 }) {
   const [marks, setMarks] = useState<Mark[]>([]);
   const seen = useRef(new Map<string, { s: number; at: number }>());
@@ -3977,6 +3980,8 @@ function Markers({
         if (realMe) out.splice(out.indexOf(realMe), 1);
       }
     } else standIn.current = null;
+    // (봇 마커 off: the bots go, "me" — the stand-in too, drawn as me — and the visitors stay)
+    if (!bots) for (let i = out.length - 1; i >= 0; i--) if (out[i].kind === "bot") out.splice(i, 1);
     const meAt = me ? seen.current.get(me)?.at : undefined;
     const meStatus: MeStatus = { id: me, silentSec: meAt === undefined ? null : meAt < 0 ? Infinity : Math.floor((now - meAt) / 1000), standIn: standIn.current };
     const ms = `${meStatus.id}:${meStatus.silentSec}:${meStatus.standIn}`;
@@ -4139,6 +4144,9 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
       "바닥으로": button(() => jump(0)),
       "가장 최근으로": button(() => jump(Math.max(0, topRef.current - 6))),
       markers: { value: true, label: "실시간 마커 (나/봇/방문자)" },
+      // (the artist, 2026-11-29: "봇 마커 끌 수 있는 버튼 추가해줘" — for a screenshot without the bots' dots; "me" and
+      // the visitors stay. Also a button in 미래 마을 층 — 스크린샷, FutureUnder)
+      botMarkers: { value: true, label: "봇 마커" },
       markerHold: { value: 6, min: 2, max: 60, step: 1, label: "마커 유지 (갱신 끊긴 뒤 초)" },
       showEdges: { value: false, label: "모서리 선" },
       "응답의 홀씨": folder({
@@ -6163,7 +6171,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
             (no composer); with the composer on (priority 1, it renders the scene) the overlay follows at 2. */}
         {c.markers && !futureOnly() && (
           <Hud key={composerOn ? "after-composer" : "plain"} renderPriority={composerOn ? 2 : 1}>
-            <Markers log={log} secPerUnit={c.secPerUnit} unit={c.unit} holdSec={c.markerHold} labels={!hideUi && mk.names} tint={mk.byKind} look={meLook} topRef={blockTop} onActive={setActive} onMe={setMeStatus} />
+            <Markers log={log} secPerUnit={c.secPerUnit} unit={c.unit} holdSec={c.markerHold} labels={!hideUi && mk.names} tint={mk.byKind} look={meLook} topRef={blockTop} onActive={setActive} onMe={setMeStatus} bots={v.botMarkers} />
           </Hud>
         )}
       </Canvas>
