@@ -118,6 +118,7 @@ import { PRESETS_CHANGED, presetRows, type PresetRow } from "./levaPresets";
 import { LevelsPass, RenderLights, RenderTuning, StillNoise, TonePass, useRenderOptions } from "./useRenderOptions";
 import { HeroCapture, HeroFrame, useHeroShot } from "./HeroShot";
 import { HeroRecordLine, HeroRecordTap, useHeroRecord } from "./HeroRecord";
+import { HeroCameraLine, HeroCameraMove, useHeroCamera } from "./HeroCamera";
 import { EXHIBITION_FUSION, FUSION_PRESETS } from "@/presets/exhibitionFusion";
 import { arriveCompile, arriveDepthMaterial, makeArriveUniforms, setArrive, type ArriveWay } from "@/lib/parliament/arriveMaterial";
 import { setLevaFocus } from "./levaFocus";
@@ -5912,6 +5913,8 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   const hero = useHeroShot(isV2 && !hideUi, rootBox);
   // …and its recording: the frame as it plays, into one video (HeroRecord.tsx; its inputs join the same group, after)
   const heroRec = useHeroRecord(isV2 && !hideUi, hero.on);
+  // …and the camera that moves for it (HeroCamera.tsx: the group's 카메라 folder)
+  const heroCam = useHeroCamera(isV2 && !hideUi);
   // (the depth of field and the AO, for their widths in look pixels: PostPixelScale)
   const dofRef = useRef<DepthOfFieldEffect | null>(null);
   const aoRef = useRef<AoPass | null>(null);
@@ -6201,6 +6204,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         {hero.shot && <HeroCapture shot={hero.shot} composerOn={composerOn} onDone={hero.done} onArm={hero.arm} />}
         {composerOn && <PostPixelScale dof={dofRef} ao={aoRef} aoQuality={String(aoQuality)} />}
         {heroRec.on && <HeroRecordTap aspect={hero.aspect} fill={hero.fill} mbps={heroRec.mbps} paused={hero.shot !== null} />}
+        {hero.on && <HeroCameraMove controls={controls} set={heroCam} recording={heroRec.on} onEnd={heroRec.stop} />}
         <OrbitControls ref={controls as never} makeDefault enableDamping={!hero.shot} dampingFactor={0.12} target={[0, 4, 0]} maxPolarAngle={isV2 ? Math.PI : Math.PI * 0.499} enableRotate={!wall} enableZoom={!wall} enablePan={!wall} />
         <StageCamera
           controls={controls}
@@ -6247,6 +6251,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       <HeroFrame hero={hero}>
         {ro.dof && <FocusLine range={ro.detail.dofRange} bokeh={ro.detail.dofBokeh} />}
         <HeroRecordLine />
+        <HeroCameraLine />
       </HeroFrame>
       {/* THE WALL (ui=0, the exhibition): no text at all — the readout and the markers' names are debugging (the artist,
           2026-10-28); the TEST entry (no ui parameter) keeps them */}

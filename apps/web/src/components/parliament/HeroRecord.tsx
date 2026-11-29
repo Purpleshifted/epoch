@@ -68,6 +68,8 @@ export interface HeroRecord {
   on: boolean;
   /** The bitrate, in Mbit/s. */
   mbps: number;
+  /** Stops the recording (it saves) — the hero camera's move at its end (HeroCamera.tsx). */
+  stop: () => void;
 }
 
 /** The recording's inputs in the 히어로샷 group, and whether it records (only while the mode is on). */
@@ -101,7 +103,7 @@ export function useHeroRecord(enabled: boolean, heroOn: boolean): HeroRecord {
   useEffect(() => {
     if (!heroOn) setOn(false);
   }, [heroOn]);
-  return { on: on && heroOn && enabled, mbps: k.recMbps as number };
+  return { on: on && heroOn && enabled, mbps: k.recMbps as number, stop: () => setOn(false) };
 }
 
 /** The recording's line on the frame (HeroFrame's children). */
