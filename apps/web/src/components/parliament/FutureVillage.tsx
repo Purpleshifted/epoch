@@ -266,7 +266,9 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       beamRim: { value: 30, min: 0, max: 80, step: 1, label: "밑면 테두리가 둥글게 사라지는 폭 (칸 · 아래에 깔린 네모 천장은 어느 쪽에서 봐도 · 그 아래 빛은 올려다볼 때만 · 0 = 잘린 네모 그대로)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       beamDeep: { value: 120, min: 5, max: 400, step: 5, label: "빛기둥의 길이 (단 · 천장에서 아래로 — 좁아짐은 이 끝에서 다함)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       pitDepth: { value: 160, min: 10, max: 400, step: 5, label: "상자의 깊이 (단 · 미래 땅에서 아래로 — 위에서 볼 때의 버전들)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
-      pitWide: { value: 6, min: 1.5, max: 20, step: 0.5, label: "바깥 땅의 넓이 (상자 한 변의 몇 배)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
+      // (the artist, 2026-11-29: "'바깥 땅의 넓이' 이거 그냥 없애고 미래 마을만큼만 적당히 자르거나 레바 수치 조절을 더 작은 범위에서
+      // 세밀하게": 1 … 3 by hundredths, 1 = the village's own square and nothing round it; it was 1.5 … 20 by halves)
+      pitWide: { value: 1.25, min: 1, max: 3, step: 0.01, label: "바깥 땅의 넓이 (마을 네모 한 변의 몇 배 · 1 = 마을만큼 · 바깥 땅 없음)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       pitShaft: { value: 40, min: 2, max: 200, step: 2, label: "통로의 높이 (단 · 버전 3: 상자 위로 솟은 네모난 통로)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       pitLight: { value: "#a9adb3", label: "땅 — 바깥 땅 · 통로 위 · 단면 · 아래에서 올려다본 땅(밝은 네모) (해와 무관한 제 빛)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       // (the light that comes down from the layer — the beam — apart from the ground's: the artist, 2026-11-20: "미래 층에서
@@ -342,7 +344,7 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
   const litGeo = useMemo(() => pitGeometry(k.pitLight, k.pitDark, k.pitFall, 1), [k.pitLight, k.pitDark, k.pitFall]);
   const darkGeo = useMemo(() => pitGeometry(k.pitLight, k.pitDark, k.pitFall, k.pitWall), [k.pitLight, k.pitDark, k.pitFall, k.pitWall]);
   const shaftGeo = useMemo(() => pitGeometry(k.pitLight, k.pitDark, k.pitFall, 1, false), [k.pitLight, k.pitDark, k.pitFall]);
-  const rimGeo = useMemo(() => rimGeometry(WORLD_SIZE / 2, (WORLD_SIZE / 2) * Math.max(1.5, k.pitWide)), [k.pitWide]);
+  const rimGeo = useMemo(() => rimGeometry(WORLD_SIZE / 2, (WORLD_SIZE / 2) * Math.max(1.001, k.pitWide)), [k.pitWide]);
   useEffect(() => () => litGeo.dispose(), [litGeo]);
   useEffect(() => () => darkGeo.dispose(), [darkGeo]);
   useEffect(() => () => shaftGeo.dispose(), [shaftGeo]);
@@ -492,7 +494,7 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
     // 5: the section's plane, by where the eye is — its normal points away from the eye (what is beyond it is kept)
     const fg = face.current;
     if (fg) {
-      const h = WORLD_SIZE / 2, R = h * Math.max(1.5, k.pitWide);
+      const h = WORLD_SIZE / 2, R = h * Math.max(1.001, k.pitWide);
       const dist = Math.hypot(cam.x, cam.z);
       const outside = Math.abs(cam.x) > h || Math.abs(cam.z) > h;
       if (style !== "section" || !outside || dist < 1e-3) {
