@@ -48,6 +48,8 @@ export interface RenderInputs {
   perfMode: boolean;
   /** The exhibition wall (ui=0): the drawing buffer is not kept by default. */
   wall: boolean;
+  /** The visual lab (/v2/global/lab): its sun stands still unless 해가 돎 is 켬. */
+  lab?: boolean;
   /** THE HERO SHOT (HeroShot.tsx): every knob on 자동 takes its best, whatever the test render or performance mode
    *  says; a knob set to 끔 by hand stays off (it is part of the look). */
   hero?: boolean;
@@ -274,8 +276,37 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
       // sun day (전시 카메라 › 해 (자동 운행)), switched and paced here
       "해 돌기": folder(
         {
-          sunSpin: { options: { "자동 (전시 카메라 › 해 값 따름)": "auto", "켬": "on", "끔 (해 고정)": "off" } as Record<string, Tri>, value: "auto" as Tri, label: "해가 돎" },
-          sunSpinMin: { value: saved.sunTurnMin > 0 ? saved.sunTurnMin : 90, min: 0.5, max: 480, step: 0.5, label: "해 한 바퀴 (분 · 켬일 때)" },
+          // WHAT 자동 DOES, SAID WHERE IT IS CHOSEN (the artist, 2026-11-29: "태양 방위를 내가 직접 바꾸면 확 티가 나는데
+          // 자동으로 돌아가게 해두면 그건 하나도 티가 안 나서"): 자동 takes the hidden 전시 카메라 › 해 pace — 90 minutes a
+          // turn, 4° a minute, nothing the eye sees — and in the visual lab the sun does not turn on 자동 at all; the pace
+          // below was read only on 켬. The option's value is the same ("auto"): what was saved stays.
+          sunSpin: {
+            options: {
+              [inp.lab
+                ? "자동 — 랩에서는 해가 멈춤 (돌려 보려면 켬)"
+                : saved.sunTurnMin > 0
+                  ? `자동 — 전시 카메라 값: ${saved.sunTurnMin}분에 한 바퀴 (1분에 ${Math.round((360 / saved.sunTurnMin) * 10) / 10}° · 거의 안 보임)`
+                  : "자동 — 전시 카메라 값: 해 고정"]: "auto",
+              "켬 (아래 '한 바퀴' 빠르기로)": "on",
+              "끔 (해 고정)": "off",
+            } as Record<string, Tri>,
+            value: "auto" as Tri,
+            label: "해가 돎",
+          },
+          sunSpinMin: {
+            value: saved.sunTurnMin > 0 ? saved.sunTurnMin : 90,
+            min: 0.5,
+            max: 480,
+            step: 0.5,
+            label: "해 한 바퀴 (분 · 켬일 때만 씀)",
+            render: (get: (path: string) => unknown) => {
+              try {
+                return get(`${GROUP}.해 돌기.sunSpin`) === "on";
+              } catch {
+                return true;
+              }
+            },
+          },
         },
         { collapsed: false },
       ),

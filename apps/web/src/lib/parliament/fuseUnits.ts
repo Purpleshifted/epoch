@@ -1581,14 +1581,14 @@ export class FuseUnits {
       this.pendingSimplified.delete(id);
       this.shown.set(id, [mesh.index.length / 3, mesh.position.length / 3]);
       out.set.push({ id, mesh });
-      for (const a of [mesh.position, mesh.normal, mesh.color, mesh.extra, mesh.index, mesh.anchor, mesh.growA, mesh.growB, mesh.late, mesh.blend]) if (a) transfer.push(a.buffer as ArrayBuffer);
+      for (const a of [mesh.position, mesh.normal, mesh.color, mesh.extra, mesh.index, mesh.anchor, mesh.growA, mesh.growB, mesh.late, mesh.blend, mesh.shade]) if (a) transfer.push(a.buffer as ArrayBuffer);
     }
     // (the settled chunks simplified since the last flush: each replaces its chunk on the screen)
     for (const [id, mesh] of this.pendingSimplified) {
       if (!this.shown.has(id)) continue;
       this.shown.set(id, [mesh.index.length / 3, mesh.position.length / 3]);
       out.set.push({ id, mesh });
-      for (const a of [mesh.position, mesh.normal, mesh.color, mesh.extra, mesh.index, mesh.anchor, mesh.growA, mesh.growB, mesh.late, mesh.blend]) if (a) transfer.push(a.buffer as ArrayBuffer);
+      for (const a of [mesh.position, mesh.normal, mesh.color, mesh.extra, mesh.index, mesh.anchor, mesh.growA, mesh.growB, mesh.late, mesh.blend, mesh.shade]) if (a) transfer.push(a.buffer as ArrayBuffer);
     }
     this.pendingSimplified.clear();
     out.stats.simplified = this.simplified.size;

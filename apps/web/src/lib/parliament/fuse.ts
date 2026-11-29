@@ -190,6 +190,10 @@ export interface FuseConfig {
    *  so every hole has a rim and every wall its thickness. Absent = no life. */
   dieSteps?: number;
   dieLook?: { holes: number; grain: number; rag: number; patch: number };
+  /** THE FOSSIL'S OWN SHADE (FuseMesh.shade; the artist, 2026-11-29: "화석에 맞춰서 AO 를 하면 건물이 너무 어둡고 건물에
+   *  맞춰서 AO 를 하면 화석이 마냥 너무 밝아" → "화석에 자기 그늘 넣기"): how far round each point of the surface (cells)
+   *  the field is looked at for how buried the point is. 0 or absent = none baked. */
+  selfShadeR?: number;
   /** WHOLE STAGES: the seconds a building's mass takes to melt from one stage into the next (0 = at once). */
   meltSec?: number;
   /**
@@ -609,6 +613,9 @@ export interface FuseMesh {
   morph?: Float32Array;
   /** The morph clock's origin (ms since the epoch), set on the mesh the model sends: the view reads its clock off it. */
   morphT0?: number;
+  /** THE FOSSIL'S OWN SHADE (FuseConfig.selfShadeR): per vertex, how buried it is in its own mass — 0 = open to the
+   *  sky … 1 = deep in a crevice or a pore; the wall's material darkens by it. Absent = 0. */
+  shade?: Float32Array;
   resinStart: number;
 }
 
@@ -801,6 +808,69 @@ function faceNormals(P: Float32Array, quads: readonly number[], N: Float32Array)
     N[v + 1] = (sgn * acc[v + 1]) / l;
     N[v + 2] = (sgn * acc[v + 2]) / l;
   }
+}
+
+/** The directions a point's shade looks along (SELF-SHADE): about its outward normal (z here), the normal itself and
+ *  two rings of six, at 40° and 72° — weighted by their cosine. */
+const SHADE_DIRS = (() => {
+  const d: number[] = [0, 0, 1];
+  for (const [th, off] of [[0.7, 0], [1.25, 0.5]] as const) {
+    for (let a = 0; a < 6; a++) {
+      const ph = ((a + off) / 6) * 2 * Math.PI;
+      d.push(Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th));
+    }
+  }
+  return Float32Array.from(d);
+})();
+
+/**
+ * SELF-SHADE (FuseMesh.shade): for every used vertex, how much of the field is solid round it on its open side — the
+ * field read (trilinear, clamped to the grid) along SHADE_DIRS at 0.4 and 1 × the radius, from a voxel out of the
+ * surface. A point on an open face or an edge is 0; one in a crevice, a pore or under an overhang goes towards 1.
+ * Only numbers of the field already made: nothing is fused again for it.
+ */
+function selfShade(P: Float32Array, Nn: Float32Array, used: Uint8Array, F: Float32Array, nx: number, ny: number, nz: number, I0: number, J0: number, K0: number, vs: number, iso: number, rVox: number): Float32Array {
+  const NV = used.length;
+  const out = new Float32Array(NV);
+  const lo = iso * 0.6, hi = iso * 1.4;
+  const at = (gx: number, gy: number, gz: number): number => {
+    gx = Math.max(0, Math.min(nx - 1.001, gx));
+    gy = Math.max(0, Math.min(ny - 1.001, gy));
+    gz = Math.max(0, Math.min(nz - 1.001, gz));
+    const i = Math.floor(gx), j = Math.floor(gy), k = Math.floor(gz);
+    const fx = gx - i, fy = gy - j, fz = gz - k;
+    const o = (k * ny + j) * nx + i, sy = nx, sz = nx * ny;
+    const c00 = F[o] + (F[o + 1] - F[o]) * fx, c10 = F[o + sy] + (F[o + sy + 1] - F[o + sy]) * fx;
+    const c01 = F[o + sz] + (F[o + sz + 1] - F[o + sz]) * fx, c11 = F[o + sz + sy] + (F[o + sz + sy + 1] - F[o + sz + sy]) * fx;
+    const c0 = c00 + (c10 - c00) * fy, c1 = c01 + (c11 - c01) * fy;
+    return smoothRamp(c0 + (c1 - c0) * fz, lo, hi);
+  };
+  const nd = SHADE_DIRS.length / 3;
+  const dist = [0.4 * rVox, rVox], dw = [1, 0.6];
+  for (let v = 0; v < NV; v++) {
+    if (!used[v]) continue;
+    const nX = Nn[v * 3], nY = Nn[v * 3 + 1], nZ = Nn[v * 3 + 2];
+    // (a frame about the normal)
+    let tX: number, tY: number, tZ: number;
+    if (Math.abs(nZ) < 0.9) [tX, tY, tZ] = [nY, -nX, 0];
+    else [tX, tY, tZ] = [0, nZ, -nY];
+    const tl = Math.hypot(tX, tY, tZ) || 1;
+    tX /= tl; tY /= tl; tZ /= tl;
+    const bX = nY * tZ - nZ * tY, bY = nZ * tX - nX * tZ, bZ = nX * tY - nY * tX;
+    const gx = P[v * 3] / vs - I0 + nX, gy = P[v * 3 + 1] / vs - J0 + nY, gz = P[v * 3 + 2] / vs - K0 + nZ;
+    let sum = 0, wsum = 0;
+    for (let d = 0; d < nd; d++) {
+      const a = SHADE_DIRS[d * 3], b = SHADE_DIRS[d * 3 + 1], c = SHADE_DIRS[d * 3 + 2];
+      const dX = tX * a + bX * b + nX * c, dY = tY * a + bY * b + nY * c, dZ = tZ * a + bZ * b + nZ * c;
+      for (let r = 0; r < 2; r++) {
+        const w = c * dw[r];
+        sum += w * at(gx + dX * dist[r], gy + dY * dist[r], gz + dZ * dist[r]);
+        wsum += w;
+      }
+    }
+    out[v] = wsum > 0 ? sum / wsum : 0;
+  }
+  return out;
 }
 
 export interface FuseChunkInput {
@@ -1798,6 +1868,32 @@ export function fuseChunk(input: FuseChunkInput): FuseMesh {
   const index = new Uint32Array(ind.length + resinInd.length);
   index.set(ind);
   index.set(resinInd, ind.length);
+  // THE FOSSIL'S OWN SHADE (FuseConfig.selfShadeR): baked for the vertices the faces use (a copy's from its own
+  // vertex), then softened over the neighbours — round, no speckle
+  let shadeA: Float32Array | undefined;
+  const shadeR = cfg.selfShadeR ?? 0;
+  if (shadeR > 0 && NV > 0) {
+    const used = new Uint8Array(NV);
+    for (let t = 0; t < index.length; t++) {
+      const v = index[t];
+      used[v < NV ? v : addV[v - NV]] = 1;
+    }
+    const sh = selfShade(P, Nn, used, F, nx, ny, nz, I0, J0, K0, vs, iso, (shadeR * CELL_SIZE) / vs);
+    const { start, list } = neighbours(quads, NV);
+    const next = new Float32Array(NV);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let v = 0; v < NV; v++) {
+        if (!used[v]) continue;
+        const a = start[v], b = start[v + 1];
+        let s = sh[v], c = 1;
+        for (let e = a; e < b; e++) if (used[list[e]]) { s += sh[list[e]]; c++; }
+        next[v] = s / c;
+      }
+      sh.set(next);
+    }
+    shadeA = sh;
+    lap("ms shade");
+  }
   if (rg) {
     const m = addV.length, NT = NV + m;
     const grow = (src: Float32Array, k: number): Float32Array => {
@@ -1812,6 +1908,7 @@ export function fuseChunk(input: FuseChunkInput): FuseMesh {
       colA = grow(colA, 3);
       extA = grow(extA, 4);
       if (lateA) lateA = grow(lateA, 1);
+      if (shadeA) shadeA = grow(shadeA, 1);
     }
     sideA = new Float32Array(NT);
     for (let e = 0; e < m; e++) sideA[NV + e] = addS[e];
@@ -1820,7 +1917,7 @@ export function fuseChunk(input: FuseChunkInput): FuseMesh {
   // included — the smoothing and the normals need them — but a chunk keeps only the faces its own rows and tile own:
   // about two vertices in three were carried, stored, grown, transferred and uploaded for nothing. Dropped here, every
   // per-vertex array compacted by one remap; nothing drawn changes.
-  const out = compactFuseMesh({ position: Pv, normal: Nv, color: colA, extra: extA, index, resinStart: ind.length, ...(lateA ? { late: lateA } : {}), ...(sideA ? { side: sideA } : {}) });
+  const out = compactFuseMesh({ position: Pv, normal: Nv, color: colA, extra: extA, index, resinStart: ind.length, ...(lateA ? { late: lateA } : {}), ...(sideA ? { side: sideA } : {}), ...(shadeA ? { shade: shadeA } : {}) });
   lap("ms finish");
   return out;
 }
@@ -1857,6 +1954,7 @@ export function compactFuseMesh(mesh: FuseMesh): FuseMesh {
   if (mesh.late) out.late = take(mesh.late, 1);
   if (mesh.side) out.side = take(mesh.side, 1);
   if (mesh.blend) out.blend = take(mesh.blend, 4);
+  if (mesh.shade) out.shade = take(mesh.shade, 1);
   return out;
 }
 
@@ -1966,7 +2064,7 @@ export function meltMorph(mesh: FuseMesh, other: FuseMesh | null, clock: number,
 
 export function mergeMeshes(parts: readonly FuseMesh[]): FuseMesh {
   let nv = 0, ni = 0, nr = 0;
-  let seeded = false, anyLate = false, anySide = false, anyBlend = false, anyMorph = false;
+  let seeded = false, anyLate = false, anySide = false, anyBlend = false, anyMorph = false, anyShade = false;
   for (const p of parts) {
     nv += p.position.length;
     ni += p.index.length;
@@ -1976,6 +2074,7 @@ export function mergeMeshes(parts: readonly FuseMesh[]): FuseMesh {
     if (p.side) anySide = true;
     if (p.blend) anyBlend = true;
     if (p.morph) anyMorph = true;
+    if (p.shade) anyShade = true;
   }
   const out: FuseMesh = { position: new Float32Array(nv), normal: new Float32Array(nv), color: new Float32Array(nv), extra: new Float32Array((nv / 3) * 4), index: new Uint32Array(ni), resinStart: ni - nr };
   // (the growing data rides along when any part has it; a part without it is whole as it is)
@@ -1991,6 +2090,8 @@ export function mergeMeshes(parts: readonly FuseMesh[]): FuseMesh {
   if (anyBlend) out.blend = new Float32Array((nv / 3) * 4);
   // (the melt between stages: none = −1e9, no change)
   if (anyMorph) out.morph = new Float32Array((nv / 3) * 4);
+  // (the fossil's own shade: none = open, 0)
+  if (anyShade) out.shade = new Float32Array(nv / 3);
   let ov = 0, oo = 0, or = ni - nr;
   for (const p of parts) {
     if (out.morph) {
@@ -1998,6 +2099,7 @@ export function mergeMeshes(parts: readonly FuseMesh[]): FuseMesh {
       else for (let v = ov / 3; v < (ov + p.position.length) / 3; v++) out.morph[v * 4 + 3] = -1e9;
     }
     if (out.late && p.late) out.late.set(p.late, ov / 3);
+    if (out.shade && p.shade) out.shade.set(p.shade, ov / 3);
     if (out.side && p.side) out.side.set(p.side, ov / 3);
     if (out.blend) {
       if (p.blend) out.blend.set(p.blend, (ov / 3) * 4);

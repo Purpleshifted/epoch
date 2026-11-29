@@ -389,6 +389,10 @@ interface ResinLook {
   rim: number;
   /** How much a part right under the skin shows through it (darkening by the mesh's GHOST extra; 0 = none). */
   ghost: number;
+  /** THE FOSSIL'S OWN SHADE (fuse.ts FuseMesh.shade): how much the mass darkens where it is buried in itself (0 = none,
+   *  as before), and the darkest it gets (the colour's share kept, 0 … 1). */
+  selfShade?: number;
+  selfShadeMin?: number;
   /** WHAT IS INSIDE SHOWS THROUGH (boneLook.ts uSeeBase / uSeeParts): either above 0 makes the body blend. */
   see?: number;
   /** The frosted skin's own light (emissive, in the resin's colour; 0 = none). */
@@ -435,6 +439,8 @@ function applyResin(m: THREE.MeshPhysicalMaterial, r: ResinLook): void {
   (m.userData.uRim as THREE.IUniform).value = r.rim;
   const u = m.userData.fuseU as FuseUniforms;
   u.uGhost.value = r.ghost;
+  u.uSelfShade.value = Math.max(0, r.selfShade ?? 0);
+  u.uSelfShadeMin.value = Math.max(0, Math.min(1, r.selfShadeMin ?? 0.35));
   u.uPitDark.value = r.pits.dark;
   u.uPitCover.value = r.pits.cover;
   u.uPitSize.value = r.pits.size;
@@ -453,6 +459,9 @@ function applyResin(m: THREE.MeshPhysicalMaterial, r: ResinLook): void {
 /** The uniforms both fused materials share (the stone's and the resin's): the skin's ghost and the shell's pits. */
 interface FuseUniforms {
   uGhost: THREE.IUniform;
+  /** THE FOSSIL'S OWN SHADE (FuseMesh.shade): how strongly, and the darkest it gets (ResinLook.selfShade, selfShadeMin). */
+  uSelfShade: THREE.IUniform;
+  uSelfShadeMin: THREE.IUniform;
   uPitDark: THREE.IUniform;
   uPitCover: THREE.IUniform;
   uPitSize: THREE.IUniform;
@@ -524,7 +533,7 @@ interface FuseUniforms {
 }
 function makeFuseUniforms(): FuseUniforms {
   return {
-    uGhost: { value: 0 }, uPitDark: { value: 0 }, uPitCover: { value: 0 }, uPitSize: { value: 0.35 }, uPitJitter: { value: 0.5 }, uPitSoft: { value: 0.12 }, uPitDepth: { value: 0 },
+    uGhost: { value: 0 }, uSelfShade: { value: 0 }, uSelfShadeMin: { value: 0.35 }, uPitDark: { value: 0 }, uPitCover: { value: 0 }, uPitSize: { value: 0.35 }, uPitJitter: { value: 0.5 }, uPitSoft: { value: 0.12 }, uPitDepth: { value: 0 },
     uGrowOn: { value: 0 }, uGrowTop: { value: 0 }, uGrowHeight: { value: 1 }, uGrowStart: { value: 0 }, uGrowFull: { value: 1 }, uGrowVegPull: { value: 0 }, uGrowLifeTop: { value: 1 }, uGrowWaitTop: { value: 0 }, uGrowAfter: { value: 0 }, uGrowOver: { value: 3 },
     uGrowClock: { value: 1e9 }, uGrowAppear: { value: 10 }, uGrowFloor: { value: -1e9 }, uGrowThin: { value: 0.6 }, uGrowAgeSpan: { value: 40 }, uGrowDeep: { value: 0.6 }, uGrowMelt: { value: 0.6 }, uGrowReach: { value: 2 }, uGrowPress: { value: 1 }, uGrowSeal: { value: 0 }, uGrowBlend: { value: FUSE_BLEND_S }, uGrowSealGrain: { value: 0.8 }, uGrowCap: { value: 1 }, uGrowStages: { value: 0 },
     uMorphOn: { value: 0 }, uMorphClock: { value: 0 }, uMorphSec: { value: 2 },
@@ -803,8 +812,8 @@ function patchFuseExtras(shader: THREE.WebGLProgramParametersWithUniforms, u: Fu
       );
   }
   shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", `#include <common>\nattribute vec4 fuseExtra;\nvarying vec4 vExtra;\nvarying vec3 vFusePos;${FUSE_GROW_VERT_HEAD}`)
-    .replace("#include <begin_vertex>", `#include <begin_vertex>${FUSE_GROW_VERT_BODY}\nvExtra = fuseExtra;\nvFusePos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;`);
+    .replace("#include <common>", `#include <common>\nattribute vec4 fuseExtra;\nattribute float fuseShade;\nvarying vec4 vExtra;\nvarying float vShade;\nvarying vec3 vFusePos;${FUSE_GROW_VERT_HEAD}`)
+    .replace("#include <begin_vertex>", `#include <begin_vertex>${FUSE_GROW_VERT_BODY}\nvExtra = fuseExtra;\nvShade = fuseShade;\nvFusePos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;`);
   // (what has not begun to grow is not drawn: the pressed mass lies inside its part, or where its part was)
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", `#include <common>${FUSE_GONE_FRAG_HEAD}`)
@@ -820,7 +829,7 @@ function patchFuseExtras(shader: THREE.WebGLProgramParametersWithUniforms, u: Fu
   shader.fragmentShader = shader.fragmentShader
     .replace(
       "#include <common>",
-      "#include <common>\nuniform float uGrowCap;\nuniform float uGhost;\nuniform float uPitDark;\nuniform float uPitCover;\nuniform float uPitSize;\nuniform float uPitJitter;\nuniform float uPitSoft;\nuniform float uPitDepth;\nvarying vec4 vExtra;\nvarying vec3 vFusePos;\n" + FUSE_PITS_GLSL,
+      "#include <common>\nuniform float uGrowCap;\nuniform float uGhost;\nuniform float uSelfShade;\nuniform float uSelfShadeMin;\nvarying float vShade;\nuniform float uPitDark;\nuniform float uPitCover;\nuniform float uPitSize;\nuniform float uPitJitter;\nuniform float uPitSoft;\nuniform float uPitDepth;\nvarying vec4 vExtra;\nvarying vec3 vFusePos;\n" + FUSE_PITS_GLSL,
     )
     .replace(
       "#include <normal_fragment_begin>",
@@ -865,7 +874,7 @@ function patchFuseExtras(shader: THREE.WebGLProgramParametersWithUniforms, u: Fu
         "nonPerturbedNormal = normal;",
       ].join("\n"),
     )
-    .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - uGhost * vExtra.x * 0.5;");
+    .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - uGhost * vExtra.x * 0.5;\nif ( uSelfShade > 0.0 ) diffuseColor.rgb *= max( uSelfShadeMin, 1.0 - uSelfShade * clamp( vShade, 0.0, 1.0 ) );");
 }
 
 /** The fused stone's material (V1's mass before the resin; V2 draws everything as resin). */
@@ -933,6 +942,8 @@ function setFused(mesh: THREE.Mesh | null, r: FuseMesh | null | undefined, was?:
   g.setAttribute("normal", new THREE.BufferAttribute(r.normal, 3));
   g.setAttribute("color", new THREE.BufferAttribute(r.color, 3));
   g.setAttribute("fuseExtra", new THREE.BufferAttribute(r.extra, 4));
+  // (the fossil's own shade; none = open: the shader reads 0)
+  if (r.shade && r.shade.length * 3 === r.position.length) g.setAttribute("fuseShade", new THREE.BufferAttribute(r.shade, 1));
   // SEEDED (fuse.ts): the growing data — and the shader grows the mass only for a mesh that carries it
   const grows = !!(r.anchor && r.growA && r.growB);
   if (grows) {
@@ -1829,7 +1840,7 @@ function SpaceWorld({
       } else if (op.mesh) {
         const r = op.mesh;
         let bytes = 0;
-        for (const a of [r.position, r.normal, r.color, r.extra, r.index, r.anchor, r.growA, r.growB, r.late]) if (a) bytes += a.byteLength;
+        for (const a of [r.position, r.normal, r.color, r.extra, r.index, r.anchor, r.growA, r.growB, r.late, r.shade]) if (a) bytes += a.byteLength;
         if (sets > 0 && spent + bytes > budget) break;
         spent += bytes;
         sets++;
@@ -5545,6 +5556,12 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           boneWarm: { value: "#ffffff", label: "뼈 — 감겨 드는 빛 · 가장자리 빛의 색 (흰색 = 중성 · 따뜻한 색은 회색 위에서 붉게 보임)" },
           boneSee: { value: 0, min: 0, max: 0.9, step: 0.05, label: "뼈 — 속이 비쳐 보임: 덩어리 전체 (속의 부재 · 식생이 제 색으로 · 0 = 불투명)" },
           boneSeeParts: { value: 0, min: 0, max: 0.9, step: 0.05, label: "뼈 — 속이 비쳐 보임: 부재가 껍질 바로 밑일수록 더" },
+          // THE FOSSIL'S OWN SHADE (fuse.ts selfShade; the artist, 2026-11-29: "화석에 맞춰서 AO 를 하면 건물이 너무 어둡고
+          // 건물에 맞춰서 AO 를 하면 화석이 마냥 너무 밝아" → "화석에 자기 그늘 넣기"): how buried each point of the mass is
+          // in itself, baked by the worker; the screen's AO can then be set for the buildings alone
+          selfShade: { value: 0, min: 0, max: 2, step: 0.05, label: "화석 자체 그늘 — 세기 (0 = 지금과 같음 · 틈 · 기공 · 구멍 속이 어두워짐 · 0에서 올리면 화석을 한 번 다시 만듦)" },
+          selfShadeR: { value: 1.5, min: 0.3, max: 5, step: 0.1, label: "화석 자체 그늘 — 반경 (셀 · 바꾸면 화석을 다시 만듦)" },
+          selfShadeMin: { value: 0.35, min: 0, max: 1, step: 0.05, label: "화석 자체 그늘 — 가장 어두운 정도 (남는 밝기 · 0 = 검게까지)" },
           transmission: { value: 0.85, min: 0, max: 1, step: 0.01, label: "굴절 · 투과 (0 = 불투명 유리, 1 = 맑은 유리)", render: (get) => get(RESIN_MODE_PATH) === "refract" },
           thickness: { value: 1.5, min: 0, max: 10, step: 0.1, label: "굴절 · 두께감 (굴절이 얼마나 휘는지)", render: (get) => get(RESIN_MODE_PATH) === "refract" },
           resinOpacity: { value: 0.7, min: 0.1, max: 1, step: 0.05, label: "반투명 · 불투명도", render: (get) => get(RESIN_MODE_PATH) === "alpha" },
@@ -5600,7 +5617,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       scatter: fu.scatter,
       skeleton: fu.skeleton,
       skeletonUntil: fu.skeletonUntil,
-      ...(REDESIGN ? { freshSlots: fu.layerSlots, freshSpread: fu.layerSpread, goneMass: fu.goneMass, absorb: fu.cling, perBuilding: fu.fuseUnit === "building" || fu.fuseGrow === "seed", unitChange: fu.unitChange, crust: fu.fuseBody === "crust", crustVeg: fu.massVeg, assetsOnly: fu.fuseFrom === "assets", seeded: fu.fuseGrow === "seed" && fu.fuseStages !== "exhibition" && fu.fuseStages !== "whole", ...(fu.fuseGrow === "seed" && fu.fuseStages === "whole" ? { wholeStages: true, stageN: fu.stageN, meltSec: fu.fuseFade, ...(fu.growDie ? { dieSteps: fu.dieSteps, dieLook: { holes: fu.growDieHoles, grain: fu.growDieGrain, rag: fu.growDieRag, patch: fu.growDiePatch } } : {}) } : {}), pieceTile: fu.pieceTile, pieceSeg: fu.pieceSeg, voxelTie: fu.voxelTie, ...(fu.fuseStages === "stages" ? { stageN: fu.stageN, stageSweep: fu.stageSweep, roundness: fu.stageRound, stageWall: fu.stageWall } : {}) } : {}),
+      ...(REDESIGN ? { freshSlots: fu.layerSlots, freshSpread: fu.layerSpread, goneMass: fu.goneMass, absorb: fu.cling, perBuilding: fu.fuseUnit === "building" || fu.fuseGrow === "seed", unitChange: fu.unitChange, crust: fu.fuseBody === "crust", crustVeg: fu.massVeg, assetsOnly: fu.fuseFrom === "assets", seeded: fu.fuseGrow === "seed" && fu.fuseStages !== "exhibition" && fu.fuseStages !== "whole", ...(fu.fuseGrow === "seed" && fu.fuseStages === "whole" ? { wholeStages: true, stageN: fu.stageN, meltSec: fu.fuseFade, ...(fu.growDie ? { dieSteps: fu.dieSteps, dieLook: { holes: fu.growDieHoles, grain: fu.growDieGrain, rag: fu.growDieRag, patch: fu.growDiePatch } } : {}) } : {}), pieceTile: fu.pieceTile, pieceSeg: fu.pieceSeg, voxelTie: fu.voxelTie, selfShadeR: fu.selfShade > 0 ? fu.selfShadeR : 0, ...(fu.fuseStages === "stages" ? { stageN: fu.stageN, stageSweep: fu.stageSweep, roundness: fu.stageRound, stageWall: fu.stageWall } : {}) } : {}),
       skeletonWrap: fu.skeletonWrap,
       // (THE FOSSIL IN STAGES: no spikes — "표면 뾰족한 거 진짜 싫어")
       spikes: REDESIGN && fu.fuseStages === "stages" ? 0 : fu.spikes,
@@ -5657,7 +5674,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           }
         : undefined,
     }),
-    [fu.fuseFade, fu.growDie, fu.dieSteps, fu.growDieHoles, fu.growDieGrain, fu.growDieRag, fu.growDiePatch, fu.fuseStages, fu.stageN, fu.stageSweep, fu.stageRound, fu.stageWall, fuseInBlock, fu.layerSlots, fu.layerSpread, fu.goneMass, fu.cling, fu.fuseUnit, fu.unitChange, fu.fuseBody, fu.massVeg, fu.fuseFrom, fu.fuseGrow, fu.voxelTie, fu.pieceTile, fu.pieceSeg, isV2, fu.fusePipes, fu.trunkShare, fu.trunkThick, fu.wayShare, fu.wayThick, fu.fuseWalks, fu.walkRadius, fu.steelFossil, fu.foam, fu.cavity, fu.cavityRound, fu.fossilFrom, fu.fossilTo, fu.blocky, fu.platesStay, fu.pipeThickLarge, fu.pipeJoint, fu.pipeFossil, fu.ribLip, fu.envelope, fu.fossilNoise, fu.massMode, fu.meltPick, fu.meltFrame, fu.meltLump, fu.meltSteer, fu.fill, fu.fillAmount, fu.fillInset, fu.shell, fu.shellThick, fu.shellThickYoung, fu.shellSplit, fu.ribCell, fu.ribWidth, fu.ribOpen, fu.holeShape, fu.pits, fu.pitSize, fu.pitJitter, fu.pitSoft, fu.pitCover, fu.pitDepth, fu.pitGather, fu.pitPatch, fu.sizeSmall, fu.sizeLarge, fu.sizeJitter, fu.pipeSmall, fu.pipeLarge, fu.holeVoronoiSmall, fu.holeVoronoiLarge, fu.pitSmall, fu.pitLarge, fu.pitBroad, fu.pipeRadius, fu.spikes, fu.spikeLen, fu.fuseOn, fu.fuseOnset, fu.freezeSlots, botDepth, dn.densityOn, fu.fuseFull, fu.voxel, fu.blur, fu.gain, fu.porosity, fu.iso, fu.natureWeight, fu.resinShare, fu.sag, fu.smooth, fu.poreSize, fu.scatter, fu.skeleton, fu.skeletonUntil, fu.skeletonWrap],
+    [fu.fuseFade, fu.growDie, fu.dieSteps, fu.growDieHoles, fu.growDieGrain, fu.growDieRag, fu.growDiePatch, fu.fuseStages, fu.stageN, fu.stageSweep, fu.stageRound, fu.stageWall, fuseInBlock, fu.layerSlots, fu.layerSpread, fu.goneMass, fu.cling, fu.fuseUnit, fu.unitChange, fu.fuseBody, fu.massVeg, fu.fuseFrom, fu.fuseGrow, fu.voxelTie, fu.pieceTile, fu.pieceSeg, fu.selfShade > 0, fu.selfShadeR, isV2, fu.fusePipes, fu.trunkShare, fu.trunkThick, fu.wayShare, fu.wayThick, fu.fuseWalks, fu.walkRadius, fu.steelFossil, fu.foam, fu.cavity, fu.cavityRound, fu.fossilFrom, fu.fossilTo, fu.blocky, fu.platesStay, fu.pipeThickLarge, fu.pipeJoint, fu.pipeFossil, fu.ribLip, fu.envelope, fu.fossilNoise, fu.massMode, fu.meltPick, fu.meltFrame, fu.meltLump, fu.meltSteer, fu.fill, fu.fillAmount, fu.fillInset, fu.shell, fu.shellThick, fu.shellThickYoung, fu.shellSplit, fu.ribCell, fu.ribWidth, fu.ribOpen, fu.holeShape, fu.pits, fu.pitSize, fu.pitJitter, fu.pitSoft, fu.pitCover, fu.pitDepth, fu.pitGather, fu.pitPatch, fu.sizeSmall, fu.sizeLarge, fu.sizeJitter, fu.pipeSmall, fu.pipeLarge, fu.holeVoronoiSmall, fu.holeVoronoiLarge, fu.pitSmall, fu.pitLarge, fu.pitBroad, fu.pipeRadius, fu.spikes, fu.spikeLen, fu.fuseOn, fu.fuseOnset, fu.freezeSlots, botDepth, dn.densityOn, fu.fuseFull, fu.voxel, fu.blur, fu.gain, fu.porosity, fu.iso, fu.natureWeight, fu.resinShare, fu.sag, fu.smooth, fu.poreSize, fu.scatter, fu.skeleton, fu.skeletonUntil, fu.skeletonWrap],
   );
   // A SHAPE KNOB TURNED SHOWS NOTHING AT ONCE (the artist, 2026-11-20, of the shell's thickness: "레바 손잡이 바꿔도 뭐가 확
   // 보이질 않으니"): the mass's shape is made in the worker beside, piece after piece — minutes for the whole wall —
@@ -5727,6 +5744,8 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       shade: fu.resinShade,
       rim: fu.resinMode === "frost" ? fu.resinRim : 0,
       ghost: fu.resinGhost,
+      selfShade: fu.selfShade,
+      selfShadeMin: fu.selfShadeMin,
       see: fu.boneSee + fu.boneSeeParts,
       glow: fu.resinMode === "frost" ? fu.resinGlow : 0,
       pits: { dark: fu.shell || fu.foam ? fu.pits : 0, cover: fu.pitCover, size: fu.pitSize, jitter: fu.pitJitter, soft: fu.pitSoft, depth: fu.shell || fu.foam ? fu.pitDepth : 0 },
@@ -5735,7 +5754,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       attenuationColor: fu.attenuationColor,
       attenuationDistance: fu.attenuationDistance,
     }),
-    [fu.fuseFade, fu.growThin, fu.growAgeMin, fu.growDeep, fu.growMelt, fu.growReach, fu.growPress, fu.growSeal, fu.growSealGrain, fu.growCap, fu.growLate, fu.growRise, fu.growDie, fu.growDieAfterMin, fu.growDieSpanMin, fu.growDieHoles, fu.growDieGrain, fu.growDieRag, fu.growDiePatch, isV2, fu.shell, fu.foam, fu.pits, fu.pitCover, fu.pitSize, fu.pitJitter, fu.pitSoft, fu.pitDepth, fu.resinMode, fu.resinOpacity, fu.resinRim, fu.resinGhost, fu.resinGlow, fu.massBody, fu.massOpacity, fu.resinShade, fu.resinColor, fu.transmission, fu.resinRoughness, fu.thickness, fu.attenuationColor, fu.attenuationDistance, fu.boneSee, fu.boneSeeParts],
+    [fu.fuseFade, fu.growThin, fu.growAgeMin, fu.growDeep, fu.growMelt, fu.growReach, fu.growPress, fu.growSeal, fu.growSealGrain, fu.growCap, fu.growLate, fu.growRise, fu.growDie, fu.growDieAfterMin, fu.growDieSpanMin, fu.growDieHoles, fu.growDieGrain, fu.growDieRag, fu.growDiePatch, isV2, fu.shell, fu.foam, fu.pits, fu.pitCover, fu.pitSize, fu.pitJitter, fu.pitSoft, fu.pitDepth, fu.resinMode, fu.resinOpacity, fu.resinRim, fu.resinGhost, fu.resinGlow, fu.massBody, fu.massOpacity, fu.resinShade, fu.resinColor, fu.transmission, fu.resinRoughness, fu.thickness, fu.attenuationColor, fu.attenuationDistance, fu.boneSee, fu.boneSeeParts, fu.selfShade, fu.selfShadeMin],
   );
   // (the bone's knobs, in the material folder, read by reference by every material that draws it — boneLook.ts; the
   // pipes and the ways follow the mass: what has fossilised of them is bone too)
@@ -5802,6 +5821,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     testPerf,
     perfMode: rnd.perfMode,
     wall,
+    lab,
     hero: hero.on,
     // (the shot's ratio only once the canvas stands on the frame alone: HeroShot.tsx, in two steps)
     shot: hero.shot?.armed ? { dpr: hero.shot.dpr, msaa: hero.shot.msaa } : null,
