@@ -223,6 +223,15 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
         }
       }),
       "스크린샷 (PNG로 저장)": button(() => shoot.current?.()),
+      // (the artist, 2026-11-29: "봇 마커 끌 수 있는 버튼 추가해줘 (아니면 스크린샷 … 에서 봇 마커 캡처를 빼고)") — it turns
+      // 보기 › 봇 마커, so a screenshot can be taken without the bots' dots
+      "봇 마커 켜기 / 끄기": button(() => {
+        try {
+          levaStore.setValueAtPath("보기.botMarkers", knob("보기.botMarkers") === false, true);
+        } catch {
+          // (the wall's 보기 group is not there: nothing to switch)
+        }
+      }),
       "미래 층으로 카메라 이동": button(() => {
         goTo.current = true;
       }),
