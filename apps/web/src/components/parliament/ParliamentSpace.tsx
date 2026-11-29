@@ -5802,6 +5802,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     testPerf,
     perfMode: rnd.perfMode,
     wall,
+    lab,
     hero: hero.on,
     // (the shot's ratio only once the canvas stands on the frame alone: HeroShot.tsx, in two steps)
     shot: hero.shot?.armed ? { dpr: hero.shot.dpr, msaa: hero.shot.msaa } : null,
