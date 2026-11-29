@@ -22,6 +22,7 @@ import { folder, useControls } from "leva";
 import * as THREE from "three";
 import { BlendFunction, Effect, ToneMappingMode } from "postprocessing";
 import { ToneMapping } from "@react-three/postprocessing";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { savable } from "./levaSave";
 
 type Tri = "auto" | "on" | "off";
@@ -118,6 +119,9 @@ export interface RenderLook {
   /** An even light from above / from below (a hemisphere light; 0 and 0 = none). */
   skyFill: number;
   groundFill: number;
+  /** An achromatic environment (a grey room with white panels, three.js RoomEnvironment) lighting every PBR surface
+   *  softly from all around, reflections too; 0 = none (scene.environment left empty). */
+  envLight: number;
   /** The picture's light multiplied by this before it is pressed into the screen's range. */
   exposure: number;
   toneMap: ToneCurve;
@@ -138,7 +142,7 @@ export interface RenderLook {
 }
 
 /** The wall as it was before the folder had these knobs. */
-export const LOOK_AS_IT_WAS: RenderLook = { ambient: 0.85, fill: 0.35, camLight: 0, skyFill: 0, groundFill: 0, exposure: 1, toneMap: "none", lift: 0, gamma: 1, contrast: 0, saturation: 1, agxContrast: 1, agxHead: 6.5, aoFloor: 0 };
+export const LOOK_AS_IT_WAS: RenderLook = { ambient: 0.85, fill: 0.35, camLight: 0, skyFill: 0, groundFill: 0, envLight: 0, exposure: 1, toneMap: "none", lift: 0, gamma: 1, contrast: 0, saturation: 1, agxContrast: 1, agxHead: 6.5, aoFloor: 0 };
 
 export interface RenderOptions {
   dpr: number | [number, number];
@@ -242,6 +246,9 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
             camLight: { value: 0, min: 0, max: 3, step: 0.05, label: "정면광 (보는 쪽에서 비추는 빛 · 해가 돌아도 보이는 면이 밝음 · 0 = 없음)" },
             skyFill: { value: 0, min: 0, max: 3, step: 0.05, label: "하늘빛 (위에서 고르게 · 윗면과 옆면 · 0 = 없음)" },
             groundFill: { value: 0, min: 0, max: 3, step: 0.05, label: "바닥빛 (아래에서 고르게 · 아랫면과 옆면 · 0 = 없음)" },
+            // (the artist, 2026-11-29: "조명에 hdri 추가하면 더 싼가?", then "알아서 한 번 해봐": not cheaper — about the same
+            // per pixel as these lights — but a look: soft light from the whole sky and a faint reflection, made in code, grey)
+            envLight: { value: 0, min: 0, max: 2, step: 0.05, label: "환경광 (무채색 HDRI · 사방에서 부드럽게 · 은은한 반사 · 0 = 없음)" },
           }),
           "톤 (완성된 화면에 · 후처리)": folder({
             exposure: { value: 1, min: 0.25, max: 4, step: 0.05, label: "노출 (전체 밝기 배율 · 1 = 지금까지)" },
@@ -465,7 +472,8 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
   // an explicit ratio is an upper bound (a screen with fewer device pixels gets its own); below 1 it is exact
   // (the hero shot: 2 while composing — every screen pixel drawn four times over — and the shot's own while saving)
   const dpr: number | [number, number] = hero ? (inp.shot ? inp.shot.dpr : 2) : dprPick > 0 ? (dprPick < 1 ? dprPick : [1, dprPick]) : autoDpr;
-  const antialias = hero ? true : (k.antialias as boolean);
+  // (the hero shot too: the same context as the wall's — see the hero branch below)
+  const antialias = k.antialias as boolean;
   const preserveDrawingBuffer = pick(k.keepBuffer as Tri, !wall);
   const ao = pick(k.ao as Tri, (saved.aoOn || hero) && post);
   const grainOn = pick(k.grain as Tri, saved.grain > 0 && post);
@@ -480,6 +488,7 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
     camLight: k.camLight as number,
     skyFill: k.skyFill as number,
     groundFill: k.groundFill as number,
+    envLight: k.envLight as number,
     exposure: k.exposure as number,
     toneMap: k.toneMap as ToneCurve,
     lift: k.lift as number,
@@ -499,14 +508,20 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
     // THE HERO SHOT: the best of every knob left on 자동 — shadows, a large shadow map, AO at full resolution and its
     // highest quality, the refraction at full size, every vegetation point, the full detail at any distance
     const shadowsOn = pick(k.shadows as Tri, true);
-    // (the context's own MSAA does nothing while the composer draws the picture — it only costs memory, a buffer four
-    // samples deep at the hero shot's size: off then; changing it makes the canvas anew, once, as the mode turns)
-    const post = ao || grain > 0 || dof;
+    // THE SAME CANVAS AS THE WALL'S (the artist, 2026-11-28: "해상도 줄인 상태로 화석화되는 거 받아서 히어로샷 켰더니 장면을
+    // 다시 그리니까 화석이 바로 안 나오고"): the mode used to turn the context's own MSAA off while the composer draws the
+    // picture (there it only costs memory) — but a context attribute is fixed when the context is made, so the Canvas's
+    // key changed and everything inside it was made anew, on the way in and again on the way out: the space worker, the
+    // worker of the mass and its helpers stopped, the world worked out again from the log, the whole fossil made again
+    // piece by piece (and put on the screen a few MB a frame, slower at the mode's size). Now the context is left as the wall has it: the
+    // world, the fossil's chunks and the workers go on through the switch. (The MSAA buffer costs memory at the shot's
+    // size; 렌더 › 안티앨리어싱 off spares it, for the wall and the shot alike — with the composer on it shows only on what is
+    // drawn after it, the markers.)
     return {
       dpr,
-      antialias: !post,
+      antialias,
       preserveDrawingBuffer,
-      canvasKey: `gl:${post ? "noaa" : "aa"}:${preserveDrawingBuffer ? "keep" : "nokeep"}`,
+      canvasKey: `gl:${antialias ? "aa" : "noaa"}:${preserveDrawingBuffer ? "keep" : "nokeep"}`,
       shadowsOn,
       shadowType: k.shadowType as ShadowType,
       shadowMapSize: Math.max(4096, k.shadowMap as number),
@@ -711,8 +726,43 @@ export function RenderLights({ look }: { look: RenderLook }) {
     <>
       {look.camLight > 0 && <directionalLight ref={light} intensity={look.camLight} />}
       {hemi > 0 && <hemisphereLight color={sky} groundColor={ground} intensity={hemi} />}
+      {look.envLight > 0 && <EnvLight intensity={look.envLight} />}
     </>
   );
+}
+
+/**
+ * THE ACHROMATIC ENVIRONMENT (RenderLook.envLight): three.js's RoomEnvironment — a grey room lit by white panels —
+ * prefiltered once (PMREM) into the scene's environment, while the knob is above 0. Turning it on recompiles the lit
+ * materials once (a hitch, then nothing); per pixel it costs about what a few of the lights above do.
+ */
+function EnvLight({ intensity }: { intensity: number }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const target = useMemo(() => {
+    const pm = new THREE.PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const rt = pm.fromScene(room, 0.04);
+    room.dispose();
+    pm.dispose();
+    return rt;
+  }, [gl]);
+  useEffect(() => {
+    const was = scene.environment;
+    scene.environment = target.texture;
+    return () => {
+      scene.environment = was;
+      target.dispose();
+    };
+  }, [scene, target]);
+  useEffect(() => {
+    const was = scene.environmentIntensity;
+    scene.environmentIntensity = intensity;
+    return () => {
+      scene.environmentIntensity = was;
+    };
+  }, [scene, intensity]);
+  return null;
 }
 
 /** The curves postprocessing draws itself… */
