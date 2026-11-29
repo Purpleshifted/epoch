@@ -29,6 +29,7 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { BlendFunction, type DepthOfFieldEffect } from "postprocessing";
+import { lookPx, lookPxOf } from "./pixelLook";
 import { Leva, button, buttonGroup, folder, levaStore, monitor, useControls as useLevaControls } from "leva";
 import * as THREE from "three";
 import {
@@ -2466,15 +2467,17 @@ function FocusLine({ range, bokeh }: { range: number; bokeh: number }) {
 }
 
 /**
- * THE DEPTH OF FIELD IN A HERO SHOT, AS ON THE SCREEN (the artist, 2026-11-29: "피사계심도 켜져있으면 히어로샷 렌더 왜 온통
- * 뿌옇게 되는지 확인해봐"). postprocessing's bokehScale is not the blur's width alone: it also multiplies HOW MUCH of each
- * pixel the blurred picture takes — the far side's mask (clamp(coc × scale)) and the near side's blend (min(coc × scale,
- * 1)). The shot raised it by its pixels per screen pixel (hero.fx) so the blur kept its width in the larger picture, and
- * with it everything partly out of focus went that much more to the blur: at 4096 (fx ≈ 1.5) a pixel two thirds out of
- * focus was all blur, at 8192 (≈ 3) a third. Now bokehScale stays the wall's (렌더 › 흐림) and the WIDTH alone is scaled:
- * the bokeh's step (its texel, × fx) and the spread of the near side's circle of confusion (its Kawase blur, × fx, else
- * held to the shot's finer pixels) — the same blur over the same share of the picture. Every frame, before the composer
- * draws (priority 0, its own is 1; a resize puts the texel back); fx = 1 off the shot: the wall's as it was.
+ * THE POST-PROCESSING IN LOOK PIXELS (pixelLook.ts — the artist, 2026-11-29: "왜 화면 픽셀 배율 따라서 화면이 이렇게 많이
+ * 바뀌어? 렌더 옵션 그대로면 해상도만 바뀌어야 하는 거 아니야????"; and of a hero still, "피사계심도 켜져있으면 히어로샷 렌더 왜
+ * 온통 뿌옇게 되는지"). What the passes measure in device pixels is set k = device pixels per look pixel wide, every frame,
+ * before the composer draws (priority 0, its own is 1; a resize puts the texels back): the same blur over the same
+ * share of the picture at a pixel ratio of 1 or 2, and in a hero still at its own.
+ *   - THE DEPTH OF FIELD: its bokeh's step (the texel, × k) and the spread of the near side's circle of confusion (its
+ *     Kawase blur, × k). Not bokehScale — postprocessing's bokehScale also multiplies HOW MUCH of each pixel the blurred
+ *     picture takes (the far mask's clamp(coc × scale), the near blend's min(coc × scale, 1)): a hero still that raised
+ *     it went that much more to the blur (at 4096 a pixel two thirds out of focus was all blur). It stays the wall's
+ *     (렌더 › 흐림).
+ *   - THE AO's denoising radius (N8AO: 6 px at high and ultra, 12 below — its quality's own, × k).
  */
 interface DofPasses {
   bokehNearBasePass: { fullscreenMaterial: THREE.ShaderMaterial };
@@ -2482,18 +2485,29 @@ interface DofPasses {
   bokehFarBasePass: { fullscreenMaterial: THREE.ShaderMaterial };
   bokehFarFillPass: { fullscreenMaterial: THREE.ShaderMaterial };
 }
-function DofShotScale({ dof, fx }: { dof: React.MutableRefObject<DepthOfFieldEffect | null>; fx: number }) {
-  useFrame(() => {
+/** The part of N8AO's pass this sets (n8ao has no types). */
+interface AoPass {
+  configuration: { denoiseRadius: number };
+}
+function PostPixelScale({ dof, ao, aoQuality }: { dof: React.MutableRefObject<DepthOfFieldEffect | null>; ao: React.MutableRefObject<AoPass | null>; aoQuality: string }) {
+  useFrame(({ gl }) => {
+    const k = lookPx(gl);
     const e = dof.current;
-    if (!e) return;
-    const w = Math.max(1, e.resolution.baseWidth), h = Math.max(1, e.resolution.baseHeight);
-    const k = Math.max(0.25, fx);
-    const ps = e as unknown as DofPasses;
-    for (const pass of [ps.bokehNearBasePass, ps.bokehNearFillPass, ps.bokehFarBasePass, ps.bokehFarFillPass]) {
-      const t = pass?.fullscreenMaterial?.uniforms?.texelSize?.value as THREE.Vector2 | undefined;
-      t?.set(k / w, k / h);
+    if (e) {
+      const w = Math.max(1, e.resolution.baseWidth), h = Math.max(1, e.resolution.baseHeight);
+      const ps = e as unknown as DofPasses;
+      for (const pass of [ps.bokehNearBasePass, ps.bokehNearFillPass, ps.bokehFarBasePass, ps.bokehFarFillPass]) {
+        const t = pass?.fullscreenMaterial?.uniforms?.texelSize?.value as THREE.Vector2 | undefined;
+        t?.set(k / w, k / h);
+      }
+      e.blurPass.blurMaterial.scale = k;
     }
-    e.blurPass.blurMaterial.scale = k;
+    const a = ao.current;
+    if (a?.configuration) {
+      // (set only when it differs: each change makes N8AO start its accumulation anew)
+      const r = (aoQuality === "high" || aoQuality === "ultra" ? 6 : 12) * k;
+      if (Math.abs(a.configuration.denoiseRadius - r) > 1e-3) a.configuration.denoiseRadius = r;
+    }
   });
   return null;
 }
@@ -5898,8 +5912,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   const hero = useHeroShot(isV2 && !hideUi, rootBox);
   // …and its recording: the frame as it plays, into one video (HeroRecord.tsx; its inputs join the same group, after)
   const heroRec = useHeroRecord(isV2 && !hideUi, hero.on);
-  // (the depth of field, for its width in a hero shot: DofShotScale)
+  // (the depth of field and the AO, for their widths in look pixels: PostPixelScale)
   const dofRef = useRef<DepthOfFieldEffect | null>(null);
+  const aoRef = useRef<AoPass | null>(null);
   // PERFORMANCE MODE: the same knobs, capped — fewer pixels, cheaper AO, no shadows, fewer vegetation points, closer LOD
   const perf = !hero.on && (rnd.perfMode || testPerf !== "off");
   // THE WALL (ui=0, the exhibition): one device pixel per CSS pixel and no shadows, whatever the rehearsal saved — at
@@ -6184,7 +6199,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           fixedDist={ro.detail.dofFocus === "dist" ? ro.detail.dofDist : null}
         />
         {hero.shot && <HeroCapture shot={hero.shot} composerOn={composerOn} onDone={hero.done} onArm={hero.arm} />}
-        {ro.dof && composerOn && <DofShotScale dof={dofRef} fx={hero.fx} />}
+        {composerOn && <PostPixelScale dof={dofRef} ao={aoRef} aoQuality={String(aoQuality)} />}
         {heroRec.on && <HeroRecordTap aspect={hero.aspect} fill={hero.fill} mbps={heroRec.mbps} paused={hero.shot !== null} />}
         <OrbitControls ref={controls as never} makeDefault enableDamping={!hero.shot} dampingFactor={0.12} target={[0, 4, 0]} maxPolarAngle={isV2 ? Math.PI : Math.PI * 0.499} enableRotate={!wall} enableZoom={!wall} enablePan={!wall} />
         <StageCamera
@@ -6200,18 +6215,19 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         />
         {composerOn && (
           <EffectComposer key={`${aoOn}:${ro.grain > 0}:${ro.grainStill}:${ro.dof}:${ro.composerMsaa}:${flowerBloom.on}:${ro.tonePass}:${ro.tonePass ? ro.look.toneMap : ""}:${ro.levelsPass}`} multisampling={ro.composerMsaa}>
-            {/* (what these measure in pixels — the blur, the grain — is scaled by hero.fx while a hero shot is drawn at a
-                larger ratio than the screen's: the same look in the larger picture, HeroShot.tsx) */}
-            {aoOn && <N8AO aoRadius={ro.detail.aoRadius} distanceFalloff={ro.detail.distanceFalloff} intensity={ro.detail.aoIntensity} quality={aoQuality} halfRes={aoHalfRes} color={ro.aoColor} />}
+            {/* (what these measure in pixels — the blur, the denoising, the grain, the bloom's reach — is in look pixels at
+                any pixel ratio, a hero still's own included: pixelLook.ts, PostPixelScale, StillNoise) */}
+            {aoOn && <N8AO ref={aoRef as never} aoRadius={ro.detail.aoRadius} distanceFalloff={ro.detail.distanceFalloff} intensity={ro.detail.aoIntensity} quality={aoQuality} halfRes={aoHalfRes} color={ro.aoColor} />}
             {/* (the point clouds in a frame of their own, softened by distance as the personal view's photograph — after
                 the AO, under the blur, the bloom and the grain: PointLod.tsx) */}
             {REDESIGN && <PointFrame />}
             {ro.dof && <DepthOfField ref={dofRef} target={focusTarget} worldFocusRange={ro.detail.dofRange} bokehScale={ro.detail.dofBokeh} />}
-            {flowerBloom.on && <Bloom mipmapBlur intensity={flowerBloom.intensity} luminanceThreshold={flowerBloom.threshold} luminanceSmoothing={0.2} radius={flowerBloom.radius} />}
+            {/* (its reach in look pixels: a level more per doubling of the pixel ratio — pixelLook.ts) */}
+            {flowerBloom.on && <Bloom mipmapBlur levels={Math.max(1, 8 + Math.round(Math.log2(lookPxOf(ro.dpr))))} intensity={flowerBloom.intensity} luminanceThreshold={flowerBloom.threshold} luminanceSmoothing={0.2} radius={flowerBloom.radius} />}
             {/* (the exposure and the curve, then the levels: on the finished picture, under the grain) */}
             {ro.tonePass && <TonePass curve={ro.look.toneMap} agxContrast={ro.look.agxContrast} agxHead={ro.look.agxHead} />}
             {ro.levelsPass && <LevelsPass lift={ro.look.lift} gamma={ro.look.gamma} contrast={ro.look.contrast} saturation={ro.look.saturation} />}
-            {ro.grain > 0 && (ro.grainStill ? <StillNoise opacity={ro.grain} cell={hero.fx} /> : <Noise premultiply blendFunction={BlendFunction.SCREEN} opacity={ro.grain} />)}
+            {ro.grain > 0 && (ro.grainStill ? <StillNoise opacity={ro.grain} /> : <Noise premultiply blendFunction={BlendFunction.SCREEN} opacity={ro.grain} />)}
           </EffectComposer>
         )}
         {/* the vegetation fills the block the bots live in (a little above it too) */}

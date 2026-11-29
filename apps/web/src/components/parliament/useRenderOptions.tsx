@@ -24,6 +24,7 @@ import { BlendFunction, Effect, ToneMappingMode } from "postprocessing";
 import { ToneMapping } from "@react-three/postprocessing";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { savable } from "./levaSave";
+import { lookPx } from "./pixelLook";
 
 type Tri = "auto" | "on" | "off";
 export type AoQuality = "performance" | "low" | "medium" | "high" | "ultra";
@@ -685,19 +686,23 @@ class StillNoiseEffect extends Effect {
   constructor() {
     super(
       "StillNoiseEffect",
-      // (uCell: the grain's grain in pixels — 1 on the screen, as before; a hero shot drawn at a larger ratio sets it to
-      // that ratio over the screen's, so its grain is as coarse as the screen's: HeroShot.tsx)
+      // (uCell: the grain's grain in device pixels — one LOOK pixel, the renderer's pixel ratio over the wall's 1
+      // (pixelLook.ts): as coarse at a ratio of 2, or in a hero still at its own, as on the wall at 1)
       "uniform float uCell;\nvoid mainImage(const in vec4 inputColor,const in vec2 uv,out vec4 outputColor){vec2 q=uCell>1.001?(floor(uv*resolution/uCell)+0.5)*uCell/resolution:uv;vec3 noise=vec3(rand(q*1.618+0.137));outputColor=vec4(min(inputColor.rgb*noise,vec3(1.0)),inputColor.a);}",
       { blendFunction: BlendFunction.SCREEN, uniforms: new Map([["uCell", new THREE.Uniform(1)]]) },
     );
   }
 }
 
+/** `cell`: the grain's cell in look pixels (1 = as on the wall). */
 export function StillNoise({ opacity, cell = 1 }: { opacity: number; cell?: number }) {
   const effect = useMemo(() => new StillNoiseEffect(), []);
   useEffect(() => () => effect.dispose(), [effect]);
   effect.blendMode.opacity.value = opacity;
-  (effect.uniforms.get("uCell") as THREE.Uniform<number>).value = cell;
+  // (every frame, before the composer draws: the pixel ratio changes under it — a resize, a hero still)
+  useFrame(({ gl }) => {
+    (effect.uniforms.get("uCell") as THREE.Uniform<number>).value = cell * lookPx(gl);
+  });
   return <primitive object={effect} dispose={null} />;
 }
 
