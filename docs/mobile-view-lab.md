@@ -53,6 +53,72 @@ observers now run side by side (`FuturePresenceVisual.overlayOn` / `encounterOn`
 - "헤드리스 크롬 필요할 때는 쓰는데, 지금 안 쓰는 건 닫아": close it as soon as a capture is done; one at a time.
 - One asset in focus at a time; the others stay paused (no captures, no builds) until the artist turns to them.
 
+## 성능 (2026-11-28)
+
+The artist: "성능 최적화 할 방법 찾아내고" (after 11/27's "액션 프리뷰에서 랙이 심한데"). Measured on the action preview
+(`/v2/lab/mobile/preview`, every asset as saved) at phone size (390×844 pt, drawn 780×1688) and at the show's portrait
+(1080×1920 pt ×2, drawn 2160×3840 = 8.3 Mpx, 6.3× the phone's pixels). Built (nothing she sees changes): lab
+**5da8558** (= a32e543 on c6dd685, not pushed).
+
+**Where a frame goes.** The view is GPU-bound. The main thread is mostly idle: 1.4–2.4 ms of work inside a phone frame,
+2–7 ms at 2160×3840. On the GPU each frame is a chain of full-screen passes: 19 framebuffer switches while the residue
+shows, 11 without. On this GPU every pass costs 0.3–0.5 ms even at quarter size. At phone size this M2 spends ≈ 15 ms
+of the 16.7 ms a 60 Hz frame has:
+
+| part of the frame | GPU ms (phone size) |
+|---|---|
+| the scan residue's own frame (FutureResidue under the lidar, InkPaper 4b): a full-size frame with its depth, six softening passes, a composite | **7–8** (residue off: 15 → 7.2) |
+| the present's long exposure (InkPaper 1–4: scene, exposure, six softening passes, halo, compose) | ≈ 5 |
+| the end of the frame: the screen's 4× multisampling resolved, the kept canvas copied, the pictograms | 3.7–4.6 (→ 1.9 without the samples and the copy) |
+| the lidar's points | ≈ 1.7 (lidar off: 7.2 → 5.5) |
+
+At 2160×3840 the same chain draws 6.3× the pixels: 22–26 fps here, frames of 33 / 50 ms on a 60 Hz beat.
+
+**Ranked by what it costs.** For each: the fix, and what she would see.
+
+| # | what | costs | fix | look |
+|---|---|---|---|---|
+| 1 | the scan residue's own frame | ≈ half the GPU frame at any size (phone 7–8 of 15 ms) | a) its softening at 0 / 0 (now `resInkNear` 0.1, `resInkFar` 1): InkPaper's sharp path, no frame of its own, 7 passes and a full-size HalfFloat target less; b) its frame at half size (it is softened anyway) | a) the residue a fraction of a pixel crisper near, ~1 px far (on 11/27 she asked for it softer: "너무 또렷하잖아"); b) ≈ 1 px softer — **hers to choose** |
+| 2 | the screen's own 4× multisampling and its kept copy (`<Canvas gl={{ antialias, preserveDrawingBuffer }}>`) | 2160×3840: 22–26 → **36 fps** with antialias off (30 with both off; one run each under load). Phone: the frame's last GPU segment 3.7–4.6 → 1.9 ms. ≈ 130–160 MB of GPU memory at 2160×3840 | **built**: no samples under the paper look, the canvas not kept | **none**. On paper the screen receives one full-screen picture (InkPaper's compose). The scene is drawn into InkPaper's own targets, which never had samples. The pictograms and the residue's and lidar's points shape their edges in their own shaders. The old view keeps its samples. If 흰 바탕 is switched off on an open page, its drawing is unsmoothed until a reload. |
+| 3 | the drawing's density (paper look: dpr = max(device, 1.5), at most 2) | 2160×3840 = 8.3 Mpx. `maxDpr` 1.5 → 4.7 Mpx: 26 → **34 fps** (one run). Phone 1.5 (585×1266): GPU 15 → 10.6 ms | 바탕 › 성능 · 상한 `해상도 상한` 1.5 (the knob exists; saved: 2) | the picture a little softer (it is blurred and grained already) — **hers** |
+| 4 | the scene drawn again 4× a second for the corner's readout (ParliamentScene's `setDebug` and `usePerfMeter` intervals). Each time every knob group's schema was rebuilt and read (Leva `_objectSpread2`, `levaSave inject`), the Leva panel re-read its inputs, and every child got new props | dev profile at 2160×3840: ParliamentScene and what it calls ≈ 13 % of the main thread (≈ 130 ms a second: Leva 6 %, levaSave 2 %, React's dev JSX 6 %); 4 % at phone size. React counted: react-dom 25 commits/s (59 ms/s of render), the 3D scene 6.2/s. The hitches (frames of 67–117 ms) land on them | **built**: the readout is its own component with its own clocks. After the merge, on :3029: react-dom **2 commits/s (1 ms/s)**, the 3D scene not re-rendered once in 10 s | **none**: the same lines in the same place |
+| 5 | InkPaper's narrow softening at radius 0 (her `inkNarrow` 0): two half-size passes where one copy gives the same picture | one pass, 0.5–0.65 ms at phone size (≈ 3–4 % of the GPU frame) | **built**: at radius 0 one copy (present and residue) | **none**: a pass at radius 0 is an exact copy |
+| 6 | the NoiseCraft patch: NoiseCraftHost loads the editor (`ui=full`) in a hidden iframe. Same origin means it runs on the page's own main thread, and it runs whatever the headset says | 433 ms of script in the long frames of 12 s (phone, sound off, under load) | mount it only while the sound can play, or without its editor UI — **for the sound session** (NoiseCraftHost.tsx / noisecraftDriver.ts) | none |
+| 7 | the residue's reading (FutureResidue, spread over frames since 8c92330) | worst frame 3 ms when quiet; 13–31 ms when the machine or the GPU is loaded (the swap phase: ~100 k points copied and uploaded in one frame) | upload the swap in parts, as the staging does — **for scan (future)** | none |
+| 8 | the recording's line re-renders the whole scene once a second while a life is recorded (`useLifeRecording` publishes seconds and bytes) | one more full re-render a second, as in #4, on /v2/mobile with `record` on | the corner reads the line itself; the scene only the phase and the address — **for the sound session** (useLifeRecording.ts) | none |
+| 9 | the pictograms' 2D overlay (FramePeopleLayer): a canvas the size of the screen at its density, cleared every frame and laid over the WebGL canvas even when it holds no box | not measured apart (a full-screen layer for the compositor each frame) | hide it, or skip the clear, while it holds nothing — **for bot (present)** | none |
+| 10 | 프레임 상한 `maxFps` | at the show nothing: the TV is 30 Hz, so the browser already asks for 30 frames. On a 60/120 Hz phone at 30 it draws every second frame (measured: 15 of 31 draws per beat), half the GPU work a second | `프레임 상한` 30 for phones (one value for every device today; a phone-only value would be new) | movement in 30 steps a second; the long exposure keeps its length (it counts by time) — **hers** |
+
+Hand-offs for #6–#9 (other sessions' files) are in the coordinator's notes folder, `perf-handoffs.md`.
+
+**What the show's Mac mini should see.** The M2 Pro has about twice this M2's GPU and no swap at 16 GB. At 2160×3840
+with #2 built, a frame should fit the TV's 30 Hz (33 ms) with room: this M2 already gives 33 ms for most frames without
+the samples. #1 or #3 would leave room for the exhibition's world (fold / ledger, § scan (present) "Lag and look").
+Not measured on the Mac mini itself (no SSH to it yet), nor with the exhibition's world: the watch-only run did not get
+its turn.
+
+**How it was measured.** Headless Chrome for Testing (`--headless=new --mute-audio --use-angle=metal`, own port and
+profile, killed after each run, one at a time) on the artist's MacBook Pro M2 8 GB.
+- The server's `/lab/mobile` saves were put into the browser as ServerPresetsGate does, with the run's switch laid over
+  them in that browser only. Nothing was saved: every non-GET request was failed and remote sockets were blocked.
+- The walker held W, with a short turn every 6 s; 20 s to settle, then 12–15 s of frames.
+- Frame intervals and the main thread's time inside the frame came from a `requestAnimationFrame` hook.
+- GL calls were counted per frame: draws, framebuffer binds, uploads, readbacks (none).
+- GPU time per framebuffer (EXT_disjoint_timer_query) at phone size; a CPU profile by module; React commits through a
+  stand-in DevTools hook.
+- Each run waited while the load was high, anyone else was on :3029, or her own Chrome was busy.
+- Probe: this session's scratchpad `probe/` (probe2.mjs, init.js, react.js).
+
+Caveats:
+- The machine's load went 5 → 140 during the day, with swap at 8 of 9 GB; the 4K runs themselves pushed this 8 GB
+  machine into swap. Identical runs differ by ±15 % in fps and ±25 % in GPU time. The ranking holds across runs; single
+  numbers are approximate.
+- At 2160×3840 the GPU timers include waiting (one frame read 140–1000 ms), so there the passes are ranked by fps with
+  a switch off.
+- With the display asleep (10 min without input), headless Chrome gets no frames on macOS. The "after" fps runs, the
+  production build and the experiment address could not be measured then.
+- The page measured was the lab's test scene (`botserver=0&crowd=24`).
+
 ## Files per asset (who edits what)
 
 | asset | owns |
