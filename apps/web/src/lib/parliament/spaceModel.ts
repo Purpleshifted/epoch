@@ -2225,7 +2225,7 @@ export class SpaceModel {
     const set: UnitChunks["set"] = [];
     for (const [id, mesh] of co.set) {
       set.push({ id, mesh });
-      for (const a of [mesh.position, mesh.normal, mesh.color, mesh.extra, mesh.index, mesh.morph, mesh.anchor, mesh.growA, mesh.growB, mesh.late]) if (a) transfer.push(a.buffer as ArrayBuffer);
+      for (const a of [mesh.position, mesh.normal, mesh.color, mesh.extra, mesh.index, mesh.morph, mesh.anchor, mesh.growA, mesh.growB, mesh.late, mesh.shade]) if (a) transfer.push(a.buffer as ArrayBuffer);
     }
     return { out: { type: "fuse-chunks", set, drop: [...co.drop], clock0: this.morphT0, sentAt: performance.timeOrigin + performance.now() }, transfer };
   }
@@ -4482,7 +4482,7 @@ export function handleSpaceRequest(model: SpaceModel, m: SpaceRequest): { out: S
   }
   if (m.fuse) {
     out.fuse = timed("fuse", () => model.computeFuse(m.fuse!));
-    if (out.fuse) for (const a of [out.fuse.position, out.fuse.normal, out.fuse.color, out.fuse.extra, out.fuse.index, out.fuse.anchor, out.fuse.growA, out.fuse.growB, out.fuse.late, out.fuse.morph]) if (a) transfer.add(a.buffer as ArrayBuffer);
+    if (out.fuse) for (const a of [out.fuse.position, out.fuse.normal, out.fuse.color, out.fuse.extra, out.fuse.index, out.fuse.anchor, out.fuse.growA, out.fuse.growB, out.fuse.late, out.fuse.morph, out.fuse.shade]) if (a) transfer.add(a.buffer as ArrayBuffer);
   }
   // (WHOLE STAGES: the buildings' masses that changed, each a chunk of the view's — spaceModel takeChunks)
   {
