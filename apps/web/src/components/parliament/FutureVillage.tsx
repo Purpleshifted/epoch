@@ -647,12 +647,8 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
           }}
           args={[undefined, undefined, KIND_CAP]}
           frustumCulled={false}
-          // (NO SUN SHADOWS, CAST OR TAKEN — the artist, 2026-11-29: "그건 그냥 시각적 효과고 진짜 구덩이에 쏘고 있으면 안
-          // 되는데": the parts on the layer's ground threw the sun's shadows down into the pit, onto the present's
-          // buildings, fossil and pipes, moving as the sun turned; the layer is seen, it does not stand in the present's
-          // light. Lit by the sun as before.)
-          castShadow={false}
-          receiveShadow={false}
+          castShadow
+          receiveShadow
         >
           {kind === "pile" ? <cylinderGeometry args={[0.5, 0.5, 1, 10]} /> : <boxGeometry args={[1, 1, 1]} />}
           <meshStandardMaterial color="#ffffff" roughness={1} metalness={0} transparent={k.opacity < 1} opacity={k.opacity} depthWrite={k.opacity >= 0.99} onBeforeCompile={lifeTick} customProgramCacheKey={() => "future-life-tick"} />
@@ -676,9 +672,8 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
         <bufferGeometry />
         <pointsMaterial vertexColors size={k.vegSize} sizeAttenuation onBeforeCompile={edgeFade} customProgramCacheKey={() => "future-edge-points"} />
       </points>
-      {/* (no shadow on it — the artist, 2026-11-17: "반투명 땅에는 그림자 없어도 될 듯"; and since 2026-11-29 none at all:
-          the parts above it cast none, and the layer takes none of the present's) */}
-      <mesh ref={ground} visible={false} receiveShadow={false}>
+      {/* (no shadow on it while it is see-through at all — the artist, 2026-11-17: "반투명 땅에는 그림자 없어도 될 듯") */}
+      <mesh ref={ground} visible={false} receiveShadow={k.groundOpacity >= 0.99}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial key={k.groundOpacity >= 0.99 ? "solid" : "clear"} color={k.groundColor} roughness={1} metalness={0} transparent={k.groundOpacity < 0.99} opacity={k.groundOpacity} depthWrite={k.groundOpacity >= 0.99} onBeforeCompile={edgeFade} customProgramCacheKey={() => "future-edge-ground"} />
       </mesh>
