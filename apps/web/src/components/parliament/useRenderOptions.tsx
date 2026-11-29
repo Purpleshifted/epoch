@@ -16,14 +16,15 @@
  * when they change — the scene inside is rebuilt, the world outside the Canvas goes on.
  */
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { folder, useControls } from "leva";
+import { folder, levaStore, useControls } from "leva";
 import * as THREE from "three";
 import { BlendFunction, Effect, ToneMappingMode } from "postprocessing";
 import { ToneMapping } from "@react-three/postprocessing";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { savable } from "./levaSave";
+import { savable, savedValue, showNote, writeGroup } from "./levaSave";
+import { PRESETS_CHANGED, presetRows, type PresetRow } from "./levaPresets";
 
 type Tri = "auto" | "on" | "off";
 export type AoQuality = "performance" | "low" | "medium" | "high" | "ultra";
@@ -197,9 +198,53 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
   // (the hero shot: no test render, no performance mode)
   const testPerf: TestPerf = hero ? "off" : inp.testPerf;
   const perfMode = hero ? false : inp.perfMode;
+  // ── 렌더 › 프리셋: THE FOLDER'S NAMED PRESETS, CHOSEN IN THE FOLDER ITSELF (the artist, 2026-11-29: "테스트렌더랑 렌더
+  // 프리셋 로직 꼬인 것 같으니깐 렌더 폴더 자체에 저장한 프리셋 불러오는 드롭다운을 넣고 로직도 옮겨"). One rule:
+  //  - picked, the preset's values go on the folder's knobs at once (as the 프리셋… panel's 불러오기);
+  //  - the choice is a knob of the folder: saved with it (the save row), it is what every wall opens with — the preset's
+  //    newest version, from the server, so a preset overwritten later reaches the wall by itself;
+  //  - a knob of the folder turned by hand after that sets the choice back to 없음 (the values are no longer the
+  //    preset's), so a save then keeps the hand-set values and nothing puts the preset back over them. ──
+  const [presets, setPresets] = useState<PresetRow[]>([]);
+  useEffect(() => {
+    if (!isV2) return;
+    let live = true;
+    const load = () =>
+      void presetRows(GROUP)
+        .then((rows) => live && setPresets(rows))
+        .catch(() => {
+          /* no presets server here: the chooser lists none */
+        });
+    load();
+    const on = (e: Event) => {
+      if ((e as CustomEvent<{ group?: string }>).detail?.group === GROUP) load();
+    };
+    window.addEventListener(PRESETS_CHANGED, on);
+    return () => {
+      live = false;
+      window.removeEventListener(PRESETS_CHANGED, on);
+    };
+  }, [isV2]);
+  // (the choice saved with the folder is offered from the start, before the list has come — or the saved choice would not
+  // fit the options and fall back to 없음)
+  const savedPick = useMemo(() => {
+    const v = savedValue(GROUP, "renderPreset");
+    return typeof v === "string" ? v : "";
+  }, []);
+  const pickOptions = useMemo(() => {
+    const o: Record<string, string> = { "없음 (이 폴더에 저장된 값 그대로)": "" };
+    for (const r of presets) o[r.name] = r.name;
+    if (savedPick && !(savedPick in o)) o[savedPick] = savedPick;
+    return o;
+  }, [presets, savedPick]);
   const k = useControls(
     GROUP,
     savable(GROUP, {
+      renderPreset: {
+        options: pickOptions,
+        value: savedPick,
+        label: "프리셋 (고르면 바로 적용 · save 하면 벽이 이 프리셋으로 뜸 · 손잡이를 손으로 돌리면 '없음'으로)",
+      },
       dpr: {
         options: { [AUTO_LABEL]: 0, "0.5×": 0.5, "0.75×": 0.75, "1× (픽셀 하나에 하나)": 1, "1.25×": 1.25, "1.5×": 1.5, "2× (레티나 전부)": 2 } as Record<string, number>,
         value: 0,
@@ -396,7 +441,60 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
       ),
     }),
     { order: 0.45, collapsed: true, render: () => isV2 },
+    [pickOptions],
   );
+  const presetPick = (k as Record<string, unknown>).renderPreset as string;
+  /** The preset put on the knobs, and the knobs' values right after (by path): what "turned by hand" is measured from. */
+  const applied = useRef<{ name: string; at: number; base: Map<string, string> } | null>(null);
+  useEffect(() => {
+    if (!presetPick) {
+      applied.current = null;
+      return;
+    }
+    const row = presets.find((r) => r.name === presetPick);
+    if (!row) return; // (the list has not come yet, or the preset was deleted: the knobs as they are)
+    if (applied.current && applied.current.name === row.name && applied.current.at === row.updatedAt) return;
+    let raf = 0;
+    let tries = 0;
+    const put = () => {
+      const res = writeGroup(GROUP, row.roots);
+      // (the folder's knobs may not be in the store yet on the first frames)
+      if (res.applied === 0 && tries++ < 60) {
+        raf = requestAnimationFrame(put);
+        return;
+      }
+      const base = new Map<string, string>();
+      const data = levaStore.getData() as Record<string, { value?: unknown } | undefined>;
+      for (const [path, d] of Object.entries(data)) {
+        if (!path.startsWith(`${GROUP}.`) || path.endsWith(".renderPreset") || !d || typeof d.value === "function") continue;
+        base.set(path, JSON.stringify(d.value));
+      }
+      applied.current = { name: row.name, at: row.updatedAt, base };
+      const skipped = res.misfit.length + res.gone.length;
+      showNote(`렌더 프리셋 '${row.name}' 적용 (손잡이 ${res.applied}개${skipped ? ` · 건너뜀 ${skipped}` : ""}) · save 하면 벽이 이 프리셋으로 뜸`, true);
+    };
+    put();
+    return () => cancelAnimationFrame(raf);
+  }, [presetPick, presets]);
+  // (a knob turned by hand after the preset went on: the choice back to 없음 — read from the store, not from `k`, which
+  // in the render the preset went on still holds the values from before it)
+  useEffect(() => {
+    const a = applied.current;
+    if (!a || !presetPick) return;
+    const data = levaStore.getData() as Record<string, { value?: unknown } | undefined>;
+    for (const [path, was] of a.base) {
+      const d = data[path];
+      if (d && JSON.stringify(d.value) !== was) {
+        applied.current = null;
+        try {
+          levaStore.setValueAtPath(`${GROUP}.renderPreset`, "", true);
+        } catch {
+          /* not rendered */
+        }
+        return;
+      }
+    }
+  });
 
   // THE AO'S FLOOR: the pass multiplies a shaded place by its colour — black so far; a grey leaves that share of the
   // place's own colour in the deepest shade. (The pass reads the colour's numbers as the screen's levels: the floor is
