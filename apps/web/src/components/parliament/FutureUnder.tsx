@@ -534,6 +534,11 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
           depth: { value: 1, min: 0, max: 6, step: 0.25, label: "관의 깊이 (단 · 층의 땅에서 아래로)" },
           radius: { value: 0.08, min: 0.02, max: 0.4, step: 0.01, label: "관의 굵기 (월드, 반지름)" },
           color: { value: "#7c7f84", label: "관의 색 (무채색)" },
+          // (the artist, 2026-11-29: "미래 마을 밑에 생기는 파이프 배관 미래 부재랑 이어져서 자연스럽게 해주고, 지금은 땅 아래에 마냥
+          // 묻혀있음")
+          pipeRise: { value: true, label: "관이 부재로 올라와 이어짐 (관의 끝마다 가까운 건물 부재까지 세로관이 땅 위로 올라와 닿음)" },
+          pipeReach: { value: 2.5, min: 0.5, max: 8, step: 0.25, label: "이어지는 거리 (칸 · 관 끝에서 이만큼 안의 부재에만)" },
+          pipeStand: { value: 0.35, min: 0, max: 2, step: 0.05, label: "땅 위로 드러난 높이 (단 · 0 = 땅 높이에서 옆으로만)" },
           // ("매끄러운 선이 나음")
           smoothRoads: { value: true, label: "길 — 걷는 길의 매끄러운 선 그대로 (끄면 칸 격자)" },
         },
@@ -1628,7 +1633,7 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
     if (!on || !r) return;
     // (the pipes lie `depth` slots under the layer's ground)
     im.position.y = base - k.depth * unit;
-    const sig = `${futureLink.version}:${k.radius}`;
+    const sig = `${futureLink.version}:${k.radius}:${k.pipeRise}:${k.pipeReach}:${k.pipeStand}:${k.depth}:${unit}`;
     if (sig === drawn.current) return;
     drawn.current = sig;
     // (a result of a worker started before this was written has no pipes: nothing is drawn)
@@ -1644,7 +1649,78 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
       s.set(k.radius, Math.max(1e-4, len), k.radius);
       im.setMatrixAt(i, m.compose(p, q, s));
     }
-    im.count = n;
+    // THE PIPES COME UP TO WHAT IS LEFT OF THE BUILDINGS (관이 부재로 올라와 이어짐): at every end of a run of pipe (a
+    // point only one run touches), if a part of the village stands within the reach, a riser goes up from the pipe through
+    // the ground to the stand's height, and from its top a short pipe runs along to the part's nearest face — the service
+    // line a building was fed by, the ground worn off it. Its parts are read where the village's are (their x, z are the
+    // world's, as the runs'); the nearest by its footprint.
+    let total = n;
+    if (k.pipeRise && n > 0) {
+      const ends = new Map<string, { x: number; z: number; deg: number; dx: number; dz: number }>();
+      const at = (x: number, z: number, ox: number, oz: number) => {
+        const key = `${Math.round(x * 20)}:${Math.round(z * 20)}`;
+        const e = ends.get(key);
+        if (e) e.deg++;
+        else ends.set(key, { x, z, deg: 1, dx: x - ox, dz: z - oz });
+      };
+      for (let i = 0; i < n; i++) {
+        const ax = runs[i * 4], az = runs[i * 4 + 1], bx = runs[i * 4 + 2], bz = runs[i * 4 + 3];
+        at(ax, az, bx, bz);
+        at(bx, bz, ax, az);
+      }
+      // (the parts' footprints in a grid of cells: [x, z, half x, half z])
+      const cell = CELL_SIZE;
+      const grid = new Map<string, number[]>();
+      for (const arr of Object.values(r.parts ?? {})) {
+        if (!arr) continue;
+        for (let o = 0; o + 15 < arr.length; o += 16) {
+          const x = arr[o + 12], z = arr[o + 14];
+          const hx = 0.5 * Math.hypot(arr[o], arr[o + 1], arr[o + 2]), hz = 0.5 * Math.hypot(arr[o + 8], arr[o + 9], arr[o + 10]);
+          const key = `${Math.floor(x / cell)}:${Math.floor(z / cell)}`;
+          let g = grid.get(key);
+          if (!g) grid.set(key, (g = []));
+          g.push(x, z, hx, hz);
+        }
+      }
+      const reach = Math.max(0.1, k.pipeReach) * cell, span = Math.ceil(reach / cell) + 1;
+      const groundL = k.depth * unit, standL = Math.max(0, k.pipeStand) * unit;
+      const put = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
+        if (total >= CAP) return;
+        const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+        if (len < 1e-4) return;
+        p.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+        q.setFromUnitVectors(up, d.set((x1 - x0) / len, (y1 - y0) / len, (z1 - z0) / len));
+        s.set(k.radius, len, k.radius);
+        im.setMatrixAt(total++, m.compose(p, q, s));
+      };
+      for (const e of ends.values()) {
+        if (e.deg !== 1 || total >= CAP) continue;
+        // (the nearest face of a part within the reach)
+        let best = Infinity, fx = 0, fz = 0;
+        const cx = Math.floor(e.x / cell), cz = Math.floor(e.z / cell);
+        for (let gx = cx - span; gx <= cx + span; gx++)
+          for (let gz = cz - span; gz <= cz + span; gz++) {
+            const g = grid.get(`${gx}:${gz}`);
+            if (!g) continue;
+            for (let j = 0; j < g.length; j += 4) {
+              // (the point of the part's footprint nearest the pipe's end)
+              const nx = Math.max(g[j] - g[j + 2], Math.min(e.x, g[j] + g[j + 2])), nz = Math.max(g[j + 1] - g[j + 3], Math.min(e.z, g[j + 1] + g[j + 3]));
+              const dd = Math.hypot(nx - e.x, nz - e.z);
+              if (dd < best) {
+                best = dd;
+                fx = nx;
+                fz = nz;
+              }
+            }
+          }
+        if (best > reach) continue;
+        const yTop = groundL + standL;
+        // (the riser, from the pipe up through the ground; then along, at its top, to the part)
+        put(e.x, 0, e.z, e.x, yTop, e.z);
+        put(e.x, yTop, e.z, fx, yTop, fz);
+      }
+    }
+    im.count = total;
     im.instanceMatrix.needsUpdate = true;
   };
 
