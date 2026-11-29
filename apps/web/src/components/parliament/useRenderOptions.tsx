@@ -31,6 +31,14 @@ type TestPerf = "off" | "light" | "min";
 
 const GROUP = "렌더";
 const AUTO_LABEL = "자동 (저장값 · 테스트 렌더 따름)";
+/** The AgX knobs are listed while an AgX curve is chosen. */
+const agxOn = (get: (path: string) => unknown) => {
+  try {
+    return String(get(`${GROUP}.밝기 · 톤.톤 (완성된 화면에 · 후처리).toneMap`)).startsWith("agx");
+  } catch {
+    return true;
+  }
+};
 const tri = (label: string) => ({ options: { [AUTO_LABEL]: "auto", "켬": "on", "끔": "off" } as Record<string, Tri>, value: "auto" as Tri, label });
 
 export interface RenderInputs {
@@ -118,12 +126,17 @@ export interface RenderLook {
   /** The colours' strength on the finished picture, around each pixel's own grey (1 = as the curve leaves them; a grey
    *  stays a grey — nothing achromatic takes a colour). */
   saturation: number;
+  /** THE AgX CURVES' OWN (agx, agxVivid, agxPunchy): the contrast around the middle grey in AgX's log space, before its
+   *  sigmoid (Blender's contrast looks — 1 = AgX as it is), and how many stops above the middle grey it keeps room for
+   *  (6.5 = AgX as it is; less = the bright pressed less, white sooner). */
+  agxContrast: number;
+  agxHead: number;
   /** The darkest the AO makes a place, as a share of its own colour (0 = to black). */
   aoFloor: number;
 }
 
 /** The wall as it was before the folder had these knobs. */
-export const LOOK_AS_IT_WAS: RenderLook = { ambient: 0.85, fill: 0.35, camLight: 0, skyFill: 0, groundFill: 0, exposure: 1, toneMap: "none", lift: 0, gamma: 1, contrast: 0, saturation: 1, aoFloor: 0 };
+export const LOOK_AS_IT_WAS: RenderLook = { ambient: 0.85, fill: 0.35, camLight: 0, skyFill: 0, groundFill: 0, exposure: 1, toneMap: "none", lift: 0, gamma: 1, contrast: 0, saturation: 1, agxContrast: 1, agxHead: 6.5, aoFloor: 0 };
 
 export interface RenderOptions {
   dpr: number | [number, number];
@@ -245,6 +258,9 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
               value: "none" as ToneCurve,
               label: "톤 매핑 (노출을 올려 흰 곳이 날아갈 때)",
             },
+            // (the artist, 2026-11-29: "agx 쓰면 화석 텍스처라 해야하나, 윤곽 등이 눌려서 죽어보이는 거 조절할 방법")
+            agxContrast: { value: 1, min: 0.5, max: 2, step: 0.01, label: "AgX 대비 (중간 회색 둘레 · 1 = AgX 그대로 · 올리면 윤곽 · 질감이 살아남)", render: agxOn },
+            agxHead: { value: 6.5, min: 1.5, max: 8, step: 0.1, label: "AgX 밝은 곳 여유 (중간 회색 위 몇 단 · 6.5 = AgX 그대로 · 내리면 밝은 곳이 덜 눌리고 흰 것이 더 하얗게)", render: agxOn },
             lift: { value: 0, min: 0, max: 0.5, step: 0.01, label: "어두운 곳 들어올리기 (검정의 바닥 · 0 = 지금까지)" },
             gamma: { value: 1, min: 0.5, max: 2.5, step: 0.01, label: "중간 밝기 (감마 · 1 = 지금까지 · 클수록 중간톤이 밝음)" },
             contrast: { value: 0, min: -0.5, max: 1, step: 0.01, label: "대비 (0 = 지금까지)" },
@@ -439,6 +455,8 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
     gamma: k.gamma as number,
     contrast: k.contrast as number,
     saturation: k.saturation as number,
+    agxContrast: k.agxContrast as number,
+    agxHead: k.agxHead as number,
     aoFloor: k.aoFloor as number,
   };
   // (with no curve the exposure still needs a pass of its own while the composer draws the picture — the renderer's own
@@ -671,13 +689,17 @@ const TONE_MODE: Partial<Record<ToneCurve, ToneMappingMode>> = {
   // (no curve: the light times the exposure, cut off at 1 — what the screen did with it anyway)
   none: ToneMappingMode.LINEAR,
   aces: ToneMappingMode.ACES_FILMIC,
-  agx: ToneMappingMode.AGX,
   neutral: ToneMappingMode.NEUTRAL,
   reinhard: ToneMappingMode.REINHARD,
   cineon: ToneMappingMode.OPTIMIZED_CINEON,
 };
-/** …and the ones drawn here (OwnCurveEffect's uCurveMode). */
-const OWN_CURVE: Partial<Record<ToneCurve, number>> = { agxVivid: 0, agxPunchy: 1, filmic: 2 };
+/** …and the ones drawn here (OwnCurveEffect): the AgX kinds with their look (power, saturation), and Hable's. */
+const OWN_CURVE: Partial<Record<ToneCurve, { agx: boolean; power: number; sat: number }>> = {
+  agx: { agx: true, power: 1, sat: 1 },
+  agxVivid: { agx: true, power: 1, sat: 1.4 },
+  agxPunchy: { agx: true, power: 1.35, sat: 1.4 },
+  filmic: { agx: false, power: 1, sat: 1 },
+};
 
 /**
  * MORE CURVES (the artist, 2026-11-29: "톤매핑 종류 늘려줘 — agx 좋긴 한데 채도가 너무 눌리네..."). AgX presses the
@@ -688,6 +710,13 @@ const OWN_CURVE: Partial<Record<ToneCurve, number>> = { agxVivid: 0, agxPunchy: 
  *  - 필름 (filmic): John Hable's curve (Uncharted 2) with his exposure bias 2 and white 11.2 — postprocessing's own
  *    UNCHARTED2 has neither and comes out at less than half the brightness.
  * The AgX is three.js's (r186 tonemapping_pars_fragment), line for line, with the look put where it says "Apply AgX look".
+ *
+ * PLAIN AgX TOO, AND ITS CONTRAST AND HEADROOM (the artist, 2026-11-29: "agx 쓰면 화석 텍스처라 해야하나, 윤곽 등이
+ * 눌려서 죽어보이는 거 조절할 방법"). The fossil is white: its pores, edges and shading lie high on AgX's curve, where the
+ * sigmoid flattens — the texture is pressed together. Every AgX kind is drawn here now (plain AgX at its defaults is
+ * three.js's exactly), with two knobs of its own: the contrast in AgX's log space around the middle grey, before the
+ * sigmoid (Blender's contrast looks do it there), and the stops it keeps above the middle grey (LOG2_MAX, 6.5) — fewer
+ * stops, the bright end less pressed.
  */
 class OwnCurveEffect extends Effect {
   constructor() {
@@ -695,6 +724,10 @@ class OwnCurveEffect extends Effect {
       "OwnCurveEffect",
       `uniform float uCurveMode;
 uniform float uCurveExposure;
+uniform float uAgxPower;
+uniform float uAgxSat;
+uniform float uAgxContrast;
+uniform float uAgxHead;
 const mat3 OC_SRGB_TO_2020 = mat3(vec3(0.6274, 0.0691, 0.0164), vec3(0.3293, 0.9195, 0.0880), vec3(0.0433, 0.0113, 0.8956));
 const mat3 OC_2020_TO_SRGB = mat3(vec3(1.6605, -0.1246, -0.0182), vec3(-0.5876, 1.1329, -0.1006), vec3(-0.0728, -0.0083, 1.1187));
 const mat3 OC_INSET = mat3(vec3(0.856627153315983, 0.137318972929847, 0.11189821299995), vec3(0.0951212405381588, 0.761241990602591, 0.0767994186031903), vec3(0.0482516061458583, 0.101439036467562, 0.811302368396859));
@@ -707,7 +740,11 @@ vec3 ocAgxContrast(vec3 x) {
 vec3 ocAgx(vec3 c, float power, float sat) {
   c = OC_INSET * (OC_SRGB_TO_2020 * c);
   c = log2(max(c, vec3(1e-10)));
-  c = clamp((c + 12.47393) / (4.026069 + 12.47393), 0.0, 1.0);
+  // (the log range: 10 stops below the middle grey, uAgxHead above it; the contrast around the middle grey's place in it)
+  float lo = -12.47393, hi = uAgxHead - 2.47393;
+  float pivot = (-2.47393 - lo) / (hi - lo);
+  c = clamp((c - lo) / (hi - lo), 0.0, 1.0);
+  c = clamp((c - pivot) * uAgxContrast + pivot, 0.0, 1.0);
   c = ocAgxContrast(c);
   float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = pow(max(c, vec3(0.0)), vec3(power));
@@ -721,21 +758,34 @@ vec3 ocHable(vec3 x) {
 }
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
   vec3 c = max(inputColor.rgb, vec3(0.0)) * uCurveExposure;
-  if (uCurveMode < 0.5) c = ocAgx(c, 1.0, 1.4);
-  else if (uCurveMode < 1.5) c = ocAgx(c, 1.35, 1.4);
+  if (uCurveMode < 0.5) c = ocAgx(c, uAgxPower, uAgxSat);
   else c = clamp(ocHable(2.0 * c) / ocHable(vec3(11.2)), 0.0, 1.0);
   outputColor = vec4(c, inputColor.a);
 }`,
-      { uniforms: new Map([["uCurveMode", new THREE.Uniform(0)], ["uCurveExposure", new THREE.Uniform(1)]]) },
+      {
+        uniforms: new Map([
+          ["uCurveMode", new THREE.Uniform(0)],
+          ["uCurveExposure", new THREE.Uniform(1)],
+          ["uAgxPower", new THREE.Uniform(1)],
+          ["uAgxSat", new THREE.Uniform(1)],
+          ["uAgxContrast", new THREE.Uniform(1)],
+          ["uAgxHead", new THREE.Uniform(6.5)],
+        ]),
+      },
     );
   }
 }
 
-function OwnCurvePass({ mode }: { mode: number }) {
+function OwnCurvePass({ curve, agxContrast, agxHead }: { curve: { agx: boolean; power: number; sat: number }; agxContrast: number; agxHead: number }) {
   const gl = useThree((s) => s.gl);
   const effect = useMemo(() => new OwnCurveEffect(), []);
   useEffect(() => () => effect.dispose(), [effect]);
-  (effect.uniforms.get("uCurveMode") as THREE.Uniform<number>).value = mode;
+  const u = (name: string, v: number) => ((effect.uniforms.get(name) as THREE.Uniform<number>).value = v);
+  u("uCurveMode", curve.agx ? 0 : 2);
+  u("uAgxPower", curve.power);
+  u("uAgxSat", curve.sat);
+  u("uAgxContrast", agxContrast);
+  u("uAgxHead", agxHead);
   // (the exposure: the renderer's, as postprocessing's own curves read it — RenderTuning sets it)
   useFrame(() => {
     (effect.uniforms.get("uCurveExposure") as THREE.Uniform<number>).value = gl.toneMappingExposure;
@@ -744,9 +794,9 @@ function OwnCurvePass({ mode }: { mode: number }) {
 }
 
 /** In the composer: the exposure (the renderer's, set by RenderTuning) and the curve. */
-export function TonePass({ curve }: { curve: ToneCurve }) {
+export function TonePass({ curve, agxContrast = 1, agxHead = 6.5 }: { curve: ToneCurve; agxContrast?: number; agxHead?: number }) {
   const own = OWN_CURVE[curve];
-  if (own !== undefined) return <OwnCurvePass mode={own} />;
+  if (own !== undefined) return <OwnCurvePass curve={own} agxContrast={agxContrast} agxHead={agxHead} />;
   return <ToneMapping mode={TONE_MODE[curve] ?? ToneMappingMode.LINEAR} />;
 }
 
