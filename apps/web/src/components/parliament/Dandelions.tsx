@@ -3,7 +3,7 @@
  * Dandelions — what the answers left, on the wall (lib/parliament/dandelion.ts): at the height of its time a stem, spokes
  * and the seeds as points, and nothing with a surface. Where the masses cover one a faint ghost of it shows through them,
  * so one that stands inside a building is still there to see. A new one is large and throws a cloud of powder the wind
- * carries off, then it shrinks; where its layer fossilises some go and some stay. Leva 보기 › 응답의 홀씨.
+ * carries off, then it shrinks; where its layer fossilises some go and some stay. Leva 응답의 홀씨 (its own group on the wall).
  */
 
 import { useEffect, useMemo, useRef } from "react";
