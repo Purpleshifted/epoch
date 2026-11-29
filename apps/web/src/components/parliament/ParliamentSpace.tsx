@@ -6011,7 +6011,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           status={shotLine}
         />
         {composerOn && (
-          <EffectComposer key={`${aoOn}:${ro.grain > 0}:${ro.grainStill}:${ro.dof}:${ro.composerMsaa}:${flowerBloom.on}:${ro.tonePass}:${ro.levelsPass}`} multisampling={ro.composerMsaa}>
+          <EffectComposer key={`${aoOn}:${ro.grain > 0}:${ro.grainStill}:${ro.dof}:${ro.composerMsaa}:${flowerBloom.on}:${ro.tonePass}:${ro.tonePass ? ro.look.toneMap : ""}:${ro.levelsPass}`} multisampling={ro.composerMsaa}>
             {/* (what these measure in pixels — the blur, the grain — is scaled by hero.fx while a hero shot is drawn at a
                 larger ratio than the screen's: the same look in the larger picture, HeroShot.tsx) */}
             {aoOn && <N8AO aoRadius={ro.detail.aoRadius} distanceFalloff={ro.detail.distanceFalloff} intensity={ro.detail.aoIntensity} quality={aoQuality} halfRes={aoHalfRes} color={ro.aoColor} />}
@@ -6022,7 +6022,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
             {flowerBloom.on && <Bloom mipmapBlur intensity={flowerBloom.intensity} luminanceThreshold={flowerBloom.threshold} luminanceSmoothing={0.2} radius={flowerBloom.radius} />}
             {/* (the exposure and the curve, then the levels: on the finished picture, under the grain) */}
             {ro.tonePass && <TonePass curve={ro.look.toneMap} />}
-            {ro.levelsPass && <LevelsPass lift={ro.look.lift} gamma={ro.look.gamma} contrast={ro.look.contrast} />}
+            {ro.levelsPass && <LevelsPass lift={ro.look.lift} gamma={ro.look.gamma} contrast={ro.look.contrast} saturation={ro.look.saturation} />}
             {ro.grain > 0 && (ro.grainStill ? <StillNoise opacity={ro.grain} cell={hero.fx} /> : <Noise premultiply blendFunction={BlendFunction.SCREEN} opacity={ro.grain} />)}
           </EffectComposer>
         )}
