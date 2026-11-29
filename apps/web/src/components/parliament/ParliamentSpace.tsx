@@ -403,7 +403,7 @@ interface ResinLook {
   /** The frosted skin's own light (emissive, in the resin's colour; 0 = none). */
   glow: number;
   /** The shell's pits, drawn by the material (see fuse.ts FuseStudy.pits): shadow, coverage, size (world), size jitter, rim softness, dent depth. */
-  pits: { dark: number; cover: number; size: number; jitter: number; soft: number; depth: number };
+  pits: { dark: number; cover: number; size: number; jitter: number; soft: number; depth: number; variety?: number; pack?: number; edge?: number };
   roughness: number;
   thickness: number;
   attenuationColor: string;
@@ -452,6 +452,9 @@ function applyResin(m: THREE.MeshPhysicalMaterial, r: ResinLook): void {
   u.uPitJitter.value = r.pits.jitter;
   u.uPitSoft.value = r.pits.soft;
   u.uPitDepth.value = r.pits.depth;
+  u.uPitVariety.value = Math.max(0, Math.min(1, r.pits.variety ?? 0));
+  u.uPitPack.value = Math.max(0, Math.min(1, r.pits.pack ?? 0));
+  u.uPitEdge.value = Math.max(0, Math.min(1, r.pits.edge ?? 0));
   // the frosted skin: a little of its own light (the AO otherwise weighs the opaque body down), a clearcoat for the
   // lights' highlights (cheap), no refraction
   m.emissive.set(r.color);
@@ -473,6 +476,12 @@ interface FuseUniforms {
   uPitJitter: THREE.IUniform;
   uPitSoft: THREE.IUniform;
   uPitDepth: THREE.IUniform;
+  /** THE PITS, MORE VARIED AND CROWDED (the artist, 2026-11-29: "곰보를 조금 더 다양하고 더 촘촘히 몰릴 수 있도록"): how
+   *  much each pit's depth and darkness differ (0 = all alike), how tightly they pack where they gather (0 = as before
+   *  … 1 = swollen until they touch, a fourth, smaller size between), and how sharp a gathering's border is. */
+  uPitVariety: THREE.IUniform;
+  uPitPack: THREE.IUniform;
+  uPitEdge: THREE.IUniform;
   // THE MASS GROWS OUT OF ITS PARTS ON THE SCREEN (fuse.ts seeded): on for a mesh that carries the growing data; the
   // window's top now (slots), its height, the erosion's start … full depth and the unlived pull, the life and the
   // wait as slots of the top's travel, and the progress the mass begins … is whole at
@@ -538,7 +547,7 @@ interface FuseUniforms {
 }
 function makeFuseUniforms(): FuseUniforms {
   return {
-    uGhost: { value: 0 }, uSelfShade: { value: 0 }, uSelfShadeMin: { value: 0.35 }, uPitDark: { value: 0 }, uPitCover: { value: 0 }, uPitSize: { value: 0.35 }, uPitJitter: { value: 0.5 }, uPitSoft: { value: 0.12 }, uPitDepth: { value: 0 },
+    uGhost: { value: 0 }, uSelfShade: { value: 0 }, uSelfShadeMin: { value: 0.35 }, uPitDark: { value: 0 }, uPitCover: { value: 0 }, uPitSize: { value: 0.35 }, uPitJitter: { value: 0.5 }, uPitSoft: { value: 0.12 }, uPitDepth: { value: 0 }, uPitVariety: { value: 0 }, uPitPack: { value: 0 }, uPitEdge: { value: 0 },
     uGrowOn: { value: 0 }, uGrowTop: { value: 0 }, uGrowHeight: { value: 1 }, uGrowStart: { value: 0 }, uGrowFull: { value: 1 }, uGrowVegPull: { value: 0 }, uGrowLifeTop: { value: 1 }, uGrowWaitTop: { value: 0 }, uGrowAfter: { value: 0 }, uGrowOver: { value: 3 },
     uGrowClock: { value: 1e9 }, uGrowAppear: { value: 10 }, uGrowFloor: { value: -1e9 }, uGrowThin: { value: 0.6 }, uGrowAgeSpan: { value: 40 }, uGrowDeep: { value: 0.6 }, uGrowMelt: { value: 0.6 }, uGrowReach: { value: 2 }, uGrowPress: { value: 1 }, uGrowSeal: { value: 0 }, uGrowBlend: { value: FUSE_BLEND_S }, uGrowSealGrain: { value: 0.8 }, uGrowCap: { value: 1 }, uGrowStages: { value: 0 },
     uMorphOn: { value: 0 }, uMorphClock: { value: 0 }, uMorphSec: { value: 2 },
@@ -753,19 +762,21 @@ if ( uMorphOn > 0.5 && fuseMorph.w > -1e8 ) {
  */
 const FUSE_PITS_GLSL = [
   "float fuseHash( vec3 p ) { p = fract( p * 0.1031 + vec3( 0.11, 0.37, 0.73 ) ); p += dot( p, p.yzx + 19.19 ); return fract( ( p.x + p.y ) * p.z ); }",
-  "vec4 fusePits( vec3 p, float size, float jitter, float cover ) {",
+  // (\`grow\`: the pits swollen by it, up to touching at ~1.9; \`ph\`: a number of the deepest pit's own, 0 … 1 — its depth's jitter)
+  "vec4 fusePits( vec3 p, float size, float jitter, float cover, float grow, out float ph ) {",
   "\tfloat s = size * 2.2;",
   "\tvec3 base = floor( p / s - 0.5 );",
   "\tfloat best = 0.0;",
   "\tvec3 g = vec3( 0.0 );",
+  "\tph = 0.5;",
   "\tfor ( int dz = 0; dz <= 1; dz++ ) for ( int dy = 0; dy <= 1; dy++ ) for ( int dx = 0; dx <= 1; dx++ ) {",
   "\t\tvec3 q = base + vec3( float( dx ), float( dy ), float( dz ) );",
   "\t\tif ( fuseHash( q ) > cover ) continue;",
   "\t\tvec3 c = ( q + 0.15 + 0.7 * vec3( fuseHash( q + 7.1 ), fuseHash( q + 13.3 ), fuseHash( q + 29.7 ) ) ) * s;",
-  "\t\tfloat r = size * 0.5 * exp2( ( fuseHash( q + 41.2 ) - 0.5 ) * 2.0 * jitter );",
+  "\t\tfloat r = size * 0.5 * grow * exp2( ( fuseHash( q + 41.2 ) - 0.5 ) * 2.0 * jitter );",
   "\t\tvec3 d = p - c;",
   "\t\tfloat dd = dot( d, d );",
-  "\t\tif ( dd < r * r ) { float dent = 1.0 - dd / ( r * r ); if ( dent > best ) { best = dent; g = d / ( r * r ); } }",
+  "\t\tif ( dd < r * r ) { float dent = 1.0 - dd / ( r * r ); if ( dent > best ) { best = dent; g = d / ( r * r ); ph = fuseHash( q + 53.9 ); } }",
   "\t}",
   "\treturn vec4( g, best );",
   "}",
@@ -835,7 +846,7 @@ function patchFuseExtras(shader: THREE.WebGLProgramParametersWithUniforms, u: Fu
   shader.fragmentShader = shader.fragmentShader
     .replace(
       "#include <common>",
-      "#include <common>\nuniform float uGrowCap;\nuniform float uGhost;\nuniform float uSelfShade;\nuniform float uSelfShadeMin;\nvarying float vShade;\nuniform float uPitDark;\nuniform float uPitCover;\nuniform float uPitSize;\nuniform float uPitJitter;\nuniform float uPitSoft;\nuniform float uPitDepth;\nvarying vec4 vExtra;\nvarying vec3 vFusePos;\n" + FUSE_PITS_GLSL,
+      "#include <common>\nuniform float uGrowCap;\nuniform float uGhost;\nuniform float uSelfShade;\nuniform float uSelfShadeMin;\nvarying float vShade;\nuniform float uPitDark;\nuniform float uPitCover;\nuniform float uPitSize;\nuniform float uPitJitter;\nuniform float uPitSoft;\nuniform float uPitDepth;\nuniform float uPitVariety;\nuniform float uPitPack;\nuniform float uPitEdge;\nvarying vec4 vExtra;\nvarying vec3 vFusePos;\n" + FUSE_PITS_GLSL,
     )
     .replace(
       "#include <normal_fragment_begin>",
@@ -858,23 +869,35 @@ function patchFuseExtras(shader: THREE.WebGLProgramParametersWithUniforms, u: Fu
         "\tnormal = normalize( mix( normal, normalize( cross( fdx, fdy ) ), fuseFlat ) );",
         "}",
         "if ( !fuseCap && uPitDark + uPitDepth > 0.0 && vExtra.z * vExtra.w > 0.001 ) {",
-        "\tvec4 pf = fusePits( vFusePos, uPitSize, uPitJitter, uPitCover * vExtra.z );",
+        // (MORE VARIED, MORE CROWDED — uPitVariety / uPitPack / uPitEdge, all 0 = as before: the gathering's border
+        // sharpened, the pits in it swollen until they touch with a fourth, smaller size between, and each pit's depth
+        // and darkness its own)
+        "\tfloat pitCrowd = clamp( ( vExtra.z - 1.0 ) * 0.5, 0.0, 1.0 );",
+        "\tpitCrowd = mix( pitCrowd, smoothstep( 0.3, 0.45, pitCrowd ), uPitEdge );",
+        "\tfloat pitGrow = 1.0 + uPitPack * pitCrowd * 0.9;",
+        "\tfloat ph1 = 0.5, ph2 = 0.5, ph3 = 0.5, ph4 = 0.5;",
+        "\tvec4 pf = fusePits( vFusePos, uPitSize, uPitJitter, uPitCover * vExtra.z, pitGrow, ph1 );",
+        "\tfloat pitH = ph1;",
         // WHERE THEY GATHER THEY CROWD (fuse.ts pitZ past 1; the artist, 2026-11-20: "곰보가 몰리는 곳은 레퍼런스 사진처럼
         // 빡! 몰리길"): two smaller sizes of pit laid between the first, as many as the patch is gathered — the
         // deepest of the three at a place is the one that shows
         "\tfloat pitSize = uPitSize;",
-        "\tfloat pitCrowd = clamp( ( vExtra.z - 1.0 ) * 0.5, 0.0, 1.0 );",
         "\tif ( pitCrowd > 0.01 ) {",
-        "\t\tvec4 p2 = fusePits( vFusePos + 3.7, uPitSize * 0.58, uPitJitter, pitCrowd * 1.2 );",
-        "\t\tif ( p2.w > pf.w ) { pf = p2; pitSize = uPitSize * 0.58; }",
-        "\t\tvec4 p3 = fusePits( vFusePos + 9.1, uPitSize * 0.34, uPitJitter, pitCrowd );",
-        "\t\tif ( p3.w > pf.w ) { pf = p3; pitSize = uPitSize * 0.34; }",
+        "\t\tvec4 p2 = fusePits( vFusePos + 3.7, uPitSize * 0.58, uPitJitter, pitCrowd * 1.2, pitGrow, ph2 );",
+        "\t\tif ( p2.w > pf.w ) { pf = p2; pitSize = uPitSize * 0.58; pitH = ph2; }",
+        "\t\tvec4 p3 = fusePits( vFusePos + 9.1, uPitSize * 0.34, uPitJitter, pitCrowd, pitGrow, ph3 );",
+        "\t\tif ( p3.w > pf.w ) { pf = p3; pitSize = uPitSize * 0.34; pitH = ph3; }",
+        "\t\tif ( uPitPack > 0.0 ) {",
+        "\t\t\tvec4 p4 = fusePits( vFusePos + 17.3, uPitSize * 0.2, uPitJitter, pitCrowd * uPitPack, pitGrow, ph4 );",
+        "\t\t\tif ( p4.w > pf.w ) { pf = p4; pitSize = uPitSize * 0.2; pitH = ph4; }",
+        "\t\t}",
         "\t}",
         "\tif ( pf.w > 0.0 ) {",
         "\t\tfloat dent = smoothstep( 0.0, max( 0.02, uPitSoft * 2.0 ), pf.w ) * vExtra.w;",
         "\t\tvec3 gt = pf.xyz - normal * dot( pf.xyz, normal );",
-        "\t\tnormal = normalize( normal - uPitDepth * 2.0 * pitSize * gt * dent );",
-        "\t\tdiffuseColor.rgb *= 1.0 - uPitDark * ( 0.35 + 0.65 * pf.w ) * dent;",
+        "\t\tfloat pitDeep = mix( 1.0, 0.35 + 1.3 * pitH, uPitVariety );",
+        "\t\tnormal = normalize( normal - uPitDepth * 2.0 * pitSize * pitDeep * gt * dent );",
+        "\t\tdiffuseColor.rgb *= 1.0 - clamp( uPitDark * ( 0.35 + 0.65 * pf.w ) * dent * pitDeep, 0.0, 0.95 );",
         "\t}",
         "}",
         "nonPerturbedNormal = normal;",
@@ -5611,6 +5634,11 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           pitSmall: { value: DEFAULT_STUDY.pitSmall, min: 0, max: 2, step: 0.05, label: "양 배율 · 작은 부재", render: (get) => get(PITS_PATH) > 0 },
           pitLarge: { value: DEFAULT_STUDY.pitLarge, min: 0, max: 2, step: 0.05, label: "양 배율 · 큰 부재", render: (get) => get(PITS_PATH) > 0 },
           pitBroad: { value: isV2 ? 0.6 : 0, min: 0, max: 1, step: 0.05, label: "넓은 면에 몰림 (0 = 어디나 … 1 = 넓고 평평한 면의 가운데에만)", render: (get) => get(PITS_PATH) > 0 },
+          // MORE VARIED, MORE CROWDED (the artist, 2026-11-29: "곰보를 조금 더 다양하고 더 촘촘히 몰릴 수 있도록") — the
+          // shader only, nothing made again; 0 = as before
+          pitVariety: { value: 0, min: 0, max: 1, step: 0.05, label: "깊이 · 어둠 다양함 (0 = 다 같게 … 1 = 곰보마다 얕고 깊음이 제각각)", render: (get) => get(PITS_PATH) > 0 },
+          pitPack: { value: 0, min: 0, max: 1, step: 0.05, label: "몰린 자리의 촘촘함 (0 = 지금 … 1 = 서로 닿도록 부풀고 그 사이에 더 작은 곰보)", render: (get) => get(PITS_PATH) > 0 },
+          pitEdge: { value: 0, min: 0, max: 1, step: 0.05, label: "몰린 자리 경계 또렷함 (0 = 서서히 … 1 = 또렷이 · 안은 빽빽)", render: (get) => get(PITS_PATH) > 0 },
           "고급": folder(
             {
               pitJitter: { value: DEFAULT_STUDY.pitJitter, min: 0, max: 1, step: 0.05, label: "크기 지터 (0 = 다 같게 … 1 = ½ ~ 2배)" },
@@ -5849,13 +5877,13 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       selfShadeMin: fu.selfShadeMin,
       see: fu.boneSee + fu.boneSeeParts,
       glow: fu.resinMode === "frost" ? fu.resinGlow : 0,
-      pits: { dark: fu.shell || fu.foam ? fu.pits : 0, cover: fu.pitCover, size: fu.pitSize, jitter: fu.pitJitter, soft: fu.pitSoft, depth: fu.shell || fu.foam ? fu.pitDepth : 0 },
+      pits: { dark: fu.shell || fu.foam ? fu.pits : 0, cover: fu.pitCover, size: fu.pitSize, jitter: fu.pitJitter, soft: fu.pitSoft, depth: fu.shell || fu.foam ? fu.pitDepth : 0, variety: fu.pitVariety, pack: fu.pitPack, edge: fu.pitEdge },
       roughness: fu.resinRoughness,
       thickness: fu.thickness,
       attenuationColor: fu.attenuationColor,
       attenuationDistance: fu.attenuationDistance,
     }),
-    [fu.fuseFade, fu.growThin, fu.growAgeMin, fu.growDeep, fu.growMelt, fu.growReach, fu.growPress, fu.growSeal, fu.growSealGrain, fu.growCap, fu.growLate, fu.growRise, fu.growDie, fu.growDieAfterMin, fu.growDieSpanMin, fu.growDieHoles, fu.growDieGrain, fu.growDieRag, fu.growDiePatch, isV2, fu.shell, fu.foam, fu.pits, fu.pitCover, fu.pitSize, fu.pitJitter, fu.pitSoft, fu.pitDepth, fu.resinMode, fu.resinOpacity, fu.resinRim, fu.resinGhost, fu.resinGlow, fu.massBody, fu.massOpacity, fu.resinShade, fu.resinColor, fu.transmission, fu.resinRoughness, fu.thickness, fu.attenuationColor, fu.attenuationDistance, fu.boneSee, fu.boneSeeParts, fu.selfShade, fu.selfShadeMin],
+    [fu.fuseFade, fu.growThin, fu.growAgeMin, fu.growDeep, fu.growMelt, fu.growReach, fu.growPress, fu.growSeal, fu.growSealGrain, fu.growCap, fu.growLate, fu.growRise, fu.growDie, fu.growDieAfterMin, fu.growDieSpanMin, fu.growDieHoles, fu.growDieGrain, fu.growDieRag, fu.growDiePatch, isV2, fu.shell, fu.foam, fu.pits, fu.pitCover, fu.pitSize, fu.pitJitter, fu.pitSoft, fu.pitDepth, fu.pitVariety, fu.pitPack, fu.pitEdge, fu.resinMode, fu.resinOpacity, fu.resinRim, fu.resinGhost, fu.resinGlow, fu.massBody, fu.massOpacity, fu.resinShade, fu.resinColor, fu.transmission, fu.resinRoughness, fu.thickness, fu.attenuationColor, fu.attenuationDistance, fu.boneSee, fu.boneSeeParts, fu.selfShade, fu.selfShadeMin],
   );
   // (the bone's knobs, in the material folder, read by reference by every material that draws it — boneLook.ts; the
   // pipes and the ways follow the mass: what has fossilised of them is bone too)
