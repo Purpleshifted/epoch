@@ -14,7 +14,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { LS_PARLIAMENT_EPOCH_KEY, LS_TIME_RATE_KEY, WORLD_CLEARED_EVENT, announceEpochWritten, botGround, currentEpochKey, keepWindowSec, saveMerged, setKeepFrom, tailField, timeRate, type EventLog, type PEvent } from "@/lib/parliament";
 import type { BotKind, BotSetup } from "@/lib/parliament/botWorld";
-import { STAND_IN_PREFIX } from "./standIn";
 import type { DensityConfig } from "@/lib/parliament/density";
 import type { HerdConfig } from "@/lib/parliament/lifecycle";
 import { risePause, type BlockFrame } from "@/lib/parliament/rise";
@@ -318,8 +317,7 @@ export function useBotServer(log: EventLog, active: boolean, getSetup: () => Bot
       let i = looked;
       for (; i < all.length && people.length < 400; i++) {
         const e = all[i];
-        // (never the personal view's stand-in of a wall tab: its samples are that tab's alone — standIn.ts)
-        if (!e.o.startsWith("bot") && !e.o.startsWith(STAND_IN_PREFIX) && !fromServer.has(e.id)) people.push(e);
+        if (!e.o.startsWith("bot") && !fromServer.has(e.id)) people.push(e);
       }
       looked = i;
       // (a preview sends nothing to the exhibition's world: READ_ONLY_PREVIEW; nor does a ?watch=1 view)

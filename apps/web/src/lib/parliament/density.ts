@@ -99,7 +99,25 @@ export interface DensityConfig {
   mergeThick?: number;
   /** PATHS from the density of MOVEMENT, in the same grid (absent = none: every sample is a presence, as before). */
   path?: PathConfig;
+  /**
+   * PEOPLE WEIGH FAR MORE THAN BOTS (the artist, 2026-11-29: "봇보다 무게 훨씬 더 줘야지, '전시'(리디자인 이전)처럼 건물
+   * 부재도 남기고 다니고, 거기 따라서"). A PERSON is an owner that is not a bot (the bot server refuses people whose
+   * owner begins "bot", so a person cannot pass for one). A person's sample puts `humanWeight` × a bot's weight into the
+   * cell-slots round it, and one person may put in up to `humanWeight` × the cap; a person counts as `humanHeads`
+   * different visitors towards `minVisitors` — at `minVisitors` or more ONE PERSON BUILDS ALONE, where they stand, as
+   * the old exhibition's fold did; and a person's WALKING samples are presences too, at `humanWalk` of their weight
+   * (where walking leaves nothing for a bot: the walkways are the paths), so they leave parts along where they went —
+   * more than 1 makes up for a walk spreading a person over more cells than standing does (at the street's 2.5 u/s a
+   * cell is under a walker for about two samples).
+   * The bots' rule is as before. Absent / 1 / 1 / 0 = a person weighs as a bot (the old copies of this rule).
+   */
+  humanWeight?: number;
+  humanHeads?: number;
+  humanWalk?: number;
 }
+
+/** A person, not a bot (DensityConfig.humanWeight): the bot server keeps the "bot" owners for its own. */
+export const isPerson = (owner: string): boolean => !owner.startsWith("bot");
 
 /**
  * PATHS, THE SAME WAY (the artist, 2026-11-12: "오히려 시공간 덩어리니까 한 번에 density 처럼 해결할 방법이 있나?").
@@ -216,12 +234,18 @@ interface Column {
   grown?: Map<number, number>;
 }
 
-/** The level of a cell-slot from what its visitors put in. */
-export function levelOf(by: ReadonlyMap<number, number>, cfg: DensityConfig): number {
+/** How much a person weighs against a bot (≥ 1), and how many visitors they count as (DensityConfig.humanWeight). */
+const personWeight = (cfg: DensityConfig) => Math.max(1, cfg.humanWeight ?? 1);
+const personHeads = (cfg: DensityConfig) => Math.max(1, Math.round(cfg.humanHeads ?? 1));
+
+/** The level of a cell-slot from what its visitors put in (`person(o)`: whether visitor o is a person — absent = none is). */
+export function levelOf(by: ReadonlyMap<number, number>, cfg: DensityConfig, person?: (o: number) => boolean): number {
   let n = 0, sum = 0;
-  for (const a of by.values()) {
-    if (a >= cfg.visitorMin) n++;
-    sum += Math.min(a, cfg.visitorCap);
+  const pw = personWeight(cfg), ph = personHeads(cfg);
+  for (const [o, a] of by) {
+    const p = !!person?.(o);
+    if (a >= cfg.visitorMin) n += p ? ph : 1;
+    sum += Math.min(a, p ? cfg.visitorCap * pw : cfg.visitorCap);
   }
   if (n < cfg.minVisitors || sum < cfg.step) return 0;
   const r = Math.max(1.01, cfg.ratio);
@@ -269,9 +293,24 @@ export class DensityField {
   /** The columns a sample has touched since their levels were last read (settleLevels): those with a `wSince`. */
   private touched = new Set<number>();
   private mergeBuf: [Uint8Array, Uint8Array, Uint8Array] | null = null;
+  /** Per visitor (index): a person, not a bot (DensityConfig.humanWeight) — and so read by `levelOf`. */
+  private person: boolean[] = [];
+  private readonly isPerson = (o: number) => this.person[o] === true;
 
   constructor(readonly cfg: DensityConfig) {
     this.key = JSON.stringify(cfg);
+  }
+
+  /** The most visitor `o` can put into one cell-slot: a person × their weight (DensityConfig.humanWeight). */
+  private capOf(o: number): number {
+    return this.person[o] ? this.cfg.visitorCap * personWeight(this.cfg) : this.cfg.visitorCap;
+  }
+
+  /** What a cell-slot's visitors put in, each capped. */
+  private cappedSum(by: ReadonlyMap<number, number>): number {
+    let sum = 0;
+    for (const [o, a] of by) sum += Math.min(a, this.capOf(o));
+    return sum;
   }
 
   /** Adds one presence sample (any order, any time of the block). */
@@ -283,10 +322,14 @@ export class DensityField {
       o = this.names.length;
       this.owners.set(e.o, o);
       this.names.push(e.o);
+      this.person[o] = personWeight(c) > 1 || personHeads(c) > 1 || (c.humanWalk ?? 0) > 0 ? isPerson(e.o) : false;
     }
     this.stats.samples++;
     const x = wrapCoord(e.x), z = wrapCoord(e.z);
     const pc = c.path;
+    // (a person's walking leaves its share too: DensityConfig.humanWalk — × a presence's weight)
+    const walkShare = this.person[o] ? Math.max(0, Math.min(4, c.humanWalk ?? 0)) : 0;
+    let walking = 1;
     if (pc) {
       const prev = this.last.get(o);
       this.last.set(o, { x, z, s: e.s });
@@ -298,17 +341,23 @@ export class DensityField {
           // PATHS NEVER ASKED FOR (step ≥ NO_PATHS: the wall and the bots' copy, where the walkways are the paths): a
           // way can never become path then, so its walk is not kept — the routes it would join grew without end, and
           // every walk was matched against all of them (the bot server measured it, 2026-11-17)
-          if (pc.step >= NO_PATHS) return;
-          const leg = this.open.get(o) ?? [prev.x, prev.z, prev.s];
-          leg.push(x, z, e.s);
-          this.open.set(o, leg);
-          return;
+          if (pc.step < NO_PATHS) {
+            const leg = this.open.get(o) ?? [prev.x, prev.z, prev.s];
+            leg.push(x, z, e.s);
+            this.open.set(o, leg);
+          }
+          // (a bot's step, or a person's with no share for walking, leaves nothing here; a person's leaves its share)
+          if (walkShare <= 0) return;
+          walking = walkShare;
+        } else {
+          // it stopped (or paused, or went over the edge): the walk it was on is a leg now
+          this.closeLeg(o, pc);
+          if (step) return;
         }
-        // it stopped (or paused, or went over the edge): the walk it was on is a leg now
-        this.closeLeg(o, pc);
-        if (step) return;
       }
     }
+    // (a person weighs more than a bot: DensityConfig.humanWeight)
+    const weigh = (this.person[o] ? personWeight(c) : 1) * walking;
     const R = Math.max(0.01, c.radius);
     // a cell's index is floor(x / CELL), its middle (index + 0.5) × CELL — as the fold's (fold.ts)
     const ci = Math.floor(x / CELL_SIZE), cj = Math.floor(z / CELL_SIZE);
@@ -321,7 +370,7 @@ export class DensityField {
         const dx = (ci + a + 0.5) * CELL_SIZE - x, dz = (cj + b + 0.5) * CELL_SIZE - z;
         const d2 = (dx * dx + dz * dz) / (R * R);
         if (d2 >= 1) continue;
-        const g = (1 - d2) * c.rate;
+        const g = (1 - d2) * c.rate * weigh;
         const cx = wrapCell(ci + a), cz = wrapCell(cj + b);
         const ck = colKey(cx, cz);
         let col = this.cols.get(ck);
@@ -494,11 +543,10 @@ export class DensityField {
   /** What a cell-slot is after something was put into it: a building's level, or path, or nothing (THE CONTEST). */
   private settle(col: Column, ck: number, cs: CellSlot, k: number, spread = true, w?: number): void {
     const c = this.cfg, pc = c.path;
-    let lv = levelOf(cs.by, c);
+    let lv = levelOf(cs.by, c, this.isPerson);
     const share = Math.max(0, Math.min(1, c.peakShare ?? 0));
     if (share > 0) {
-      let sum = 0;
-      for (const a of cs.by.values()) sum += Math.min(a, c.visitorCap);
+      const sum = this.cappedSum(cs.by);
       // A NEW STEP of this cell's own sum is a new peak for the cells round it: they are read again
       const q = this.stepOf(sum);
       if (q !== (cs.q ?? -1)) {
@@ -528,8 +576,7 @@ export class DensityField {
         sum += Math.min(a, pc.walkerCap);
       }
       if (n >= pc.minWalkers && sum >= pc.step) {
-        let stay = 0;
-        if (lv > 0) for (const a of cs.by.values()) stay += Math.min(a, c.visitorCap);
+        const stay = lv > 0 ? this.cappedSum(cs.by) : 0;
         // whichever is further over its own threshold
         if (!(lv > 0 && stay / c.step >= sum / pc.step)) {
           path = true;
@@ -841,8 +888,7 @@ export class DensityField {
           cb(col.cx, col.cz, k, 1);
           continue;
         }
-        let sum = 0;
-        for (const a of cs.by.values()) sum += Math.min(a, c.visitorCap);
+        const sum = this.cappedSum(cs.by);
         if (sum > 0) cb(col.cx, col.cz, k, Math.min(1, sum / c.step));
       }
     }
@@ -881,7 +927,7 @@ export class DensityField {
         if (cs.level >= 1) {
           const rest = new Map(cs.by);
           rest.delete(o);
-          decisive = levelOf(rest, this.cfg) < cs.level;
+          decisive = levelOf(rest, this.cfg, this.isPerson) < cs.level;
         }
         out.push({ cx: col.cx, cz: col.cz, k, mine, level: cs.level, decisive });
       }
@@ -1073,7 +1119,7 @@ export class DensityField {
       let total = 0;
       const levelUpTo = (k: number): number => {
         const cs = col.slots.get(k);
-        if (cs) for (const a of cs.by.values()) total += Math.min(a, c.visitorCap);
+        if (cs) total += this.cappedSum(cs.by);
         const own = Math.max(1, cs?.level ?? 0);
         const lv = total >= c.step ? Math.min(Math.round(c.maxLevel), 1 + Math.floor(Math.log(total / c.step) / Math.log(ratio) + 1e-9)) : 1;
         return Math.max(own, lv);
@@ -1202,7 +1248,7 @@ export class DensityField {
       for (const k of ks) {
         if (!((col.slots.get(k)?.level ?? 0) >= 1)) continue; // (joined: nobody's)
         for (const [o, a] of col.slots.get(k)!.by) {
-          const t = k * c.slotSec, amt = Math.min(a, c.visitorCap);
+          const t = k * c.slotSec, amt = Math.min(a, this.capOf(o));
           const w = who.get(o);
           if (w) {
             w.first = Math.min(w.first, t);

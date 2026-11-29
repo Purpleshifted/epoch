@@ -106,7 +106,7 @@ import { FutureVillage, futureGround, futureLink } from "./FutureVillage";
 import { FutureUnder, futureUnder } from "./FutureUnder";
 import { FutureExcavatorsWall, wallMeetSkip } from "./FutureExcavatorsWall";
 import { PointFrame, PointLod, floorOf } from "./PointLod";
-import { STAND_IN_PREFIX, meId, standInLeft, startStandIn, tickStandIn } from "./standIn";
+import { meId, standInLeft, standInStatus, startStandIn } from "./standIn";
 import { excavatorsAt } from "@/lib/parliament/excavators";
 import { futureMeetRule, futureMeetRuleFrom } from "@/lib/parliament/futureMeetRule";
 import { wrapDist } from "@/lib/parliament/world";
@@ -2956,8 +2956,9 @@ interface MeStatus {
   silentSec: number | null;
   /** The bot standing in for "me" in the trial (null = none: the real me, or the trial off). */
   standIn?: string | null;
-  /** Seconds left of the personal view's stand-in of this tab (standIn.ts; 0 = not running). */
+  /** Seconds left of the personal view's stand-in run from this tab (standIn.ts; 0 = not running), and its line. */
   standInLeft?: number;
+  standInLine?: string | null;
 }
 
 const MARK_COLOR = { me: "#ff4d00", bot: "#2a62ff", visitor: "#111111" } as const;
@@ -4047,8 +4048,6 @@ function Markers({
     const me = meId();
     const out: Mark[] = [];
     for (const [id, e] of latest) {
-      // (the stand-in once its run is over: gone at once, not left as a visitor)
-      if (id.startsWith(STAND_IN_PREFIX) && id !== me) continue;
       const prev = seen.current.get(id);
       // owners that were already stored when this view opened count as stale until they send a newer sample
       if (!prev || e.s > prev.s) seen.current.set(id, { s: e.s, at: firstScan && !prev ? -1e12 : now });
@@ -4077,8 +4076,8 @@ function Markers({
     // (봇 마커 off: the bots go, "me" — the stand-in too, drawn as me — and the visitors stay)
     if (!bots) for (let i = out.length - 1; i >= 0; i--) if (out[i].kind === "bot") out.splice(i, 1);
     const meAt = me ? seen.current.get(me)?.at : undefined;
-    const meStatus: MeStatus = { id: me, silentSec: meAt === undefined ? null : meAt < 0 ? Infinity : Math.floor((now - meAt) / 1000), standIn: standIn.current, standInLeft: standInLeft() };
-    const ms = `${meStatus.id}:${meStatus.silentSec}:${meStatus.standIn}:${meStatus.standInLeft}`;
+    const meStatus: MeStatus = { id: me, silentSec: meAt === undefined ? null : meAt < 0 ? Infinity : Math.floor((now - meAt) / 1000), standIn: standIn.current, standInLeft: standInLeft(), standInLine: standInStatus() };
+    const ms = `${meStatus.id}:${meStatus.silentSec}:${meStatus.standIn}:${meStatus.standInLeft}:${meStatus.standInLine}`;
     if (ms !== meSig.current) {
       meSig.current = ms;
       onMe(meStatus);
@@ -4185,11 +4184,6 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   const isV2 = useParliamentVersion() === "v2";
   const [demo] = useState(() => seedParliamentDemoIfRequested());
   const log = useWorld(undefined, 1000, !lab);
-  // (the personal view's stand-in of this tab — 마커 › 시험 › 개인 대역 30초: its samples into this log only, standIn.ts)
-  useEffect(() => {
-    const id = window.setInterval(() => tickStandIn(log), 250);
-    return () => window.clearInterval(id);
-  }, [log]);
   useKeepWindowControl(log, -2, !lab, REDESIGN); // the shared history window (log.ts), the first folder
   // (the lab's test column is gone, 2026-11-12: the lab opens empty and the bots write it — the time rate fills it fast)
   // the clock the view and its bots run on: the shared world clock, or the lab's own (this tab only)
@@ -4782,6 +4776,13 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
       densityOn: { value: true, label: "새 규칙 (끄면 예전 접기)" },
       dVisitors: { value: DEFAULT_DENSITY.minVisitors, min: 1, max: 10, step: 1, label: "필요한 사람 수 (서로 다른)" },
       dStep: { value: DEFAULT_DENSITY.step, min: 5, max: 200, step: 5, label: "문턱 (머묾의 양 · 넘으면 지어짐)" },
+      // PEOPLE WEIGH FAR MORE THAN BOTS (density.ts humanWeight; the artist, 2026-11-29: "봇보다 무게 훨씬 더 줘야지,
+      // '전시'(리디자인 이전)처럼 건물 부재도 남기고 다니고") — a person = a visitor of the personal view, not a bot
+      hWeight: { value: 10, min: 1, max: 40, step: 0.5, label: "사람의 무게 (봇의 몇 배 · 한 칸에 보탤 수 있는 최대도 그만큼 · 1 = 봇과 같음)" },
+      hAlone: { value: true, label: "사람은 혼자서도 지음 (한 사람 = '필요한 사람 수'만큼으로 셈 · 끄면 봇처럼 여럿이 있어야)" },
+      // (a walk spreads a person over more cells than standing: at 10 × 1.5 the street's 2.5 u/s leaves a line of parts,
+      // a run at 7 u/s nothing — Node check of 2026-11-29 on her saved values: step 15, cap 50, radius 3, 12 s a slot)
+      hWalk: { value: 1.5, min: 0, max: 4, step: 0.05, label: "사람이 걸으며 남기는 무게 (서 있을 때의 배수 · 걸으면 여러 칸에 흩어지니 1보다 크게 · 0 = 봇처럼 걸음은 안 남김)" },
       // A BUILDING GROWS WITH WHAT IS STAYED (the artist, 2026-11-15: "더 머물러도 건물이 너무 일찍 성장을 멈춤",
       // "어차피 침식 가져왔으니 건물도 더 지어져도 상관없어"): the levels are back — every doubling of what was put
       // into a cell-slot is one more level (bigger and more parts), and one person may put in more than before, so one
@@ -4969,10 +4970,11 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   const densityCfg = useMemo<DensityConfig | null>(
     () =>
       dn.densityOn && isV2
-        // (steps are not presences — walking does not build; the density's own paths are never asked for: step 1e9)
-        ? { ...DEFAULT_DENSITY, path: { ...DEFAULT_PATH, step: 1e9 }, slotSec: tAxis.secPerUnit, gapSec: tAxis.emptyGapSec, maxBuilt: dn.dMaxBuilt, mergeGap: dn.dMerge, mergeThick: dn.dMergeThick, liveAt: unlivedOn ? vg.gaLiveAt : 0, minVisitors: dn.dVisitors, step: dn.dStep, maxLevel: dn.dGrow, ratio: dn.dGrowEvery, massRatio: dn.dGrowBy, visitorCap: dn.dCap, radius: dn.dRadius, timeSec: dn.dTime, down: dn.dDown }
+        // (a bot's steps are not presences — its walking does not build, a person's does by hWalk; the density's own
+        // paths are never asked for: step 1e9)
+        ? { ...DEFAULT_DENSITY, path: { ...DEFAULT_PATH, step: 1e9 }, slotSec: tAxis.secPerUnit, gapSec: tAxis.emptyGapSec, maxBuilt: dn.dMaxBuilt, mergeGap: dn.dMerge, mergeThick: dn.dMergeThick, liveAt: unlivedOn ? vg.gaLiveAt : 0, minVisitors: dn.dVisitors, step: dn.dStep, maxLevel: dn.dGrow, ratio: dn.dGrowEvery, massRatio: dn.dGrowBy, visitorCap: dn.dCap, radius: dn.dRadius, timeSec: dn.dTime, down: dn.dDown, humanWeight: dn.hWeight, humanHeads: dn.hAlone ? dn.dVisitors : 1, humanWalk: dn.hWalk }
         : null,
-    [isV2, unlivedOn, vg.gaLiveAt, tAxis.secPerUnit, tAxis.emptyGapSec, dn.dMaxBuilt, dn.dMerge, dn.dMergeThick, dn.densityOn, dn.dVisitors, dn.dStep, dn.dGrow, dn.dGrowEvery, dn.dGrowBy, dn.dCap, dn.dRadius, dn.dTime, dn.dDown],
+    [isV2, unlivedOn, vg.gaLiveAt, tAxis.secPerUnit, tAxis.emptyGapSec, dn.dMaxBuilt, dn.dMerge, dn.dMergeThick, dn.densityOn, dn.dVisitors, dn.dStep, dn.dGrow, dn.dGrowEvery, dn.dGrowBy, dn.dCap, dn.dRadius, dn.dTime, dn.dDown, dn.hWeight, dn.hAlone, dn.hWalk],
   );
   // WHERE IT IS BUILT, FOR THE BOTS (botGround.ts): a copy of the wall's density field on this thread, with
   // everything the log holds at first — after that the bots feed it as they stand (useGlobalBots). They go round what
@@ -5026,8 +5028,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         {
           meTrialMid: { value: true, label: "나를 봇들 높이에 그림 (표시만)" },
           // (the artist, 2026-11-29: "'개인'에 해당하는 봇 30초 돌렸다 끄는 스위치 만들어줘, 개인화면이랑 랩탑에서 같이 열면
-          // 랙이 심해서" — a visitor of this tab's own, drawn as my "me": standIn.ts)
-          "개인 대역 30초 (이 탭만 · 봇 서버로 안 보냄 · 다시 누르면 30초 더)": button(() => startStandIn()),
+          // 랙이 심해서" → "매커니즘상 이건 '진짜 세션이 어디선가 돌아서' 생긴 대역이어야 함" — a phone's session run
+          // headless from this tab, to the bot server as a visitor, drawn as my "me" when it comes back: standIn.ts)
+          "개인 대역 30초 (진짜 방문자로 봇 서버에 · 그 세계에 남음 · 다시 누르면 30초 더)": button(() => startStandIn()),
           // (the thread joined for 8 s now, as if an observer had come — to see it without waiting for one)
           "실: 미래가 발견한 것처럼 (8 s)": button(() => void (meLinkTest.found = performance.now() + 8000)),
           "실: 미래가 응시한 것처럼 (4 s)": button(() => void (meLinkTest.gaze = performance.now())),
@@ -6379,7 +6382,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         {c.markers && (
           <div style={{ color: MARK_COLOR.me }}>
             {meStatus.standInLeft
-              ? `me: 개인 대역 ${meStatus.id} — ${meStatus.standInLeft} s 남음 (이 탭만, 봇 서버로 안 보냄)`
+              ? `me: 개인 대역 ${meStatus.id} — ${meStatus.standInLeft} s 남음 · ${meStatus.standInLine ?? ""}`
+              : meStatus.standInLine
+              ? `me: ${meStatus.standInLine}`
               : meStatus.standIn
               ? `me: 시험 — ${meStatus.standIn} 를 나로 그림 (이 브라우저에서 개인뷰가 살아 있으면 실제 내 자리로)`
               : meStatus.id === null
