@@ -16,7 +16,9 @@
  *       the frame's scale with its light kept, hidden where the wall's depth is nearer, paler by 옅어짐 × t; that frame is
  *       blurred widely (흐림) and laid over the picture;
  *   3 · MASS OR FADE BY DENSITY — where the blurred far greenery looks dense (its coverage over 뭉치는 밀도) it closes into
- *       a solid mass, where sparse it fades, by 뭉침 (0 = as blurred).
+ *       a solid mass, where sparse it fades, by 뭉침 (0 = as blurred); and blurred again (흐림) after that, so a mass's
+ *       edge is as soft as the blur says, the DOF on or off (the artist, 2026-11-29: "먼 식생 흐림적용도 피사계심도 끄면 안
+ *       적용되는중" — the threshold had made the edges crisp again, and only the DOF, after this, softened them).
  * A point that stays near is the wall's own render's, as crisp and as fine as ever: it never grows. Without the composer
  * (no frame) the far side is 1 only. (Before: a growth of its own — 뭉치기 시작 거리 · 세기 — on every point past its start,
  * near ones too, beside the blur's own range: two clumpings, by distance and by density, acting apart.)
@@ -27,8 +29,9 @@
  * point shader of its own (a ShaderMaterial on a Points that writes gl_PointSize). That is, as of 2026-11-28:
  *   - the present's plants on the ground: Vegetation's clouds (ParliamentSpace VEG shader);
  *   - Dandelions (seed heads, ghosts, dust), which stand in the present.
- * Left as they are, marked userData.noPointLod (nothing under such a mark is touched): THE FUTURE LAYER, all of it (the
- * artist, 2026-11-28: "이거 미래 층에는 적용되면 안 됨" — FutureVillage and FutureUnder stand in marked groups); THE
+ * Left as they are, marked userData.noPointLod (no far side under such a mark, never in the frame — only a hero shot's
+ * copies, below, so their finest dots stay in a still: the hero shot session, 2026-11-29): THE FUTURE LAYER, all of it
+ * (the artist, 2026-11-28: "이거 미래 층에는 적용되면 안 됨" — FutureVillage and FutureUnder stand in marked groups); THE
  * VEGETATION ON THE BUILDINGS ("건물 식생에도 적용 안 되게 해줘" — the gathered plants' points). And points with a size on
  * the screen (no size attenuation — the walkways' end dots).
  *
@@ -97,6 +100,15 @@ const copyU = (m: THREE.Material): { value: number } => {
   if (!u) copyUs.set(m, (u = { value: 0 }));
   return u;
 };
+/** 1 for the points marked out of the far greenery (userData.noPointLod — the future layer, the plants on the
+ *  buildings): they keep the hero shot's copies and nothing else of this (the hero shot session, 2026-11-29: "a green
+ *  tuft on a roof on the screen was gone in the still"). One per material, its copies' too. */
+const onlyUs = new WeakMap<THREE.Material, { value: number }>();
+const onlyU = (m: THREE.Material): { value: number } => {
+  let u = onlyUs.get(m);
+  if (!u) onlyUs.set(m, (u = { value: 0 }));
+  return u;
+};
 
 /** A material as another draw of the same points: the same hooks and key (the same program), its own uniforms object
  *  for a point shader of its own (its live uniforms shared, not copied). */
@@ -120,9 +132,10 @@ export function startPointShot(scene: THREE.Object3D, r: number): () => void {
   const made: { p: THREE.Points; m: THREE.Material }[] = [];
   if (n > 1) {
     const hosts: THREE.Points[] = [];
+    // (the marked-out points too: patched for the copies alone — onlyU)
     scene.traverse((o) => {
       const pts = o as THREE.Points;
-      if (!pts.isPoints || pts.userData.plodCopy || Array.isArray(pts.material) || !patched.has(pts.material) || markedOut(pts)) return;
+      if (!pts.isPoints || pts.userData.plodCopy || Array.isArray(pts.material) || !patched.has(pts.material)) return;
       hosts.push(pts);
     });
     for (const pts of hosts) {
@@ -131,6 +144,7 @@ export function startPointShot(scene: THREE.Object3D, r: number): () => void {
         // (the same program, built once; only its copy's number is its own)
         const cm = copyMaterial(m);
         copyUs.set(cm, { value: c });
+        onlyUs.set(cm, onlyU(m));
         const p = new THREE.Points(pts.geometry, cm);
         Object.assign(p.userData, { plodCopy: c, noPointLod: true });
         p.frustumCulled = pts.frustumCulled;
@@ -151,14 +165,15 @@ export function startPointShot(scene: THREE.Object3D, r: number): () => void {
   };
 }
 
-const HEAD = "uniform float uPlodOn, uPlodMax, uPlodShot, uPlodCopy, uPlodOccOn, uPlodSplit, uPlodFrom, uPlodTo, uPlodFade, uPlodFrameScale;\nuniform vec2 uPlodView;\nvarying float vPlodLight;\n";
+const HEAD = "uniform float uPlodOn, uPlodOnly, uPlodMax, uPlodShot, uPlodCopy, uPlodOccOn, uPlodSplit, uPlodFrom, uPlodTo, uPlodFade, uPlodFrameScale;\nuniform vec2 uPlodView;\nvarying float vPlodLight;\n";
 const TAIL = `
   // ONE RULE BY DISTANCE (PointLod.tsx): a share of the points by distance — none before 시작, all past 끝 — is the far
-  // side (by a hash of each point, so the change is gradual); t is where in the range it stands
+  // side (by a hash of each point, so the change is gradual); t is where in the range it stands. (None for the points
+  // marked out — uPlodOnly: the hero shot's copies alone.)
   vPlodLight = 1.0;
   float plodT = 0.0;
   bool plodFar = false;
-  if ( uPlodOn > 0.5 && abs( gl_Position.x ) < 1.5 * gl_Position.w ) {
+  if ( uPlodOn > 0.5 && uPlodOnly < 0.5 && abs( gl_Position.x ) < 1.5 * gl_Position.w ) {
     plodT = smoothstep( uPlodFrom, max( uPlodFrom + 1.0, uPlodTo ), gl_Position.w );
     uint plodQ = uint( gl_VertexID ) * 3266489917u + 668265263u;
     plodQ = ( plodQ ^ ( plodQ >> 15u ) ) * 2246822519u;
@@ -190,7 +205,7 @@ const TAIL = `
   }
   // 2 · NEAR IN THE WALL'S RENDER, THE FAR SIDE IN THE SMALL FRAME (PointFrame): each point drawn once, and there smaller
   // by the frame's scale, its light kept (a point under one of the frame's pixels is drawn one wide, dimmed by what it
-  // covers: the screen's one-pixel floor counted in), paler the further (3 · mass or fade is the frame's, COMPOSE_FRAG)
+  // covers: the screen's one-pixel floor counted in), paler the further (3 · mass or fade is the frame's, CLUMP_FRAG)
   if ( uPlodSplit > 0.5 ) {
     if ( uPlodOccOn < 0.5 ) {
       if ( plodFar ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
@@ -218,8 +233,10 @@ function lodShader(shader: Shader, m: THREE.Material): void {
   const end = vs.lastIndexOf("}");
   if (end < 0 || !vs.includes("gl_PointSize")) return;
   Object.assign(shader.uniforms, pointLodU);
-  // (each material its own copy's number — a hero shot's copies are materials of their own: startPointShot)
+  // (each material its own copy's number — a hero shot's copies are materials of their own: startPointShot — and
+  // whether it is marked out)
   shader.uniforms.uPlodCopy = copyU(m);
+  shader.uniforms.uPlodOnly = onlyU(m);
   shader.vertexShader = HEAD + vs.slice(0, end) + TAIL + vs.slice(end);
   const fs = shader.fragmentShader;
   const main = /void\s+main\s*\(\s*\)\s*\{/.exec(fs);
@@ -243,12 +260,6 @@ const patched = new WeakMap<THREE.Material, Rec>();
 function wanted(m: THREE.Material): boolean {
   if ((m as THREE.PointsMaterial).isPointsMaterial) return (m as THREE.PointsMaterial).sizeAttenuation;
   return !!(m as THREE.ShaderMaterial).isShaderMaterial && /gl_PointSize/.test((m as THREE.ShaderMaterial).vertexShader);
-}
-
-/** Whether `o` or anything it stands in is marked out of all this (userData.noPointLod — the future layer's groups). */
-function markedOut(o: THREE.Object3D | null): boolean {
-  for (let p = o; p; p = p.parent) if (p.userData.noPointLod) return true;
-  return false;
 }
 
 /** Patches `m` (again, if its hook or key was set back); true when its shader must be built anew. */
@@ -307,30 +318,37 @@ void main() {
   gl_FragColor = c;
 }`;
 /**
- * The far points' frame, softened, laid over the picture (premultiplied) — and CLUMPED BY HOW DENSE THEY LOOK (the
- * artist, 2026-11-28: "특정 거리 이상은 식생 보이는 밀도 따라 뭉치는 가중치 넣도록 하면 …" → "1번 해보자"): the blurred
- * frame's coverage IS how dense the far greenery looks there, so a soft threshold on it (뭉치는 밀도) closes what is
- * denser into a solid mass and lets what is sparser fade, by 밀도 따라 뭉침 (0 = as blurred). A curve in this pass, no
- * pass more.
+ * CLUMPED BY HOW DENSE THEY LOOK (the artist, 2026-11-28: "특정 거리 이상은 식생 보이는 밀도 따라 뭉치는 가중치 넣도록 하면
+ * …" → "1번 해보자"): the blurred frame's coverage IS how dense the far greenery looks there, so a soft threshold on it
+ * (뭉치는 밀도) closes what is denser into a solid mass and lets what is sparser fade, by 뭉침 (0 = as blurred). A pass
+ * of the small frame's own: the threshold gives the masses an edge of its own, crisp, so the frame is blurred again
+ * after it (PointFrameEffect.update).
  */
+const CLUMP_FRAG = /* glsl */ `
+uniform sampler2D uTex;
+uniform float uClump;
+uniform float uClumpAt;
+varying vec2 vUv;
+void main() {
+  vec4 c = texture2D(uTex, vUv);
+  if (c.a > 1e-4) {
+    float a = min(c.a, 1.0);
+    float t = max(uClumpAt, 1e-3);
+    float a2 = mix(a, smoothstep(t * 0.5, t * 1.5, a), uClump);
+    c = vec4(c.rgb / c.a * a2, a2);
+  }
+  gl_FragColor = c;
+}`;
+/** The far points' frame, softened (and clumped), laid over the picture (premultiplied). */
 const COMPOSE_FRAG = /* glsl */ `
 uniform sampler2D uFarTex;
 uniform float uOn;
-uniform float uClump;
-uniform float uClumpAt;
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   if (uOn < 0.5) {
     outputColor = inputColor;
     return;
   }
   vec4 c = texture2D(uFarTex, uv);
-  if (uClump > 0.0 && c.a > 1e-4) {
-    float a = min(c.a, 1.0);
-    float t = max(uClumpAt, 1e-3);
-    float clumped = smoothstep(t * 0.5, t * 1.5, a);
-    float a2 = mix(a, clumped, uClump);
-    c = vec4(c.rgb / c.a * a2, a2);
-  }
   outputColor = vec4(inputColor.rgb * (1.0 - min(c.a, 1.0)) + c.rgb, inputColor.a);
 }`;
 
@@ -360,6 +378,7 @@ class PointFrameEffect extends Effect {
   private quad: THREE.Mesh;
   private quadScene = new THREE.Scene();
   private blur = new THREE.ShaderMaterial({ uniforms: { uTex: { value: null }, uStep: { value: new THREE.Vector2() } }, vertexShader: QUAD_VERT, fragmentShader: BLUR_FRAG, depthTest: false, depthWrite: false });
+  private clumpMat = new THREE.ShaderMaterial({ uniforms: { uTex: { value: null }, uClump: { value: 0.6 }, uClumpAt: { value: 0.12 } }, vertexShader: QUAD_VERT, fragmentShader: CLUMP_FRAG, depthTest: false, depthWrite: false });
   private clear = new THREE.Color();
 
   constructor() {
@@ -369,8 +388,6 @@ class PointFrameEffect extends Effect {
       uniforms: new Map<string, THREE.Uniform>([
         ["uFarTex", new THREE.Uniform(null)],
         ["uOn", new THREE.Uniform(0)],
-        ["uClump", new THREE.Uniform(0.6)],
-        ["uClumpAt", new THREE.Uniform(0.12)],
       ]),
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.blur);
@@ -383,10 +400,20 @@ class PointFrameEffect extends Effect {
   }
 
   private pass(renderer: THREE.WebGLRenderer, src: THREE.Texture, dst: THREE.WebGLRenderTarget, dx: number, dy: number, radius: number): void {
+    this.quad.material = this.blur;
     this.blur.uniforms.uTex.value = src;
     (this.blur.uniforms.uStep.value as THREE.Vector2).set((dx * radius) / dst.width, (dy * radius) / dst.height);
     renderer.setRenderTarget(dst);
     renderer.render(this.quadScene, this.quadCam);
+  }
+
+  /** Twice each way (as InkPaper): `src` → `a` → `b` → `a` → `b`; the result is in `b`. */
+  private soften(renderer: THREE.WebGLRenderer, src: THREE.Texture, a: THREE.WebGLRenderTarget, b: THREE.WebGLRenderTarget, radius: number): THREE.Texture {
+    this.pass(renderer, src, a, 1, 0, radius);
+    this.pass(renderer, a.texture, b, 0, 1, radius);
+    this.pass(renderer, b.texture, a, 1, 0, radius);
+    this.pass(renderer, a.texture, b, 0, 1, radius);
+    return b.texture;
   }
 
   update(renderer: THREE.WebGLRenderer, inputBuffer: THREE.WebGLRenderTarget): void {
@@ -421,26 +448,36 @@ class PointFrameEffect extends Effect {
     renderer.shadowMap.autoUpdate = shadowAuto;
     renderer.shadowMap.needsUpdate = shadowNeed;
     renderer.setClearColor(this.clear, clearA);
-    // 2 · SOFTENED WIDELY (the knob in the screen's pixels; the frame has FRAME_SCALE as many; a hero shot's still more)
+    // 2 · SOFTENED WIDELY (the knob in the screen's pixels; the frame has FRAME_SCALE as many; a hero shot's still more):
+    // how dense the far greenery looks
     const rW = Math.max(0, frame.far) * 0.25 * pointLodU.uPlodShot.value * FRAME_SCALE;
+    const blur = rW > 0.01;
     let far: THREE.Texture = this.rt.texture;
-    if (rW > 0.01) {
-      this.pass(renderer, this.rt.texture, this.fB, 1, 0, rW);
-      this.pass(renderer, this.fB.texture, this.fA, 0, 1, rW);
-      this.pass(renderer, this.fA.texture, this.fB, 1, 0, rW);
-      this.pass(renderer, this.fB.texture, this.fA, 0, 1, rW);
-      far = this.fA.texture;
+    if (blur) far = this.soften(renderer, far, this.fB, this.fA, rW);
+    // 3 · MASS OR FADE BY DENSITY (CLUMP_FRAG), AND SOFTENED AGAIN AFTER IT: the threshold had closed the blurred far
+    // greenery into masses with crisp edges, and only the DOF, drawn after this frame, softened them (the artist,
+    // 2026-11-29: "먼 식생 흐림적용도 피사계심도 끄면 안 적용되는중")
+    const clump = Math.max(0, Math.min(1, frame.clump));
+    if (clump > 0) {
+      this.quad.material = this.clumpMat;
+      this.clumpMat.uniforms.uTex.value = far;
+      this.clumpMat.uniforms.uClump.value = clump;
+      this.clumpMat.uniforms.uClumpAt.value = Math.max(0.001, frame.clumpAt);
+      const dst = far === this.fA.texture ? this.fB : this.fA;
+      renderer.setRenderTarget(dst);
+      renderer.render(this.quadScene, this.quadCam);
+      far = dst.texture;
+      if (blur) far = far === this.fA.texture ? this.soften(renderer, far, this.fB, this.fA, rW) : this.soften(renderer, far, this.fA, this.fB, rW);
     }
     renderer.autoClear = auto;
-    // 3 · laid over the picture (mainImage)
+    // 4 · laid over the picture (mainImage)
     (this.uniforms.get("uFarTex") as THREE.Uniform<THREE.Texture | null>).value = far;
-    (this.uniforms.get("uClump") as THREE.Uniform<number>).value = Math.max(0, Math.min(1, frame.clump));
-    (this.uniforms.get("uClumpAt") as THREE.Uniform<number>).value = Math.max(0.001, frame.clumpAt);
   }
 
   dispose(): void {
     for (const t of [this.rt, this.fA, this.fB]) t.dispose();
     this.blur.dispose();
+    this.clumpMat.dispose();
     this.quad.geometry.dispose();
     super.dispose();
   }
@@ -477,7 +514,7 @@ export function PointLod() {
         blurFrom: { value: 110, min: 0, max: 600, step: 5, label: "시작 거리 (눈에서 · 월드 · 여기까지는 그대로 또렷하게)" },
         blurTo: { value: 260, min: 10, max: 800, step: 5, label: "끝 거리 (여기부터 전부 먼 쪽 · 그 사이는 점점 더 많이)" },
         max: { value: 3, min: 1, max: 6, step: 0.1, label: "멀리서 점이 커지는 정도 (× · 끝 거리에서 · 그 제곱만큼 성겨져 가벼워짐 · 덮는 면적은 그대로)" },
-        blurFar: { value: 8, min: 0, max: 40, step: 0.5, label: "흐림 (px · 먼 쪽만 · 렌더 후처리가 켜져 있을 때)" },
+        blurFar: { value: 8, min: 0, max: 40, step: 0.5, label: "흐림 (px · 먼 쪽만 · 뭉친 덩어리의 가장자리도 · 렌더 후처리가 켜져 있을 때)" },
         blurFade: { value: 0.3, min: 0, max: 1, step: 0.05, label: "옅어짐 (먼 쪽이 멀수록)" },
         clump: { value: 0.6, min: 0, max: 1, step: 0.05, label: "뭉침 (먼 쪽이 빽빽해 보이는 곳은 덩어리로, 성긴 곳은 옅게 · 0 = 흐린 그대로)" },
         clumpAt: { value: 0.12, min: 0.01, max: 0.6, step: 0.01, label: "뭉치는 밀도 (흐린 먼 쪽이 이보다 짙으면 덩어리)" },
@@ -518,30 +555,39 @@ export function PointLod() {
     last.current = now;
     let n = 0, fresh = 0;
     const seen = new Set<THREE.Points>();
-    // (a marked object and everything in it is passed over — the future layer: markedOut)
-    const walk = (o: THREE.Object3D): void => {
-      if (o.userData.noPointLod) return;
+    const mats = new Set<THREE.Material>(), marked = new Set<THREE.Material>();
+    // (a marked object and everything in it — the future layer, the plants on the buildings — is patched for a hero
+    // shot's copies alone: no far side, never in the frame; a hero shot's own copies are passed over)
+    const walk = (o: THREE.Object3D, out: boolean): void => {
+      if (o.userData.plodCopy) return;
+      const mine = out || !!o.userData.noPointLod;
       const pts = o as THREE.Points, m = pts.material;
       if (pts.isPoints && !Array.isArray(m) && wanted(m)) {
-        n++;
         if (ensure(m)) fresh++;
-        seen.add(pts);
-        if (!hosts.current.has(pts)) {
-          const own = pts.layers.mask & ~(1 << POINT_LAYER);
-          hosts.current.set(pts, own || 1);
-          if (inFrame) pts.layers.mask = (own || 1) | (1 << POINT_LAYER);
+        mats.add(m);
+        if (mine) marked.add(m);
+        else {
+          n++;
+          seen.add(pts);
+          if (!hosts.current.has(pts)) {
+            const own = pts.layers.mask & ~(1 << POINT_LAYER);
+            hosts.current.set(pts, own || 1);
+            if (inFrame) pts.layers.mask = (own || 1) | (1 << POINT_LAYER);
+          }
         }
       }
-      for (const c of o.children) walk(c);
+      for (const c of o.children) walk(c, mine);
     };
-    walk(scene);
+    walk(scene, false);
+    // (a material drawn both inside a mark and outside it is the mark's)
+    for (const m of mats) onlyU(m).value = marked.has(m) ? 1 : 0;
     // (gone from the scene, or now under a mark: its own layers back, and off the list)
     for (const [pts, mask] of hosts.current) {
       if (seen.has(pts)) continue;
       pts.layers.mask = mask;
       hosts.current.delete(pts);
     }
-    (window as unknown as { __pointLod?: unknown }).__pointLod = { on: k.on, materials: n, patchedNow: fresh, frame: inFrame };
+    (window as unknown as { __pointLod?: unknown }).__pointLod = { on: k.on, materials: n, marked: marked.size, patchedNow: fresh, frame: inFrame };
   });
   return null;
 }
