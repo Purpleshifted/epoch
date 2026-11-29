@@ -16,13 +16,15 @@
  * when they change — the scene inside is rebuilt, the world outside the Canvas goes on.
  */
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { folder, useControls } from "leva";
+import { folder, levaStore, useControls } from "leva";
 import * as THREE from "three";
 import { BlendFunction, Effect, ToneMappingMode } from "postprocessing";
 import { ToneMapping } from "@react-three/postprocessing";
-import { savable } from "./levaSave";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { savable, savedValue, showNote, writeGroup } from "./levaSave";
+import { PRESETS_CHANGED, presetRows, type PresetRow } from "./levaPresets";
 
 type Tri = "auto" | "on" | "off";
 export type AoQuality = "performance" | "low" | "medium" | "high" | "ultra";
@@ -31,14 +33,6 @@ type TestPerf = "off" | "light" | "min";
 
 const GROUP = "렌더";
 const AUTO_LABEL = "자동 (저장값 · 테스트 렌더 따름)";
-/** The AgX knobs are listed while an AgX curve is chosen. */
-const agxOn = (get: (path: string) => unknown) => {
-  try {
-    return String(get(`${GROUP}.밝기 · 톤.톤 (완성된 화면에 · 후처리).toneMap`)).startsWith("agx");
-  } catch {
-    return true;
-  }
-};
 const tri = (label: string) => ({ options: { [AUTO_LABEL]: "auto", "켬": "on", "끔": "off" } as Record<string, Tri>, value: "auto" as Tri, label });
 
 export interface RenderInputs {
@@ -118,6 +112,9 @@ export interface RenderLook {
   /** An even light from above / from below (a hemisphere light; 0 and 0 = none). */
   skyFill: number;
   groundFill: number;
+  /** An achromatic environment (a grey room with white panels, three.js RoomEnvironment) lighting every PBR surface
+   *  softly from all around, reflections too; 0 = none (scene.environment left empty). */
+  envLight: number;
   /** The picture's light multiplied by this before it is pressed into the screen's range. */
   exposure: number;
   toneMap: ToneCurve;
@@ -138,7 +135,7 @@ export interface RenderLook {
 }
 
 /** The wall as it was before the folder had these knobs. */
-export const LOOK_AS_IT_WAS: RenderLook = { ambient: 0.85, fill: 0.35, camLight: 0, skyFill: 0, groundFill: 0, exposure: 1, toneMap: "none", lift: 0, gamma: 1, contrast: 0, saturation: 1, agxContrast: 1, agxHead: 6.5, aoFloor: 0 };
+export const LOOK_AS_IT_WAS: RenderLook = { ambient: 0.85, fill: 0.35, camLight: 0, skyFill: 0, groundFill: 0, envLight: 0, exposure: 1, toneMap: "none", lift: 0, gamma: 1, contrast: 0, saturation: 1, agxContrast: 1, agxHead: 6.5, aoFloor: 0 };
 
 export interface RenderOptions {
   dpr: number | [number, number];
@@ -201,9 +198,53 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
   // (the hero shot: no test render, no performance mode)
   const testPerf: TestPerf = hero ? "off" : inp.testPerf;
   const perfMode = hero ? false : inp.perfMode;
+  // ── 렌더 › 프리셋: THE FOLDER'S NAMED PRESETS, CHOSEN IN THE FOLDER ITSELF (the artist, 2026-11-29: "테스트렌더랑 렌더
+  // 프리셋 로직 꼬인 것 같으니깐 렌더 폴더 자체에 저장한 프리셋 불러오는 드롭다운을 넣고 로직도 옮겨"). One rule:
+  //  - picked, the preset's values go on the folder's knobs at once (as the 프리셋… panel's 불러오기);
+  //  - the choice is a knob of the folder: saved with it (the save row), it is what every wall opens with — the preset's
+  //    newest version, from the server, so a preset overwritten later reaches the wall by itself;
+  //  - a knob of the folder turned by hand after that sets the choice back to 없음 (the values are no longer the
+  //    preset's), so a save then keeps the hand-set values and nothing puts the preset back over them. ──
+  const [presets, setPresets] = useState<PresetRow[]>([]);
+  useEffect(() => {
+    if (!isV2) return;
+    let live = true;
+    const load = () =>
+      void presetRows(GROUP)
+        .then((rows) => live && setPresets(rows))
+        .catch(() => {
+          /* no presets server here: the chooser lists none */
+        });
+    load();
+    const on = (e: Event) => {
+      if ((e as CustomEvent<{ group?: string }>).detail?.group === GROUP) load();
+    };
+    window.addEventListener(PRESETS_CHANGED, on);
+    return () => {
+      live = false;
+      window.removeEventListener(PRESETS_CHANGED, on);
+    };
+  }, [isV2]);
+  // (the choice saved with the folder is offered from the start, before the list has come — or the saved choice would not
+  // fit the options and fall back to 없음)
+  const savedPick = useMemo(() => {
+    const v = savedValue(GROUP, "renderPreset");
+    return typeof v === "string" ? v : "";
+  }, []);
+  const pickOptions = useMemo(() => {
+    const o: Record<string, string> = { "없음 (이 폴더에 저장된 값 그대로)": "" };
+    for (const r of presets) o[r.name] = r.name;
+    if (savedPick && !(savedPick in o)) o[savedPick] = savedPick;
+    return o;
+  }, [presets, savedPick]);
   const k = useControls(
     GROUP,
     savable(GROUP, {
+      renderPreset: {
+        options: pickOptions,
+        value: savedPick,
+        label: "프리셋 (고르면 바로 적용 · save 하면 벽이 이 프리셋으로 뜸 · 손잡이를 손으로 돌리면 '없음'으로)",
+      },
       dpr: {
         options: { [AUTO_LABEL]: 0, "0.5×": 0.5, "0.75×": 0.75, "1× (픽셀 하나에 하나)": 1, "1.25×": 1.25, "1.5×": 1.5, "2× (레티나 전부)": 2 } as Record<string, number>,
         value: 0,
@@ -242,6 +283,9 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
             camLight: { value: 0, min: 0, max: 3, step: 0.05, label: "정면광 (보는 쪽에서 비추는 빛 · 해가 돌아도 보이는 면이 밝음 · 0 = 없음)" },
             skyFill: { value: 0, min: 0, max: 3, step: 0.05, label: "하늘빛 (위에서 고르게 · 윗면과 옆면 · 0 = 없음)" },
             groundFill: { value: 0, min: 0, max: 3, step: 0.05, label: "바닥빛 (아래에서 고르게 · 아랫면과 옆면 · 0 = 없음)" },
+            // (the artist, 2026-11-29: "조명에 hdri 추가하면 더 싼가?", then "알아서 한 번 해봐": not cheaper — about the same
+            // per pixel as these lights — but a look: soft light from the whole sky and a faint reflection, made in code, grey)
+            envLight: { value: 0, min: 0, max: 2, step: 0.05, label: "환경광 (무채색 HDRI · 사방에서 부드럽게 · 은은한 반사 · 0 = 없음)" },
           }),
           "톤 (완성된 화면에 · 후처리)": folder({
             exposure: { value: 1, min: 0.25, max: 4, step: 0.05, label: "노출 (전체 밝기 배율 · 1 = 지금까지)" },
@@ -260,9 +304,11 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
               value: "none" as ToneCurve,
               label: "톤 매핑 (노출을 올려 흰 곳이 날아갈 때)",
             },
-            // (the artist, 2026-11-29: "agx 쓰면 화석 텍스처라 해야하나, 윤곽 등이 눌려서 죽어보이는 거 조절할 방법")
-            agxContrast: { value: 1, min: 0.5, max: 2, step: 0.01, label: "AgX 대비 (중간 회색 둘레 · 1 = AgX 그대로 · 올리면 윤곽 · 질감이 살아남)", render: agxOn },
-            agxHead: { value: 6.5, min: 1.5, max: 8, step: 0.1, label: "AgX 밝은 곳 여유 (중간 회색 위 몇 단 · 6.5 = AgX 그대로 · 내리면 밝은 곳이 덜 눌리고 흰 것이 더 하얗게)", render: agxOn },
+            // (the artist, 2026-11-29: "agx 쓰면 화석 텍스처라 해야하나, 윤곽 등이 눌려서 죽어보이는 거 조절할 방법"; then
+            // "agx 펀치랑 이런저런 버전들에서 밝은 곳 간격 레바 어디감??" — they were listed only while the chosen curve read
+            // as an AgX one, and went missing on her screen: always listed now, saying which curves they act on)
+            agxContrast: { value: 1, min: 0.5, max: 2, step: 0.01, label: "AgX 대비 (AgX · 채도 살림 · 펀치에서만 작동 · 1 = 그대로 · 올리면 윤곽 · 질감이 살아남)" },
+            agxHead: { value: 6.5, min: 1.5, max: 8, step: 0.1, label: "AgX 밝은 곳 여유 (AgX · 채도 살림 · 펀치에서만 작동 · 6.5 = 그대로 · 내리면 밝은 곳이 덜 눌리고 흰 것이 더 하얗게)" },
             lift: { value: 0, min: 0, max: 0.5, step: 0.01, label: "어두운 곳 들어올리기 (검정의 바닥 · 0 = 지금까지)" },
             gamma: { value: 1, min: 0.5, max: 2.5, step: 0.01, label: "중간 밝기 (감마 · 1 = 지금까지 · 클수록 중간톤이 밝음)" },
             contrast: { value: 0, min: -0.5, max: 1, step: 0.01, label: "대비 (0 = 지금까지)" },
@@ -395,7 +441,60 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
       ),
     }),
     { order: 0.45, collapsed: true, render: () => isV2 },
+    [pickOptions],
   );
+  const presetPick = (k as Record<string, unknown>).renderPreset as string;
+  /** The preset put on the knobs, and the knobs' values right after (by path): what "turned by hand" is measured from. */
+  const applied = useRef<{ name: string; at: number; base: Map<string, string> } | null>(null);
+  useEffect(() => {
+    if (!presetPick) {
+      applied.current = null;
+      return;
+    }
+    const row = presets.find((r) => r.name === presetPick);
+    if (!row) return; // (the list has not come yet, or the preset was deleted: the knobs as they are)
+    if (applied.current && applied.current.name === row.name && applied.current.at === row.updatedAt) return;
+    let raf = 0;
+    let tries = 0;
+    const put = () => {
+      const res = writeGroup(GROUP, row.roots);
+      // (the folder's knobs may not be in the store yet on the first frames)
+      if (res.applied === 0 && tries++ < 60) {
+        raf = requestAnimationFrame(put);
+        return;
+      }
+      const base = new Map<string, string>();
+      const data = levaStore.getData() as Record<string, { value?: unknown } | undefined>;
+      for (const [path, d] of Object.entries(data)) {
+        if (!path.startsWith(`${GROUP}.`) || path.endsWith(".renderPreset") || !d || typeof d.value === "function") continue;
+        base.set(path, JSON.stringify(d.value));
+      }
+      applied.current = { name: row.name, at: row.updatedAt, base };
+      const skipped = res.misfit.length + res.gone.length;
+      showNote(`렌더 프리셋 '${row.name}' 적용 (손잡이 ${res.applied}개${skipped ? ` · 건너뜀 ${skipped}` : ""}) · save 하면 벽이 이 프리셋으로 뜸`, true);
+    };
+    put();
+    return () => cancelAnimationFrame(raf);
+  }, [presetPick, presets]);
+  // (a knob turned by hand after the preset went on: the choice back to 없음 — read from the store, not from `k`, which
+  // in the render the preset went on still holds the values from before it)
+  useEffect(() => {
+    const a = applied.current;
+    if (!a || !presetPick) return;
+    const data = levaStore.getData() as Record<string, { value?: unknown } | undefined>;
+    for (const [path, was] of a.base) {
+      const d = data[path];
+      if (d && JSON.stringify(d.value) !== was) {
+        applied.current = null;
+        try {
+          levaStore.setValueAtPath(`${GROUP}.renderPreset`, "", true);
+        } catch {
+          /* not rendered */
+        }
+        return;
+      }
+    }
+  });
 
   // THE AO'S FLOOR: the pass multiplies a shaded place by its colour — black so far; a grey leaves that share of the
   // place's own colour in the deepest shade. (The pass reads the colour's numbers as the screen's levels: the floor is
@@ -465,7 +564,8 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
   // an explicit ratio is an upper bound (a screen with fewer device pixels gets its own); below 1 it is exact
   // (the hero shot: 2 while composing — every screen pixel drawn four times over — and the shot's own while saving)
   const dpr: number | [number, number] = hero ? (inp.shot ? inp.shot.dpr : 2) : dprPick > 0 ? (dprPick < 1 ? dprPick : [1, dprPick]) : autoDpr;
-  const antialias = hero ? true : (k.antialias as boolean);
+  // (the hero shot too: the same context as the wall's — see the hero branch below)
+  const antialias = k.antialias as boolean;
   const preserveDrawingBuffer = pick(k.keepBuffer as Tri, !wall);
   const ao = pick(k.ao as Tri, (saved.aoOn || hero) && post);
   const grainOn = pick(k.grain as Tri, saved.grain > 0 && post);
@@ -480,6 +580,7 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
     camLight: k.camLight as number,
     skyFill: k.skyFill as number,
     groundFill: k.groundFill as number,
+    envLight: k.envLight as number,
     exposure: k.exposure as number,
     toneMap: k.toneMap as ToneCurve,
     lift: k.lift as number,
@@ -499,14 +600,20 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
     // THE HERO SHOT: the best of every knob left on 자동 — shadows, a large shadow map, AO at full resolution and its
     // highest quality, the refraction at full size, every vegetation point, the full detail at any distance
     const shadowsOn = pick(k.shadows as Tri, true);
-    // (the context's own MSAA does nothing while the composer draws the picture — it only costs memory, a buffer four
-    // samples deep at the hero shot's size: off then; changing it makes the canvas anew, once, as the mode turns)
-    const post = ao || grain > 0 || dof;
+    // THE SAME CANVAS AS THE WALL'S (the artist, 2026-11-28: "해상도 줄인 상태로 화석화되는 거 받아서 히어로샷 켰더니 장면을
+    // 다시 그리니까 화석이 바로 안 나오고"): the mode used to turn the context's own MSAA off while the composer draws the
+    // picture (there it only costs memory) — but a context attribute is fixed when the context is made, so the Canvas's
+    // key changed and everything inside it was made anew, on the way in and again on the way out: the space worker, the
+    // worker of the mass and its helpers stopped, the world worked out again from the log, the whole fossil made again
+    // piece by piece (and put on the screen a few MB a frame, slower at the mode's size). Now the context is left as the wall has it: the
+    // world, the fossil's chunks and the workers go on through the switch. (The MSAA buffer costs memory at the shot's
+    // size; 렌더 › 안티앨리어싱 off spares it, for the wall and the shot alike — with the composer on it shows only on what is
+    // drawn after it, the markers.)
     return {
       dpr,
-      antialias: !post,
+      antialias,
       preserveDrawingBuffer,
-      canvasKey: `gl:${post ? "noaa" : "aa"}:${preserveDrawingBuffer ? "keep" : "nokeep"}`,
+      canvasKey: `gl:${antialias ? "aa" : "noaa"}:${preserveDrawingBuffer ? "keep" : "nokeep"}`,
       shadowsOn,
       shadowType: k.shadowType as ShadowType,
       shadowMapSize: Math.max(4096, k.shadowMap as number),
@@ -711,8 +818,43 @@ export function RenderLights({ look }: { look: RenderLook }) {
     <>
       {look.camLight > 0 && <directionalLight ref={light} intensity={look.camLight} />}
       {hemi > 0 && <hemisphereLight color={sky} groundColor={ground} intensity={hemi} />}
+      {look.envLight > 0 && <EnvLight intensity={look.envLight} />}
     </>
   );
+}
+
+/**
+ * THE ACHROMATIC ENVIRONMENT (RenderLook.envLight): three.js's RoomEnvironment — a grey room lit by white panels —
+ * prefiltered once (PMREM) into the scene's environment, while the knob is above 0. Turning it on recompiles the lit
+ * materials once (a hitch, then nothing); per pixel it costs about what a few of the lights above do.
+ */
+function EnvLight({ intensity }: { intensity: number }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const target = useMemo(() => {
+    const pm = new THREE.PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const rt = pm.fromScene(room, 0.04);
+    room.dispose();
+    pm.dispose();
+    return rt;
+  }, [gl]);
+  useEffect(() => {
+    const was = scene.environment;
+    scene.environment = target.texture;
+    return () => {
+      scene.environment = was;
+      target.dispose();
+    };
+  }, [scene, target]);
+  useEffect(() => {
+    const was = scene.environmentIntensity;
+    scene.environmentIntensity = intensity;
+    return () => {
+      scene.environmentIntensity = was;
+    };
+  }, [scene, intensity]);
+  return null;
 }
 
 /** The curves postprocessing draws itself… */

@@ -228,6 +228,9 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       // (OFF BY DEFAULT — the artist, 2026-11-20: "디폴트로 미래 모습은 안 보이게 하고"; the view of the layer alone,
       // /rehearsal/future, shows it whatever this says)
       on: { value: false, label: "켜기 (기둥 위에 떨어져 떠 있는 층 — 인류가 사라진 뒤 남겨져 발견될 모습 · 미래 뷰에서는 늘 켜짐)" },
+      // (the artist, 2026-11-29: "미래 마을 건물이 렌더 옵션 상한 높으면 자꾸 생겼다 없어졌다 다시 생기길 반복하는데, 그 다음 풍경
+      // 진입 전까지 그거 유지되도록 좀 (건물 부재만 그럼)")
+      partHold: { value: true, label: "건물 부재 붙잡기 (한 번 나타난 부재는 다음 풍경 — 층이 다음 자리로 올라갈 때 — 까지 사라지지 않음)" },
       ruin: { value: 0.5, min: 0, max: 1, step: 0.05, label: "얼마나 삭았나 (0 = 서 있던 그대로 … 1 = 가장 오래 선 것의 기초만)" },
       anchor: { options: { "창의 꼭대기 위 (고정 — 기둥 상승을 멈추면 움직이지 않음)": "window", "지어진 꼭대기 위 (건물이 올라오면 따라감)": "built" }, value: "window" as "window" | "built", label: "층의 자리" },
       gap: { value: 8, min: 0, max: 40, step: 1, label: "그 자리와의 간격 (단 · 0 = 붙음)" },
@@ -263,7 +266,9 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       beamRim: { value: 30, min: 0, max: 80, step: 1, label: "밑면 테두리가 둥글게 사라지는 폭 (칸 · 아래에 깔린 네모 천장은 어느 쪽에서 봐도 · 그 아래 빛은 올려다볼 때만 · 0 = 잘린 네모 그대로)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       beamDeep: { value: 120, min: 5, max: 400, step: 5, label: "빛기둥의 길이 (단 · 천장에서 아래로 — 좁아짐은 이 끝에서 다함)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       pitDepth: { value: 160, min: 10, max: 400, step: 5, label: "상자의 깊이 (단 · 미래 땅에서 아래로 — 위에서 볼 때의 버전들)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
-      pitWide: { value: 6, min: 1.5, max: 20, step: 0.5, label: "바깥 땅의 넓이 (상자 한 변의 몇 배)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
+      // (the artist, 2026-11-29: "'바깥 땅의 넓이' 이거 그냥 없애고 미래 마을만큼만 적당히 자르거나 레바 수치 조절을 더 작은 범위에서
+      // 세밀하게": 1 … 3 by hundredths, 1 = the village's own square and nothing round it; it was 1.5 … 20 by halves)
+      pitWide: { value: 1.25, min: 1, max: 3, step: 0.01, label: "바깥 땅의 넓이 (마을 네모 한 변의 몇 배 · 1 = 마을만큼 · 바깥 땅 없음)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       pitShaft: { value: 40, min: 2, max: 200, step: 2, label: "통로의 높이 (단 · 버전 3: 상자 위로 솟은 네모난 통로)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       pitLight: { value: "#a9adb3", label: "땅 — 바깥 땅 · 통로 위 · 단면 · 아래에서 올려다본 땅(밝은 네모) (해와 무관한 제 빛)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       // (the light that comes down from the layer — the beam — apart from the ground's: the artist, 2026-11-20: "미래 층에서
@@ -339,7 +344,7 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
   const litGeo = useMemo(() => pitGeometry(k.pitLight, k.pitDark, k.pitFall, 1), [k.pitLight, k.pitDark, k.pitFall]);
   const darkGeo = useMemo(() => pitGeometry(k.pitLight, k.pitDark, k.pitFall, k.pitWall), [k.pitLight, k.pitDark, k.pitFall, k.pitWall]);
   const shaftGeo = useMemo(() => pitGeometry(k.pitLight, k.pitDark, k.pitFall, 1, false), [k.pitLight, k.pitDark, k.pitFall]);
-  const rimGeo = useMemo(() => rimGeometry(WORLD_SIZE / 2, (WORLD_SIZE / 2) * Math.max(1.5, k.pitWide)), [k.pitWide]);
+  const rimGeo = useMemo(() => rimGeometry(WORLD_SIZE / 2, (WORLD_SIZE / 2) * Math.max(1.001, k.pitWide)), [k.pitWide]);
   useEffect(() => () => litGeo.dispose(), [litGeo]);
   useEffect(() => () => darkGeo.dispose(), [darkGeo]);
   useEffect(() => () => shaftGeo.dispose(), [shaftGeo]);
@@ -370,6 +375,10 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
   const seen = useRef(-1);
   // (each kind of part's coming and going, by its place: futureLife.ts)
   const partLife = useRef<Partial<Record<PartKind, KeyedLife>>>({});
+  /** THE PARTS HELD WHILE THE LAYER STANDS IN ONE PLACE (건물 부재 붙잡기): every part shown since the layer came to
+   *  `at` (its place, in slots), by its place key — so a part that a later answer leaves out (another level of detail,
+   *  an answer of another moment) does not go and come again; all of it is let go when the layer moves on. */
+  const held = useRef<{ at: number; on: boolean; kinds: Partial<Record<PartKind, Map<number, Float32Array>>> }>({ at: NaN, on: false, kinds: {} });
   /** The slot the layer is drawn above, following the slot it was made for softly. */
   const shownK = useRef<number | null>(null);
   const tint = useMemo(() => new THREE.Color(), []);
@@ -411,6 +420,12 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
     // THE PIT, BY WHERE THE EYE IS: above the layer's ground the version chosen for looking down, below it the one for
     // looking from the side or from underneath.
     const groundY = g.position.y + foot;
+    // (the held parts are let go when the layer moves on to its next place, or when the switch turns: drawn anew then)
+    const holdAt = Math.round(base);
+    if (held.current.on !== !!k.partHold || (k.partHold && held.current.at !== holdAt)) {
+      held.current = { at: holdAt, on: !!k.partHold, kinds: {} };
+      seen.current = Number.NaN;
+    }
     futureGround.y = k.on || futureOnly() ? groundY : null;
     const cam = state.camera.position;
     // (the layer alone — /rehearsal/future, lib/parliament/futureOnly.ts: no pit and none of its light, whatever the knob)
@@ -479,7 +494,7 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
     // 5: the section's plane, by where the eye is — its normal points away from the eye (what is beyond it is kept)
     const fg = face.current;
     if (fg) {
-      const h = WORLD_SIZE / 2, R = h * Math.max(1.5, k.pitWide);
+      const h = WORLD_SIZE / 2, R = h * Math.max(1.001, k.pitWide);
       const dist = Math.hypot(cam.x, cam.z);
       const outside = Math.abs(cam.x) > h || Math.abs(cam.z) > h;
       if (style !== "section" || !outside || dist < 1e-3) {
@@ -538,10 +553,27 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       // to the next, the new ones snap on one after another over the ticker's seconds — a neighbourhood at a time,
       // each from its foot up — and the gone ones snap off the other way, from the top down (futureLife.ts) —
       // [its matrix, its tone] a part
-      const rec = new Float32Array(n0 * 17);
+      let rec = new Float32Array(n0 * 17);
       for (let i = 0; i < n0; i++) {
         rec.set(m!.subarray(i * 16, i * 16 + 16), i * 17);
         rec[i * 17 + 16] = t ? t[i] : 0.5;
+      }
+      if (held.current.on) {
+        // (this answer's parts, and every part shown before it at this place: the union, by the same key the ticker knows
+        // a part by)
+        const kept = (held.current.kinds[kind] ??= new Map<number, Float32Array>());
+        for (let i = 0; i < n0; i++) {
+          const o = i * 17;
+          kept.set(placeKey(rec[o + 12], rec[o + 14], rec[o + 13] * 64 + (rec[o] + rec[o + 5] + rec[o + 10]) * 256), rec.slice(o, o + 17));
+        }
+        const all = new Float32Array(Math.min(KIND_CAP, kept.size) * 17);
+        let j = 0;
+        for (const v of kept.values()) {
+          if (j >= KIND_CAP) break;
+          all.set(v, j * 17);
+          j++;
+        }
+        rec = all;
       }
       const L = (partLife.current[kind] ??= newKeyedLife());
       const T = Math.max(0, futureTicker.sec);

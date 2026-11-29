@@ -28,7 +28,7 @@ import { BONE_GLSL, boneLight, boneU, FOSSIL_AT_GLSL, pickClock, type FossilCloc
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
-import { BlendFunction } from "postprocessing";
+import { BlendFunction, type DepthOfFieldEffect } from "postprocessing";
 import { Leva, button, buttonGroup, folder, levaStore, monitor, useControls as useLevaControls } from "leva";
 import * as THREE from "three";
 import {
@@ -112,10 +112,10 @@ import { futureOnly } from "@/lib/parliament/futureOnly";
 import { DEFAULT_ERODE, erosionAt, fossilWaitSec, type ErodeConfig } from "@/lib/parliament/erode";
 import { useTicker } from "./useTicker";
 import { LEVA_THEME, useFoldControls, useNatureControls, useWorld, useKeepWindowControl } from "./useWorld";
-import { applyValues, presetSource, reloadSaved, savable, showNote, writeGroup } from "./levaSave";
-import { PRESETS_CHANGED, presetRows, type PresetRow } from "./levaPresets";
+import { applyValues, presetSource, reloadSaved, savable, showNote } from "./levaSave";
 import { LevelsPass, RenderLights, RenderTuning, StillNoise, TonePass, useRenderOptions } from "./useRenderOptions";
 import { HeroCapture, HeroFrame, useHeroShot } from "./HeroShot";
+import { HeroRecordLine, HeroRecordTap, useHeroRecord } from "./HeroRecord";
 import { EXHIBITION_FUSION, FUSION_PRESETS } from "@/presets/exhibitionFusion";
 import { arriveCompile, arriveDepthMaterial, makeArriveUniforms, setArrive, type ArriveWay } from "@/lib/parliament/arriveMaterial";
 import { setLevaFocus } from "./levaFocus";
@@ -287,6 +287,8 @@ interface Stats {
   workerMs: number;
   /** The slowest request of the last few seconds, by stage (ms). */
   stages?: { ms: number; stages: Record<string, number> };
+  /** THE LAB (spaceModel FuseInput.tune): buildings still to be made with the knobs as they are now, of how many. */
+  remake?: { left: number; of: number };
   /** Where it ran. */
   runner: string;
 }
@@ -1389,6 +1391,7 @@ function SpaceWorld({
   pathLook,
   walkLook,
   partColors,
+  inner,
   arrive,
   clock,
   local,
@@ -1465,6 +1468,8 @@ function SpaceWorld({
   walkLook: WalkLook;
   /** Each kind of part's colour (the folder 건물 부재의 색); absent = KIND_COLOR. */
   partColors?: Record<PartKind, string>;
+  /** THE INNER LIGHT WHILE LIVED IN (the folder 건물 부재의 색 › 속광): on, its strength, the minutes it takes to go out. */
+  inner?: { on: boolean; strength: number; fadeMin: number };
   /** How a part that was just built comes in (lib/parliament/arriveMaterial.ts); `on` false = it is simply there. */
   arrive: { on: boolean; sec: number; stagger: number; way: ArriveWay; lift: number; tick: number; leave?: number };
 }) {
@@ -1473,6 +1478,39 @@ function SpaceWorld({
   // the parts' shader (and their shadows') brings it in — per frame only this time uniform moves
   const arriveU = useMemo(() => makeArriveUniforms(), []);
   const arriveShader = useMemo(() => arriveCompile(arriveU), [arriveU]);
+  // THE INNER LIGHT WHILE LIVED IN (the artist, 2026-11-29: "건축부재에도 속광을 넣어야하나... 느낌은 중요함", then
+  // "알아서 한 번 해봐"). Not every part alike — the fossil alone holds its light in its matter, and the present lit the
+  // same way would lose that difference and the concrete's weight. The light is the sign of being lived in: a part at
+  // the present's height (the column's top is now; lower is longer ago, where the people have left) is faintly lit from
+  // inside, and the light goes out over `fadeMin` minutes of depth below it — what went dark sinks and turns to fossil.
+  // White only (the part's own grey, times the light: nothing achromatic takes a colour); a little stronger face-on than
+  // at the edges, as a lit paper box, not a flat lightbox. One term added to the emissive: no pass, no buffer.
+  const innerU = useMemo(() => ({ uInnerOn: { value: 0 }, uInnerStrength: { value: 0.35 }, uInnerTop: { value: 0 }, uInnerDepth: { value: 60 } }), []);
+  const partShader = useMemo(
+    () => (shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }) => {
+      arriveShader(shader);
+      Object.assign(shader.uniforms, innerU);
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform float uInnerOn, uInnerTop, uInnerDepth;\nvarying float vInnerGlow;")
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat innerY = ( instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).y;\n#else\nfloat innerY = 0.0;\n#endif\nvInnerGlow = uInnerOn * ( 1.0 - smoothstep( 0.0, max( uInnerDepth, 1e-3 ), uInnerTop - innerY ) );",
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uInnerStrength;\nvarying float vInnerGlow;")
+        .replace(
+          "#include <emissivemap_fragment>",
+          "#include <emissivemap_fragment>\nif ( vInnerGlow > 0.0 ) {\n  float innerFace = 0.65 + 0.35 * abs( dot( normal, normalize( vViewPosition ) ) );\n  totalEmissiveRadiance += diffuseColor.rgb * ( vInnerGlow * uInnerStrength * innerFace );\n}",
+        );
+    },
+    [arriveShader, innerU],
+  );
+  useEffect(() => {
+    innerU.uInnerOn.value = inner?.on ? 1 : 0;
+    innerU.uInnerStrength.value = inner?.strength ?? 0;
+    // (minutes of depth below the present, in the column's height: one slot of `unit` per `secPerUnit` seconds)
+    innerU.uInnerDepth.value = (Math.max(0.1, inner?.fadeMin ?? 10) * 60 * boxCfg.unit) / Math.max(1e-3, boxCfg.secPerUnit);
+  }, [innerU, inner?.on, inner?.strength, inner?.fadeMin, boxCfg.unit, boxCfg.secPerUnit]);
   const arriveDepth = useMemo(() => arriveDepthMaterial(arriveU), [arriveU]);
   const arriveEpoch = useRef(0);
   useEffect(() => () => arriveDepth.dispose(), [arriveDepth]);
@@ -1527,7 +1565,7 @@ function SpaceWorld({
   const seq = useRef(0);
   const focus = useRef({ focusS: 0, focusIsMe: false });
   const last = useRef<Stats | null>(null);
-  const fuseStats = useRef<{ fuseTris: number; fuseResin: number; fuseOut?: number; fuseOutMean?: number; fuseSide?: UnitStats; fuseUpload?: FuseUpload; fuseScene?: { chunks: number; verts: number; tris: number } }>({ fuseTris: 0, fuseResin: 0 });
+  const fuseStats = useRef<{ remake?: { left: number; of: number }; fuseTris: number; fuseResin: number; fuseOut?: number; fuseOutMean?: number; fuseSide?: UnitStats; fuseUpload?: FuseUpload; fuseScene?: { chunks: number; verts: number; tris: number } }>({ fuseTris: 0, fuseResin: 0 });
   /** The chunks' way onto the screen since the last message (Stats.fuseUpload): summed, and how many. */
   const uploadAcc = useRef({ transfer: 0, nTransfer: 0, apply: 0, applyMax: 0, n: 0, draw: 0, drawMax: 0, nDraw: 0 });
   const tallyScene = () => {
@@ -1958,6 +1996,8 @@ function SpaceWorld({
         mesh.count = n;
       }
       arriveEpoch.current = p.bornEpochMs;
+      // (the present's height, for the inner light: the newest part, or the clock's own slot when nothing is newer)
+      innerU.uInnerTop.value = Math.max(p.top, (p.t / cfg.secPerUnit) * cfg.unit);
       const eg = edges.current;
       if (eg) {
         const g = new THREE.BufferGeometry();
@@ -2031,6 +2071,8 @@ function SpaceWorld({
     }
     // what the mass is, by the numbers (the readout): a mesh that came empty is the question, not a mesh that did not come
     if (r.fuse) fuseStats.current = { ...fuseStats.current, fuseTris: r.fuse.index.length / 3, fuseResin: (r.fuse.index.length - r.fuse.resinStart) / 3 };
+    // (the lab: how many buildings are still to be made with the knobs as they are — the screen says so)
+    if (local && r.stages && r.stages["fuse remake: buildings left (n)"] !== undefined) fuseStats.current = { ...fuseStats.current, remake: { left: r.stages["fuse remake: buildings left (n)"], of: r.stages["fuse remake: buildings (n)"] ?? 0 } };
     // where the worker's time went: the slowest request of the last few is kept, so a heavy one can be read
     if (r.stages && (r.ms >= stageMax.current.ms || performance.now() - stageMax.current.at > 8000)) stageMax.current = { ms: r.ms, at: performance.now(), stages: r.stages };
     // (the latest result's numbers, whatever its time — readable from DevTools / a headless check)
@@ -2292,7 +2334,9 @@ function SpaceWorld({
         const perTop = Math.max(1, ec.slotSec ?? cfg.secPerUnit) / (ec.shift ?? 1);
         return { n, span: Math.max(1, (Math.max(0, rs.growAgeMin ?? 2.5) * 60) / perTop), deep: Math.max(0, Math.min(1, rs.growDeep ?? 0.6)), after: (fossilWaitSec(ec) * 1.3) / perTop + 1 };
       })();
-      req.fuse = { box: cfg, weather: wx, fuse: fu, dead, stages, tauReclaimYears: nat?.tauReclaimYears ?? 300, focusK, perCall: frozen ? PAUSED_FUSE_PER_CALL : undefined, oneClock: oneClk, tauSlabYears: f.tauSlabYears, rebake: frozen, immutable: oneClk && bake ? immutable : undefined, bake: oneClk ? bake : true, caughtUp: !last.current || t - last.current.t <= 2 * cfg.secPerUnit };
+      // (THE LAB: a changed knob is made again at once, the buildings where the view looks first — FuseInput.tune)
+      const tgt = controls.current?.target;
+      req.fuse = { ...(local && tgt ? { tune: { at: [tgt.x, tgt.y, tgt.z] as const } } : {}), box: cfg, weather: wx, fuse: fu, dead, stages, tauReclaimYears: nat?.tauReclaimYears ?? 300, focusK, perCall: frozen ? PAUSED_FUSE_PER_CALL : undefined, oneClock: oneClk, tauSlabYears: f.tauSlabYears, rebake: frozen, immutable: oneClk && bake ? immutable : undefined, bake: oneClk ? bake : true, caughtUp: !last.current || t - last.current.t <= 2 * cfg.secPerUnit };
     }
     inFlight.current = { id, at: now };
     w.post(req);
@@ -2333,7 +2377,7 @@ function SpaceWorld({
           receiveShadow
         >
           {kind === "pile" ? <cylinderGeometry args={[0.5, 0.5, 1, 10]} /> : <boxGeometry args={[1, 1, 1]} />}
-          <meshStandardMaterial color={partColors?.[kind] ?? KIND_COLOR[kind]} roughness={kind === "pile" || STEEL.has(kind) ? 0.7 : 1} metalness={0} onBeforeCompile={arriveShader} />
+          <meshStandardMaterial color={partColors?.[kind] ?? KIND_COLOR[kind]} roughness={kind === "pile" || STEEL.has(kind) ? 0.7 : 1} metalness={0} onBeforeCompile={partShader} />
         </instancedMesh>
       ))}
       <lineSegments ref={edges} frustumCulled={false} visible={showEdges}>
@@ -2424,6 +2468,39 @@ function FocusLine({ range, bokeh }: { range: number; bokeh: number }) {
       초점: 카메라에서 {Math.round(focusNow.dist)} ({focusNow.fixed ? "거리로 정함" : "따라감"}) · 폭 {range} · 흐림 {bokeh}
     </div>
   );
+}
+
+/**
+ * THE DEPTH OF FIELD IN A HERO SHOT, AS ON THE SCREEN (the artist, 2026-11-29: "피사계심도 켜져있으면 히어로샷 렌더 왜 온통
+ * 뿌옇게 되는지 확인해봐"). postprocessing's bokehScale is not the blur's width alone: it also multiplies HOW MUCH of each
+ * pixel the blurred picture takes — the far side's mask (clamp(coc × scale)) and the near side's blend (min(coc × scale,
+ * 1)). The shot raised it by its pixels per screen pixel (hero.fx) so the blur kept its width in the larger picture, and
+ * with it everything partly out of focus went that much more to the blur: at 4096 (fx ≈ 1.5) a pixel two thirds out of
+ * focus was all blur, at 8192 (≈ 3) a third. Now bokehScale stays the wall's (렌더 › 흐림) and the WIDTH alone is scaled:
+ * the bokeh's step (its texel, × fx) and the spread of the near side's circle of confusion (its Kawase blur, × fx, else
+ * held to the shot's finer pixels) — the same blur over the same share of the picture. Every frame, before the composer
+ * draws (priority 0, its own is 1; a resize puts the texel back); fx = 1 off the shot: the wall's as it was.
+ */
+interface DofPasses {
+  bokehNearBasePass: { fullscreenMaterial: THREE.ShaderMaterial };
+  bokehNearFillPass: { fullscreenMaterial: THREE.ShaderMaterial };
+  bokehFarBasePass: { fullscreenMaterial: THREE.ShaderMaterial };
+  bokehFarFillPass: { fullscreenMaterial: THREE.ShaderMaterial };
+}
+function DofShotScale({ dof, fx }: { dof: React.MutableRefObject<DepthOfFieldEffect | null>; fx: number }) {
+  useFrame(() => {
+    const e = dof.current;
+    if (!e) return;
+    const w = Math.max(1, e.resolution.baseWidth), h = Math.max(1, e.resolution.baseHeight);
+    const k = Math.max(0.25, fx);
+    const ps = e as unknown as DofPasses;
+    for (const pass of [ps.bokehNearBasePass, ps.bokehNearFillPass, ps.bokehFarBasePass, ps.bokehFarFillPass]) {
+      const t = pass?.fullscreenMaterial?.uniforms?.texelSize?.value as THREE.Vector2 | undefined;
+      t?.set(k / w, k / h);
+    }
+    e.blurPass.blurMaterial.scale = k;
+  });
+  return null;
 }
 
 function FocusFollow({
@@ -3190,10 +3267,6 @@ const TEST_PERF_KEY = "parliament.testPerf";
 /** Whether the camera goes up with the rising block (세계 › 카메라가 올라가는 덩어리를 따라감), kept in this browser. */
 const CAM_RISE_KEY = "parliament.camRise";
 const TEST_PERF_OPTIONS: Record<string, TestPerf> = { "끔 (저장된 화질 그대로)": "off", "가볍게 (해상도 1× · AO · 그림자 · 굴절 끔)": "light", "아주 가볍게 (해상도 0.6× · 식생 점 1/3까지)": "min" };
-/** A choice of the test render that is one of the 렌더 folder's named presets: this, then the preset's name. */
-const TEST_PRESET = "preset:";
-/** The folder whose named presets the test render lists. */
-const RENDER_GROUP = "렌더";
 const useControls: typeof useLevaControls = ((...args: unknown[]) => {
   if (REDESIGN && typeof args[0] === "string") {
     const hide = { render: () => false };
@@ -3362,7 +3435,14 @@ function Vegetation({
   river,
   belts,
   flow,
+  hold = false,
 }: {
+  /**
+   * HELD STILL WHILE A HERO SHOT IS DRAWN (2026-11-29): the still is four frames averaged (HeroShot.tsx), each heavy at
+   * the shot's size — the clouds' wander, breath and flow went on between them by the clock and came out smeared. Their
+   * clock stops for those frames and goes on after.
+   */
+  hold?: boolean;
   /**
    * THE FLOW (vegFlow.ts) THE CLOUDS' MIDDLES GO ON (the artist, 2026-11-28: "구름이랑 흐름을 통합해서 하나의 방식으로 …
    * 단위 구름 12개 정도가 이런저런 지터를 가지고 밀도장 영향을 받도록"): every frame each cloud's middle goes a step along
@@ -3638,7 +3718,9 @@ function Vegetation({
   const rangeUsed = useRef(new Uint8Array(0));
   if (rangeUsed.current.length !== N * N) rangeUsed.current = new Uint8Array(N * N);
 
-  useFrame((_, dt) => {
+  useFrame((_, frameDt) => {
+    // (no time passes while a hero shot is drawn: `hold`)
+    const dt = hold ? 0 : frameDt;
     // a point's size in pixels for its size in the world, at its distance
     // (times the camera's zoom: 1 but while a hero shot draws its frame alone, zoomed — HeroShot.tsx)
     const fov = (camera as THREE.PerspectiveCamera).fov ?? 40;
@@ -3830,6 +3912,7 @@ function Markers({
   topRef,
   onActive,
   onMe,
+  bots = true,
 }: {
   log: EventLog;
   secPerUnit: number;
@@ -3845,6 +3928,8 @@ function Markers({
   topRef: React.MutableRefObject<number>;
   onActive: (n: number) => void;
   onMe: (m: MeStatus) => void;
+  /** The bots' markers drawn (보기 › 봇 마커); off: only "me" (a stand-in too) and the visitors. */
+  bots?: boolean;
 }) {
   const [marks, setMarks] = useState<Mark[]>([]);
   const seen = useRef(new Map<string, { s: number; at: number }>());
@@ -3895,6 +3980,8 @@ function Markers({
         if (realMe) out.splice(out.indexOf(realMe), 1);
       }
     } else standIn.current = null;
+    // (봇 마커 off: the bots go, "me" — the stand-in too, drawn as me — and the visitors stay)
+    if (!bots) for (let i = out.length - 1; i >= 0; i--) if (out[i].kind === "bot") out.splice(i, 1);
     const meAt = me ? seen.current.get(me)?.at : undefined;
     const meStatus: MeStatus = { id: me, silentSec: meAt === undefined ? null : meAt < 0 ? Infinity : Math.floor((now - meAt) / 1000), standIn: standIn.current };
     const ms = `${meStatus.id}:${meStatus.silentSec}:${meStatus.standIn}`;
@@ -4057,6 +4144,9 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
       "바닥으로": button(() => jump(0)),
       "가장 최근으로": button(() => jump(Math.max(0, topRef.current - 6))),
       markers: { value: true, label: "실시간 마커 (나/봇/방문자)" },
+      // (the artist, 2026-11-29: "봇 마커 끌 수 있는 버튼 추가해줘" — for a screenshot without the bots' dots; "me" and
+      // the visitors stay. Also a button in 미래 마을 층 — 스크린샷, FutureUnder)
+      botMarkers: { value: true, label: "봇 마커" },
       markerHold: { value: 6, min: 2, max: 60, step: 1, label: "마커 유지 (갱신 끊긴 뒤 초)" },
       showEdges: { value: false, label: "모서리 선" },
       "응답의 홀씨": folder({
@@ -4528,8 +4618,7 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   const perfFirst = useMemo<TestPerf>(() => {
     try {
       const q = params.get("perf") ?? window.localStorage.getItem(TEST_PERF_KEY);
-      // (a 렌더 preset kept as the choice: listed by its value until the list has come — Leva adds a value it lacks)
-      if (q?.startsWith(TEST_PRESET)) return q as TestPerf;
+      // (a 렌더 preset kept here as the choice on 11/29 is no test render: off — the presets are 렌더 › 프리셋 now)
       return q === "light" || q === "min" ? q : "off";
     } catch {
       return "off";
@@ -4547,80 +4636,19 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
       return false;
     }
   }, []);
-  // THE 렌더 FOLDER'S NAMED PRESETS AS TEST RENDERS (the artist, 2026-11-29: "레바에서 프리셋으로 저장한 게 테스트
-  // 렌더에서 떴으면 좋겠어. 그래야 자동적용 되도록 하지"). Every preset saved with 렌더's `프리셋…` is a choice here: picked,
-  // its values go on the 렌더 knobs at once — and again on every load of this browser, as the test render is kept here
-  // (never on the exhibition wall, ?ui=0, where the test render is always off: the wall opens with 렌더's own save).
-  // The picture is then the preset's, drawn as saved (no lighter test mode on top). Back to 끔: 렌더's saved values.
-  const [renderPresets, setRenderPresets] = useState<PresetRow[]>([]);
-  useEffect(() => {
-    if (!isV2 || hideUi) return;
-    let live = true;
-    const load = () =>
-      void presetRows(RENDER_GROUP)
-        .then((rows) => live && setRenderPresets(rows))
-        .catch(() => {
-          /* no presets server here: the three modes alone */
-        });
-    load();
-    const on = (e: Event) => {
-      if ((e as CustomEvent<{ group?: string }>).detail?.group === RENDER_GROUP) load();
-    };
-    window.addEventListener(PRESETS_CHANGED, on);
-    return () => {
-      live = false;
-      window.removeEventListener(PRESETS_CHANGED, on);
-    };
-  }, [isV2, hideUi]);
-  const testOptions = useMemo(() => {
-    const o: Record<string, string> = { ...TEST_PERF_OPTIONS };
-    for (const r of renderPresets) o[`렌더 프리셋 · ${r.name} (렌더 폴더에 자동 적용)`] = `${TEST_PRESET}${r.name}`;
-    return o;
-  }, [renderPresets]);
-  // (the choices change when a preset is saved or deleted: each knob keeps what it stands at)
-  const worldNow = useRef<{ testPerf: string; camRise: boolean }>({ testPerf: perfFirst, camRise: camRiseFirst });
+  // (the 렌더 folder's named presets were choices here for a day — the artist, 2026-11-29: "테스트렌더랑 렌더 프리셋 로직
+  // 꼬인 것 같으니깐 렌더 폴더 자체에 저장한 프리셋 불러오는 드롭다운을 넣고 로직도 옮겨": they are 렌더 › 프리셋 now,
+  // useRenderOptions; the test render is the three modes again)
   const world = useLevaControls(
     "세계",
     {
       "지우고 다시 생성하기": button(() => resetWorld.current()),
-      testPerf: { options: testOptions, value: worldNow.current.testPerf, label: "테스트 렌더 (가볍게 · 또는 렌더 프리셋)" },
-      camRise: { value: worldNow.current.camRise, label: "카메라가 올라가는 덩어리를 따라감 (끄면 카메라는 둔 자리에 그대로)" },
+      testPerf: { options: TEST_PERF_OPTIONS, value: perfFirst, label: "테스트 렌더 (가볍게)" },
+      camRise: { value: camRiseFirst, label: "카메라가 올라가는 덩어리를 따라감 (끄면 카메라는 둔 자리에 그대로)" },
     },
     { order: 0.4, render: () => isV2 },
-    [testOptions],
   );
-  worldNow.current = { testPerf: world.testPerf as string, camRise: world.camRise as boolean };
-  const testChoice = world.testPerf as string;
-  const testPreset = !hideUi && testChoice.startsWith(TEST_PRESET) ? testChoice.slice(TEST_PRESET.length) : null;
-  const testPerf: TestPerf = hideUi || testPreset !== null ? "off" : (testChoice as TestPerf);
-  const presetOn = useRef<string | null>(null);
-  useEffect(() => {
-    if (!testPreset) {
-      // (from a preset back to a mode: the 렌더 knobs as saved)
-      if (presetOn.current !== null) reloadSaved(RENDER_GROUP);
-      presetOn.current = null;
-      return;
-    }
-    const row = renderPresets.find((r) => r.name === testPreset);
-    if (!row) return; // (the list has not come yet, or the preset was deleted: the knobs as they are)
-    const tag = `${row.name}@${row.updatedAt}`;
-    if (presetOn.current === tag) return;
-    let raf = 0;
-    let tries = 0;
-    const put = () => {
-      const res = writeGroup(RENDER_GROUP, row.roots);
-      // (the 렌더 knobs may not be in the store yet on the first frames)
-      if (res.applied === 0 && tries++ < 60) {
-        raf = requestAnimationFrame(put);
-        return;
-      }
-      presetOn.current = tag;
-      const skipped = res.misfit.length + res.gone.length;
-      showNote(`테스트 렌더 · 렌더 프리셋 '${row.name}' 적용 (손잡이 ${res.applied}개${skipped ? ` · 건너뜀 ${skipped}` : ""})`, true);
-    };
-    put();
-    return () => cancelAnimationFrame(raf);
-  }, [testPreset, renderPresets]);
+  const testPerf: TestPerf = hideUi ? "off" : (world.testPerf as TestPerf);
   useEffect(() => {
     if (hideUi) return;
     try {
@@ -5148,6 +5176,14 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       partPlinth: { value: KIND_COLOR.plinth, label: "기단 (plinth)" },
       partBasement: { value: KIND_COLOR.basement, label: "지하실 (basement)" },
       partPile: { value: KIND_COLOR.pile, label: "말뚝 (pile)" },
+      "속광 (사는 동안 · 시험)": folder(
+        {
+          innerOn: { value: false, label: "켜기 (지금 사람이 머무는 높이의 부재가 안에서 희미하게 밝음 · 아래로 갈수록 꺼짐)" },
+          innerStrength: { value: 0.35, min: 0, max: 2, step: 0.01, label: "세기 (부재 제 색에 곱함 · 흰빛만)" },
+          innerFadeMin: { value: 10, min: 0.5, max: 120, step: 0.5, label: "꺼지는 데 걸리는 시간 (분 · 지금 높이에서 이만큼 아래면 다 꺼짐)" },
+        },
+        { collapsed: false },
+      ),
     }),
     { order: lab ? 7.96 : 1.775, collapsed: true, render: () => isV2 },
   );
@@ -5155,6 +5191,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     () => ({ mass: pc.partMass, slab: pc.partSlab, drip: pc.partDrip, column: pc.partColumn, beam: pc.partBeam, brace: pc.partBrace, plinth: pc.partPlinth, basement: pc.partBasement, pile: pc.partPile }),
     [pc.partMass, pc.partSlab, pc.partDrip, pc.partColumn, pc.partBeam, pc.partBrace, pc.partPlinth, pc.partBasement, pc.partPile],
   );
+  const innerLight = useMemo(() => ({ on: !!pc.innerOn, strength: pc.innerStrength as number, fadeMin: pc.innerFadeMin as number }), [pc.innerOn, pc.innerStrength, pc.innerFadeMin]);
   const walkLook = useMemo<WalkLook>(
     () => ({ walkColor: wlk.walkColor, walkDot: wlk.walkDot, walkKeptOpacity: wlk.walkKeptOpacity, walkWidth: wlk.walkWidth, walkUseDim: wlk.walkUseDim, walkUseFade: wlk.walkUseFade, pipeColor: wtr.pipeColor, pipeRoughness: wtr.pipeRoughness, pipeMetalness: wtr.pipeMetalness, pipeKeptDim: REDESIGN ? 1 : wtr.pipeKeptDim, pipeHoles: wtr.pipeHoles, pipeHoleOnset: wtr.pipeHoleOnset, pipeDarken: wtr.pipeDarken, pipeGrain: wtr.pipeGrain }),
     [wlk.walkColor, wlk.walkDot, wlk.walkKeptOpacity, wlk.walkWidth, wlk.walkUseDim, wlk.walkUseFade, wtr.pipeColor, wtr.pipeRoughness, wtr.pipeMetalness, wtr.pipeKeptDim, wtr.pipeHoles, wtr.pipeHoleOnset, wtr.pipeDarken, wtr.pipeGrain],
@@ -5806,6 +5843,10 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   const focusTarget = useMemo(() => new THREE.Vector3(0, 4, 0), []);
   // THE HERO SHOT (HeroShot.tsx): markers and text hidden, the camera left to the hand, every render knob at its best
   const hero = useHeroShot(isV2 && !hideUi, rootBox);
+  // …and its recording: the frame as it plays, into one video (HeroRecord.tsx; its inputs join the same group, after)
+  const heroRec = useHeroRecord(isV2 && !hideUi, hero.on);
+  // (the depth of field, for its width in a hero shot: DofShotScale)
+  const dofRef = useRef<DepthOfFieldEffect | null>(null);
   // PERFORMANCE MODE: the same knobs, capped — fewer pixels, cheaper AO, no shadows, fewer vegetation points, closer LOD
   const perf = !hero.on && (rnd.perfMode || testPerf !== "off");
   // THE WALL (ui=0, the exhibition): one device pixel per CSS pixel and no shadows, whatever the rehearsal saved — at
@@ -5977,7 +6018,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         <color attach="background" args={[theme.bg]} />
         {/* (the lights beside the sun's, the exposure, the tone: 렌더 › 밝기 · 톤 — as they were until a knob moves) */}
         <ambientLight intensity={ro.look.ambient} />
-        <Sun controls={controls} azimuth={ro.detail.azimuth} elevation={ro.detail.elevation} intensity={ro.detail.sunIntensity} softness={ro.detail.softness} shadows={shadowsOn} drift={{ turnMin: ro.sunTurnMin ?? cam.sunTurnMin, dir: cam.sunDir as 1 | -1, swingDeg: ro.sunTurnMin === 0 ? 0 : cam.sunSwing, swingMin: cam.sunSwingMin, active: !lab || (ro.sunTurnMin ?? 0) > 0 }} />
+        <Sun controls={controls} azimuth={ro.detail.azimuth} elevation={ro.detail.elevation} intensity={ro.detail.sunIntensity} softness={ro.detail.softness} shadows={shadowsOn} drift={{ turnMin: ro.sunTurnMin ?? cam.sunTurnMin, dir: cam.sunDir as 1 | -1, swingDeg: ro.sunTurnMin === 0 ? 0 : cam.sunSwing, swingMin: cam.sunSwingMin, active: (!lab || (ro.sunTurnMin ?? 0) > 0) && !hero.shot }} />
         <directionalLight position={[-18, 10, -12]} intensity={ro.look.fill} />
         <RenderLights look={ro.look} />
         <RendererTuning transmissionScale={ro.transmissionScale} />
@@ -6069,6 +6110,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           walk={walkView}
           walkLook={walkLook}
           partColors={partColors}
+          inner={innerLight}
           arrive={arriveLeave}
           clock={clk}
           local={lab}
@@ -6089,7 +6131,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           fixedDist={ro.detail.dofFocus === "dist" ? ro.detail.dofDist : null}
         />
         {hero.shot && <HeroCapture shot={hero.shot} composerOn={composerOn} onDone={hero.done} onArm={hero.arm} />}
-        <OrbitControls ref={controls as never} makeDefault enableDamping dampingFactor={0.12} target={[0, 4, 0]} maxPolarAngle={isV2 ? Math.PI : Math.PI * 0.499} enableRotate={!wall} enableZoom={!wall} enablePan={!wall} />
+        {ro.dof && composerOn && <DofShotScale dof={dofRef} fx={hero.fx} />}
+        {heroRec.on && <HeroRecordTap aspect={hero.aspect} fill={hero.fill} mbps={heroRec.mbps} paused={hero.shot !== null} />}
+        <OrbitControls ref={controls as never} makeDefault enableDamping={!hero.shot} dampingFactor={0.12} target={[0, 4, 0]} maxPolarAngle={isV2 ? Math.PI : Math.PI * 0.499} enableRotate={!wall} enableZoom={!wall} enablePan={!wall} />
         <StageCamera
           controls={controls}
           pose={{ dist: camView.camDist, polar: camView.camPolar, azimuth: camView.camAzimuth, look: camView.camLook }}
@@ -6109,7 +6153,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
             {/* (the point clouds in a frame of their own, softened by distance as the personal view's photograph — after
                 the AO, under the blur, the bloom and the grain: PointLod.tsx) */}
             {REDESIGN && <PointFrame />}
-            {ro.dof && <DepthOfField target={focusTarget} worldFocusRange={ro.detail.dofRange} bokehScale={ro.detail.dofBokeh * hero.fx} />}
+            {ro.dof && <DepthOfField ref={dofRef} target={focusTarget} worldFocusRange={ro.detail.dofRange} bokehScale={ro.detail.dofBokeh} />}
             {flowerBloom.on && <Bloom mipmapBlur intensity={flowerBloom.intensity} luminanceThreshold={flowerBloom.threshold} luminanceSmoothing={0.2} radius={flowerBloom.radius} />}
             {/* (the exposure and the curve, then the levels: on the finished picture, under the grain) */}
             {ro.tonePass && <TonePass curve={ro.look.toneMap} agxContrast={ro.look.agxContrast} agxHead={ro.look.agxHead} />}
@@ -6120,18 +6164,29 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         {/* the vegetation fills the block the bots live in (a little above it too) */}
         {/* (not in the view of the layer above alone: futureOnly.ts) */}
         {vg.vegOn && !futureOnly() && (
-          <Vegetation base={rising ? Math.max(0, Math.floor(win.top) - botDepth - 6) : 0} margin={vg.vegMargin} erode={weatherEr.erode ?? null} unit={c.unit} slots={Math.max(20, botDepth + 12)} count={ro.vegCount(vg.vegCount)} size={vg.vegSize} full={vg.vegFull} pathAt={vg.vegPathAt} colorA={vg.vegColorA} colorB={vg.vegColorB} spots={vg.vegClouds} flow={vegFlowKnobs} spotR={vg.vegCloudR} spotGrow={vg.vegCloudT} spotLobed={vg.vegLobed} spotJitter={vg.vegCloudJit} sway={vg.vegSway} swaySec={vg.vegSwaySec} organic={vg.vegOrganic} river={waterView && wtr.riverOn ? { gain: wtr.riverGain, keep: wtr.riverKeep, width: wtr.riverWidth } : null} belts={belts} />
+          <Vegetation base={rising ? Math.max(0, Math.floor(win.top) - botDepth - 6) : 0} margin={vg.vegMargin} erode={weatherEr.erode ?? null} unit={c.unit} slots={Math.max(20, botDepth + 12)} count={ro.vegCount(vg.vegCount)} size={vg.vegSize} full={vg.vegFull} pathAt={vg.vegPathAt} colorA={vg.vegColorA} colorB={vg.vegColorB} spots={vg.vegClouds} flow={vegFlowKnobs} spotR={vg.vegCloudR} spotGrow={vg.vegCloudT} spotLobed={vg.vegLobed} spotJitter={vg.vegCloudJit} sway={vg.vegSway} swaySec={vg.vegSwaySec} organic={vg.vegOrganic} river={waterView && wtr.riverOn ? { gain: wtr.riverGain, keep: wtr.riverKeep, width: wtr.riverWidth } : null} belts={belts} hold={hero.shot !== null} />
         )}
         {/* markers are an overlay: their own scene, drawn after the parts (and after AO / grain) on a cleared depth
             buffer, so "me" is never buried inside the masses or darkened by AO. Priority 1 also renders the main scene
             (no composer); with the composer on (priority 1, it renders the scene) the overlay follows at 2. */}
         {c.markers && !futureOnly() && (
           <Hud key={composerOn ? "after-composer" : "plain"} renderPriority={composerOn ? 2 : 1}>
-            <Markers log={log} secPerUnit={c.secPerUnit} unit={c.unit} holdSec={c.markerHold} labels={!hideUi && mk.names} tint={mk.byKind} look={meLook} topRef={blockTop} onActive={setActive} onMe={setMeStatus} />
+            <Markers log={log} secPerUnit={c.secPerUnit} unit={c.unit} holdSec={c.markerHold} labels={!hideUi && mk.names} tint={mk.byKind} look={meLook} topRef={blockTop} onActive={setActive} onMe={setMeStatus} bots={v.botMarkers} />
           </Hud>
         )}
       </Canvas>
-      <HeroFrame hero={hero}>{ro.dof && <FocusLine range={ro.detail.dofRange} bokeh={ro.detail.dofBokeh} />}</HeroFrame>
+      <HeroFrame hero={hero}>
+        {ro.dof && <FocusLine range={ro.detail.dofRange} bokeh={ro.detail.dofBokeh} />}
+        <HeroRecordLine />
+      </HeroFrame>
+      {/* THE LAB: while buildings are still being made with the knobs as they are now, a small line says so (the artist,
+          2026-11-29: "레바 암만 바꿔도 바로바로 안 변하니까") — spaceModel FuseInput.tune */}
+      {lab && stats.remake && stats.remake.left > 0 && (
+        <div className={`pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 select-none rounded bg-black/40 px-2 py-0.5 font-mono text-[11px] leading-4 text-white`}>
+          화석 다시 만드는 중 · 남은 건물 {stats.remake.left}
+          {stats.remake.of > 0 ? ` / ${stats.remake.of}` : ""} (보는 곳 가까운 것부터)
+        </div>
+      )}
       {/* THE WALL (ui=0, the exhibition): no text at all — the readout and the markers' names are debugging (the artist,
           2026-10-28); the TEST entry (no ui parameter) keeps them */}
       {!hideUi && !hero.on && (

@@ -67,7 +67,7 @@ interface StemTree {
  * tree it is into `far` (0 at the foot … 1 at a twig's tip: the line fades into the crown's colour by it).
  * `bend` 0 = straight lines, 1 = as meant, more = wilder; `twigs` a bough (0 … 3).
  */
-function growStem(seg: number[], far: number[], kind: number[], t: StemTree, i: number, bend: number, twigs: number, roots = 0): void {
+function growStem(seg: number[], far: number[], kind: number[], t: StemTree, i: number, bend: number, twigs: number, roots = 0, rootDeep = 1, rootJitter = 1): void {
   const r = (a: number) => rnd(i * 7.13 + a, t.own * 91.7 + a * 0.37);
   // (what a segment is: 0 the trunk, 1 a bough, 2 a twig — each has a thickness of its own)
   let cur = 0;
@@ -108,12 +108,15 @@ function growStem(seg: number[], far: number[], kind: number[], t: StemTree, i: 
   // 가늘어지는 정도 makes the rest) — and its outer half puts out two thin rootlets that go on down (twigs' thickness).
   for (let j = 0; j < roots; j++) {
     const th = j * 2.39996 + (r(200 + j) - 0.5) * 1.3 + a1, L = t.R * (0.45 + 0.4 * r(210 + j));
-    const deep = L * (0.35 + 0.35 * r(220 + j)), wander = (r(240 + j) - 0.5) * 0.3 * L, ph = r(250 + j) * 6.283;
+    // (나무 — 뿌리 깊이 · 뿌리 지터, the artist, 2026-11-29: "나무 뿌리 깊이랑 지터 조절도": how deep it dives, and how much it
+    // wanders — sideways as before, and past 1 up and down as well; 1 and 1 = as they were)
+    const deep = L * (0.35 + 0.35 * r(220 + j)) * rootDeep, wander = (r(240 + j) - 0.5) * 0.3 * L * rootJitter, ph = r(250 + j) * 6.283;
+    const kink = 0.12 * L * Math.max(0, rootJitter - 1), ph2 = r(255 + j) * 6.283;
     const NR = 6;
     const at = (u: number): V3 => {
       const side = Math.sin(u * 3.1 + ph) * wander * u;
       const out = L * u;
-      return [t.x + Math.cos(th) * out - Math.sin(th) * side, t.foot - 0.04 * L * Math.min(1, u * 5) - deep * Math.pow(u, 1.6), t.z + Math.sin(th) * out + Math.cos(th) * side];
+      return [t.x + Math.cos(th) * out - Math.sin(th) * side, t.foot - 0.04 * L * Math.min(1, u * 5) - deep * Math.pow(u, 1.6) + Math.sin(u * 4.7 + ph2) * kink * u, t.z + Math.sin(th) * out + Math.cos(th) * side];
     };
     cur = 0;
     const pts: V3[] = [at(0)];
@@ -125,7 +128,7 @@ function growStem(seg: number[], far: number[], kind: number[], t: StemTree, i: 
     cur = 2;
     for (let w = 0; w < 2; w++) {
       const from = pts[3 + w], tw = th + (w ? 1 : -1) * (0.45 + 0.5 * r(260 + j * 2 + w)), len = L * (0.25 + 0.2 * r(270 + j * 2 + w));
-      const E: V3 = [from[0] + Math.cos(tw) * len, from[1] - len * (0.3 + 0.3 * r(280 + j * 2 + w)), from[2] + Math.sin(tw) * len];
+      const E: V3 = [from[0] + Math.cos(tw) * len, from[1] - len * (0.3 + 0.3 * r(280 + j * 2 + w)) * rootDeep, from[2] + Math.sin(tw) * len];
       bow(from, E, [0, -0.08 * len, 0], 3, 0.7, 1);
     }
   }
@@ -223,6 +226,15 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
         }
       }),
       "스크린샷 (PNG로 저장)": button(() => shoot.current?.()),
+      // (the artist, 2026-11-29: "봇 마커 끌 수 있는 버튼 추가해줘 (아니면 스크린샷 … 에서 봇 마커 캡처를 빼고)") — it turns
+      // 보기 › 봇 마커, so a screenshot can be taken without the bots' dots
+      "봇 마커 켜기 / 끄기": button(() => {
+        try {
+          levaStore.setValueAtPath("보기.botMarkers", knob("보기.botMarkers") === false, true);
+        } catch {
+          // (the wall's 보기 group is not there: nothing to switch)
+        }
+      }),
       "미래 층으로 카메라 이동": button(() => {
         goTo.current = true;
       }),
@@ -461,6 +473,8 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
           treeStemKindLink: { value: 0.8, min: 0, max: 2, step: 0.05, label: "나무 — 줄기 명도를 나무 종류(수관 색의 밝기)에 맞춤 (0 = 종류와 무관)" },
           // (the foot of a big tree: "나무 아래 돌이나 흙, 덤불, 뿌리도 (특히 큰 나무는)")
           treeRoots: { value: 6, min: 0, max: 12, step: 1, label: "나무 — 뿌리 (땅 밑으로 뻗어 끝으로 가늘어짐 · 가장 큰 나무의 갈래 수 · 작은 나무는 없음 · 줄기 방식이 가지일 때)" },
+          treeRootDeep: { value: 1, min: 0.2, max: 3, step: 0.05, label: "나무 — 뿌리 깊이 (× · 1 = 지금 · 클수록 땅속으로 깊게 내려감)" },
+          treeRootJitter: { value: 1, min: 0, max: 3, step: 0.05, label: "나무 — 뿌리 지터 (구불거림 × · 0 = 곧게 · 1 = 지금 · 1 넘으면 위아래로도 구불)" },
           treeFoot: { value: 1, min: 0, max: 4, step: 0.05, label: "나무 — 발치의 흙과 돌 (큰 나무일수록 넓고 많음 · 0 = 없음)" },
           treeStemBySize: { value: 0.9, min: 0, max: 2, step: 0.05, label: "나무 — 줄기 굵기를 나무 크기에 맞춤 (0 = 모든 나무 같은 굵기 · 1 = 크기에 비례 · 어린 나무는 가늘게)", render: (get: (path: string) => unknown) => ["line", "branch"].includes(String(get(`${GROUP}.나무.treeStemMode`))) },
           treeTrunkR: { value: 0.035, min: 0.002, max: 0.4, step: 0.002, label: "나무 — 기둥의 굵기 (월드, 반지름)", render: (get: (path: string) => unknown) => ["line", "branch"].includes(String(get(`${GROUP}.나무.treeStemMode`))) },
@@ -529,6 +543,11 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
           depth: { value: 1, min: 0, max: 6, step: 0.25, label: "관의 깊이 (단 · 층의 땅에서 아래로)" },
           radius: { value: 0.08, min: 0.02, max: 0.4, step: 0.01, label: "관의 굵기 (월드, 반지름)" },
           color: { value: "#7c7f84", label: "관의 색 (무채색)" },
+          // (the artist, 2026-11-29: "미래 마을 밑에 생기는 파이프 배관 미래 부재랑 이어져서 자연스럽게 해주고, 지금은 땅 아래에 마냥
+          // 묻혀있음")
+          pipeRise: { value: true, label: "관이 부재로 올라와 이어짐 (관의 끝마다 가까운 건물 부재까지 세로관이 땅 위로 올라와 닿음)" },
+          pipeReach: { value: 2.5, min: 0.5, max: 8, step: 0.25, label: "이어지는 거리 (칸 · 관 끝에서 이만큼 안의 부재에만)" },
+          pipeStand: { value: 0.35, min: 0, max: 2, step: 0.05, label: "땅 위로 드러난 높이 (단 · 0 = 땅 높이에서 옆으로만)" },
           // ("매끄러운 선이 나음")
           smoothRoads: { value: true, label: "길 — 걷는 길의 매끄러운 선 그대로 (끄면 칸 격자)" },
         },
@@ -1279,7 +1298,7 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
         if (footPts.current) footPts.current.position.y = base + 0.03;
         clumpMat.size = k.treeClumpDot;
         (tl.material as THREE.MeshStandardMaterial).roughness = k.treeStemRough;
-        const sig = `${recSum(r.treeStems)}:${unit}:${k.treePointJitter}:${k.treeStemMode}:${k.treeCrownMode}:${k.treeKind1}:${k.treeKind2}:${k.treeKind3}:${k.treeKind4}:${k.treeKind5}:${k.treeKind6}:${k.treeKindShade}:${k.treeColorJitter}:${k.treeStemColor}:${k.treeBend}:${k.treeTwigs}:${k.treeTrunkR}:${k.treeBoughR}:${k.treeTwigR}:${k.treeStemThickJitter}:${k.treeStemColorJitter}:${k.treeClumps}:${k.treeClumpSize}:${k.treeClumpJitter}:${k.showWild}:${clumpGeo.id}:${k.treeLeaves}:${k.treeLeafSpread}:${plantTone.version}:${k.treeSpecies}:${k.treeGather}:${k.treeCrowd}:${k.treeCrowdR}:${k.treeEdgeLean}:${k.treeStemBySize}:${k.treeDotsBySize}:${k.treeStemKindLink}:${k.treeTaper}:${k.treeRoots}:${k.treeFoot}:${k.stainColor}:${k.stoneColor}:${k.stoneSize}:${k.stainPtSize}`;
+        const sig = `${recSum(r.treeStems)}:${unit}:${k.treePointJitter}:${k.treeStemMode}:${k.treeCrownMode}:${k.treeKind1}:${k.treeKind2}:${k.treeKind3}:${k.treeKind4}:${k.treeKind5}:${k.treeKind6}:${k.treeKindShade}:${k.treeColorJitter}:${k.treeStemColor}:${k.treeBend}:${k.treeTwigs}:${k.treeTrunkR}:${k.treeBoughR}:${k.treeTwigR}:${k.treeStemThickJitter}:${k.treeStemColorJitter}:${k.treeClumps}:${k.treeClumpSize}:${k.treeClumpJitter}:${k.showWild}:${clumpGeo.id}:${k.treeLeaves}:${k.treeLeafSpread}:${plantTone.version}:${k.treeSpecies}:${k.treeGather}:${k.treeCrowd}:${k.treeCrowdR}:${k.treeEdgeLean}:${k.treeStemBySize}:${k.treeDotsBySize}:${k.treeStemKindLink}:${k.treeTaper}:${k.treeRoots}:${k.treeRootDeep}:${k.treeRootJitter}:${k.treeFoot}:${k.stainColor}:${k.stoneColor}:${k.stoneSize}:${k.stainPtSize}`;
         if (sig !== drawnTrees.current) {
           drawnTrees.current = sig;
           const kindCols = [k.treeKind1, k.treeKind2, k.treeKind3, k.treeKind4, k.treeKind5, k.treeKind6].map((c) => new THREE.Color(c));
@@ -1418,7 +1437,7 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
                 gs.push(tr.x, tr.foot, tr.z, tr.x, tr.foot + tr.lo + (tr.hi - tr.lo) * (tr.cone ? 0.92 : 0.5), tr.z);
                 gf.push(0, 0.6);
                 gk.push(0);
-              } else if (k.treeStemMode === "branch") growStem(gs, gf, gk, tr, t, k.treeBend, k.treeTwigs, Math.round(k.treeRoots * bigF));
+              } else if (k.treeStemMode === "branch") growStem(gs, gf, gk, tr, t, k.treeBend, k.treeTwigs, Math.round(k.treeRoots * bigF), k.treeRootDeep, k.treeRootJitter);
               const lp: number[] = [], lc: number[] = [], lz: number[] = [];
               // LEAVES ON THE TWIGS (the artist, 2026-11-17: "어떻게 하면 자연스럽게 줄기에 붙은 잎 느낌 낼 수 있을지" — and the
               // clumps cost more): a few points on the outer half of every bough and along every twig, thickest at the
@@ -1623,7 +1642,7 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
     if (!on || !r) return;
     // (the pipes lie `depth` slots under the layer's ground)
     im.position.y = base - k.depth * unit;
-    const sig = `${futureLink.version}:${k.radius}`;
+    const sig = `${futureLink.version}:${k.radius}:${k.pipeRise}:${k.pipeReach}:${k.pipeStand}:${k.depth}:${unit}`;
     if (sig === drawn.current) return;
     drawn.current = sig;
     // (a result of a worker started before this was written has no pipes: nothing is drawn)
@@ -1639,7 +1658,78 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
       s.set(k.radius, Math.max(1e-4, len), k.radius);
       im.setMatrixAt(i, m.compose(p, q, s));
     }
-    im.count = n;
+    // THE PIPES COME UP TO WHAT IS LEFT OF THE BUILDINGS (관이 부재로 올라와 이어짐): at every end of a run of pipe (a
+    // point only one run touches), if a part of the village stands within the reach, a riser goes up from the pipe through
+    // the ground to the stand's height, and from its top a short pipe runs along to the part's nearest face — the service
+    // line a building was fed by, the ground worn off it. Its parts are read where the village's are (their x, z are the
+    // world's, as the runs'); the nearest by its footprint.
+    let total = n;
+    if (k.pipeRise && n > 0) {
+      const ends = new Map<string, { x: number; z: number; deg: number; dx: number; dz: number }>();
+      const at = (x: number, z: number, ox: number, oz: number) => {
+        const key = `${Math.round(x * 20)}:${Math.round(z * 20)}`;
+        const e = ends.get(key);
+        if (e) e.deg++;
+        else ends.set(key, { x, z, deg: 1, dx: x - ox, dz: z - oz });
+      };
+      for (let i = 0; i < n; i++) {
+        const ax = runs[i * 4], az = runs[i * 4 + 1], bx = runs[i * 4 + 2], bz = runs[i * 4 + 3];
+        at(ax, az, bx, bz);
+        at(bx, bz, ax, az);
+      }
+      // (the parts' footprints in a grid of cells: [x, z, half x, half z])
+      const cell = CELL_SIZE;
+      const grid = new Map<string, number[]>();
+      for (const arr of Object.values(r.parts ?? {})) {
+        if (!arr) continue;
+        for (let o = 0; o + 15 < arr.length; o += 16) {
+          const x = arr[o + 12], z = arr[o + 14];
+          const hx = 0.5 * Math.hypot(arr[o], arr[o + 1], arr[o + 2]), hz = 0.5 * Math.hypot(arr[o + 8], arr[o + 9], arr[o + 10]);
+          const key = `${Math.floor(x / cell)}:${Math.floor(z / cell)}`;
+          let g = grid.get(key);
+          if (!g) grid.set(key, (g = []));
+          g.push(x, z, hx, hz);
+        }
+      }
+      const reach = Math.max(0.1, k.pipeReach) * cell, span = Math.ceil(reach / cell) + 1;
+      const groundL = k.depth * unit, standL = Math.max(0, k.pipeStand) * unit;
+      const put = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
+        if (total >= CAP) return;
+        const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+        if (len < 1e-4) return;
+        p.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+        q.setFromUnitVectors(up, d.set((x1 - x0) / len, (y1 - y0) / len, (z1 - z0) / len));
+        s.set(k.radius, len, k.radius);
+        im.setMatrixAt(total++, m.compose(p, q, s));
+      };
+      for (const e of ends.values()) {
+        if (e.deg !== 1 || total >= CAP) continue;
+        // (the nearest face of a part within the reach)
+        let best = Infinity, fx = 0, fz = 0;
+        const cx = Math.floor(e.x / cell), cz = Math.floor(e.z / cell);
+        for (let gx = cx - span; gx <= cx + span; gx++)
+          for (let gz = cz - span; gz <= cz + span; gz++) {
+            const g = grid.get(`${gx}:${gz}`);
+            if (!g) continue;
+            for (let j = 0; j < g.length; j += 4) {
+              // (the point of the part's footprint nearest the pipe's end)
+              const nx = Math.max(g[j] - g[j + 2], Math.min(e.x, g[j] + g[j + 2])), nz = Math.max(g[j + 1] - g[j + 3], Math.min(e.z, g[j + 1] + g[j + 3]));
+              const dd = Math.hypot(nx - e.x, nz - e.z);
+              if (dd < best) {
+                best = dd;
+                fx = nx;
+                fz = nz;
+              }
+            }
+          }
+        if (best > reach) continue;
+        const yTop = groundL + standL;
+        // (the riser, from the pipe up through the ground; then along, at its top, to the part)
+        put(e.x, 0, e.z, e.x, yTop, e.z);
+        put(e.x, yTop, e.z, fx, yTop, fz);
+      }
+    }
+    im.count = total;
     im.instanceMatrix.needsUpdate = true;
   };
 
