@@ -920,11 +920,11 @@ function makeResinMaterial(u: FuseUniforms, fade?: FuseFade): THREE.MeshPhysical
       .replace("#include <common>", `#include <common>${BONE_GLSL}`)
       // THE PORES CUT THROUGH (boneLook.ts boneCutAt): the near side only — what is seen through a pore is the shell's
       // far side, whole and dark (the pore's inside); its rim is bonePattern's dented, darker band
-      .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif ( gl_FrontFacing && boneCutAt( vFusePos ) > 0.0 ) discard;")
+      .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nfloat boneCutV = boneCutAt( vFusePos );\nif ( gl_FrontFacing && boneCutV > 0.0 ) discard;")
       .replace(
         "#include <emissivemap_fragment>",
         // (round the holes the fossil's going eats, a band where it is porous — the going's own noise, as FUSE_GONE_FRAG_BODY)
-        "#include <emissivemap_fragment>\nif ( uBoneMass > 0.0 ) {\n\tfloat boneBand = 0.0;\n\tfloat boneGoneAt = vGone == 0.0 ? 0.0 : clamp( vGone + ( goneNoise( vGonePos / max( 0.5, uGrowDiePatch ) + 7.7 ) - 0.5 ) * 3.0 * uGrowDieRag, 0.0, 1.0 );\n\tif ( boneGoneAt > 0.001 ) {\n\t\tvec3 boneGP = vGonePos / max( 0.05, uGrowDieGrain );\n\t\tfloat boneGN = clamp( ( 0.65 * goneNoise( boneGP ) + 0.35 * goneNoise( boneGP * 2.7 + 11.3 ) - 0.5 ) * 1.9 + 0.5, 0.0, 0.999 );\n\t\tboneBand = 1.0 - smoothstep( 0.0, 0.14, boneGN - boneGoneAt );\n\t}\n\tdiffuseColor.rgb *= mix( 1.0, bonePattern( vFusePos, boneBand ), uBoneMass );\n\ttotalEmissiveRadiance += diffuseColor.rgb * uBoneFill * uBoneMass;\n}",
+        "#include <emissivemap_fragment>\nif ( uBoneMass > 0.0 ) {\n\tfloat boneBand = 0.0;\n\tfloat boneGoneAt = vGone == 0.0 ? 0.0 : clamp( vGone + ( goneNoise( vGonePos / max( 0.5, uGrowDiePatch ) + 7.7 ) - 0.5 ) * 3.0 * uGrowDieRag, 0.0, 1.0 );\n\tif ( boneGoneAt > 0.001 ) {\n\t\tvec3 boneGP = vGonePos / max( 0.05, uGrowDieGrain );\n\t\tfloat boneGN = clamp( ( 0.65 * goneNoise( boneGP ) + 0.35 * goneNoise( boneGP * 2.7 + 11.3 ) - 0.5 ) * 1.9 + 0.5, 0.0, 0.999 );\n\t\tboneBand = 1.0 - smoothstep( 0.0, 0.14, boneGN - boneGoneAt );\n\t}\n\tdiffuseColor.rgb *= mix( 1.0, bonePattern( vFusePos, boneBand ), uBoneMass );\n\tif ( boneCutV > -0.15 ) diffuseColor.rgb *= 1.0 - 0.45 * smoothstep( -0.15, 0.0, boneCutV );\n\ttotalEmissiveRadiance += diffuseColor.rgb * uBoneFill * uBoneMass;\n}",
       )
       .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>${boneLight("uBoneMass")}`)
       // (what is inside showing through: everywhere by uSeeBase, more where a part lies right under the skin)
@@ -5647,7 +5647,8 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           bonePores: { value: 0.6, min: 0, max: 1, step: 0.05, label: "뼈 — 해면질 구멍 (0 = 매끈 … 1 = 구멍마다 짙음)" },
           bonePoreClump: { value: 0, min: 0, max: 1, step: 0.05, label: "뼈 — 해면질 구멍이 몰린 정도 (0 = 고르게 퍼짐 … 1 = 군데군데 몰리고 사이는 매끈)" },
           boneCut: { value: 0, min: 0, max: 1, step: 0.05, label: "뼈 — 해면질 구멍 뚫림 (0 = 지금처럼 파이기만 … 1 = 모든 구멍이 뚫림 · 화석을 다시 만들지 않음)" },
-          boneCutShare: { value: 0.6, min: 0.1, max: 1, step: 0.05, label: "뼈 — 뚫리는 몫 (구멍 가운데 얼마나 · 나머지는 파인 가장자리)" },
+          boneCutShare: { value: 0.6, min: 0.1, max: 1, step: 0.05, label: "뼈 — 뚫린 구멍의 크기 (칸 안에서 · 1 = 이웃 구멍과 둥글게 이어짐)" },
+          boneCutSize: { value: 1.2, min: 0.3, max: 5, step: 0.05, label: "뼈 — 뚫린 구멍이 놓이는 칸 (월드 · 기공과 따로 · 벽에서 보이려면 0.8 이상)" },
           boneCutDark: { value: 0.7, min: 0, max: 1, step: 0.05, label: "뼈 — 뚫린 구멍 속 어둡기 (안쪽 면 · 1 = 검게)" },
           bonePoreSize: { value: 0.35, min: 0.05, max: 2, step: 0.01, label: "뼈 — 구멍의 크기 (월드)" },
           boneFill: { value: 0.25, min: 0, max: 1, step: 0.05, label: "뼈 — 속빛 (빛이 조금 지나오는 듯 · 그늘을 덜어 줌)" },
@@ -5867,6 +5868,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     boneU.uBoneCut.value = fu.boneCut;
     boneU.uBoneCutShare.value = fu.boneCutShare;
     boneU.uBoneCutDark.value = fu.boneCutDark;
+    boneU.uBoneCutSize.value = fu.boneCutSize;
     boneU.uBonePoreSize.value = fu.bonePoreSize;
     boneU.uBoneFill.value = fu.boneFill;
     boneU.uBoneWrap.value = fu.boneWrap;
@@ -5874,7 +5876,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     boneU.uBoneWarm.value.set(fu.boneWarm);
     boneU.uSeeBase.value = fu.boneSee;
     boneU.uSeeParts.value = fu.boneSeeParts;
-  }, [fu.boneMass, fu.bonePores, fu.bonePoreClump, fu.boneCut, fu.boneCutShare, fu.boneCutDark, fu.bonePoreSize, fu.boneFill, fu.boneWrap, fu.boneRim, fu.boneWarm, fu.boneSee, fu.boneSeeParts]);
+  }, [fu.boneMass, fu.bonePores, fu.bonePoreClump, fu.boneCut, fu.boneCutShare, fu.boneCutDark, fu.boneCutSize, fu.bonePoreSize, fu.boneFill, fu.boneWrap, fu.boneRim, fu.boneWarm, fu.boneSee, fu.boneSeeParts]);
   const rnd = useControls(
     "렌더 · 성능",
     savable("렌더 · 성능", {
