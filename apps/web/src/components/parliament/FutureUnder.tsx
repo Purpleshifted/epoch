@@ -67,7 +67,7 @@ interface StemTree {
  * tree it is into `far` (0 at the foot … 1 at a twig's tip: the line fades into the crown's colour by it).
  * `bend` 0 = straight lines, 1 = as meant, more = wilder; `twigs` a bough (0 … 3).
  */
-function growStem(seg: number[], far: number[], kind: number[], t: StemTree, i: number, bend: number, twigs: number, roots = 0): void {
+function growStem(seg: number[], far: number[], kind: number[], t: StemTree, i: number, bend: number, twigs: number, roots = 0, rootDeep = 1, rootJitter = 1): void {
   const r = (a: number) => rnd(i * 7.13 + a, t.own * 91.7 + a * 0.37);
   // (what a segment is: 0 the trunk, 1 a bough, 2 a twig — each has a thickness of its own)
   let cur = 0;
@@ -108,12 +108,15 @@ function growStem(seg: number[], far: number[], kind: number[], t: StemTree, i: 
   // 가늘어지는 정도 makes the rest) — and its outer half puts out two thin rootlets that go on down (twigs' thickness).
   for (let j = 0; j < roots; j++) {
     const th = j * 2.39996 + (r(200 + j) - 0.5) * 1.3 + a1, L = t.R * (0.45 + 0.4 * r(210 + j));
-    const deep = L * (0.35 + 0.35 * r(220 + j)), wander = (r(240 + j) - 0.5) * 0.3 * L, ph = r(250 + j) * 6.283;
+    // (나무 — 뿌리 깊이 · 뿌리 지터, the artist, 2026-11-29: "나무 뿌리 깊이랑 지터 조절도": how deep it dives, and how much it
+    // wanders — sideways as before, and past 1 up and down as well; 1 and 1 = as they were)
+    const deep = L * (0.35 + 0.35 * r(220 + j)) * rootDeep, wander = (r(240 + j) - 0.5) * 0.3 * L * rootJitter, ph = r(250 + j) * 6.283;
+    const kink = 0.12 * L * Math.max(0, rootJitter - 1), ph2 = r(255 + j) * 6.283;
     const NR = 6;
     const at = (u: number): V3 => {
       const side = Math.sin(u * 3.1 + ph) * wander * u;
       const out = L * u;
-      return [t.x + Math.cos(th) * out - Math.sin(th) * side, t.foot - 0.04 * L * Math.min(1, u * 5) - deep * Math.pow(u, 1.6), t.z + Math.sin(th) * out + Math.cos(th) * side];
+      return [t.x + Math.cos(th) * out - Math.sin(th) * side, t.foot - 0.04 * L * Math.min(1, u * 5) - deep * Math.pow(u, 1.6) + Math.sin(u * 4.7 + ph2) * kink * u, t.z + Math.sin(th) * out + Math.cos(th) * side];
     };
     cur = 0;
     const pts: V3[] = [at(0)];
@@ -125,7 +128,7 @@ function growStem(seg: number[], far: number[], kind: number[], t: StemTree, i: 
     cur = 2;
     for (let w = 0; w < 2; w++) {
       const from = pts[3 + w], tw = th + (w ? 1 : -1) * (0.45 + 0.5 * r(260 + j * 2 + w)), len = L * (0.25 + 0.2 * r(270 + j * 2 + w));
-      const E: V3 = [from[0] + Math.cos(tw) * len, from[1] - len * (0.3 + 0.3 * r(280 + j * 2 + w)), from[2] + Math.sin(tw) * len];
+      const E: V3 = [from[0] + Math.cos(tw) * len, from[1] - len * (0.3 + 0.3 * r(280 + j * 2 + w)) * rootDeep, from[2] + Math.sin(tw) * len];
       bow(from, E, [0, -0.08 * len, 0], 3, 0.7, 1);
     }
   }
@@ -461,6 +464,8 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
           treeStemKindLink: { value: 0.8, min: 0, max: 2, step: 0.05, label: "나무 — 줄기 명도를 나무 종류(수관 색의 밝기)에 맞춤 (0 = 종류와 무관)" },
           // (the foot of a big tree: "나무 아래 돌이나 흙, 덤불, 뿌리도 (특히 큰 나무는)")
           treeRoots: { value: 6, min: 0, max: 12, step: 1, label: "나무 — 뿌리 (땅 밑으로 뻗어 끝으로 가늘어짐 · 가장 큰 나무의 갈래 수 · 작은 나무는 없음 · 줄기 방식이 가지일 때)" },
+          treeRootDeep: { value: 1, min: 0.2, max: 3, step: 0.05, label: "나무 — 뿌리 깊이 (× · 1 = 지금 · 클수록 땅속으로 깊게 내려감)" },
+          treeRootJitter: { value: 1, min: 0, max: 3, step: 0.05, label: "나무 — 뿌리 지터 (구불거림 × · 0 = 곧게 · 1 = 지금 · 1 넘으면 위아래로도 구불)" },
           treeFoot: { value: 1, min: 0, max: 4, step: 0.05, label: "나무 — 발치의 흙과 돌 (큰 나무일수록 넓고 많음 · 0 = 없음)" },
           treeStemBySize: { value: 0.9, min: 0, max: 2, step: 0.05, label: "나무 — 줄기 굵기를 나무 크기에 맞춤 (0 = 모든 나무 같은 굵기 · 1 = 크기에 비례 · 어린 나무는 가늘게)", render: (get: (path: string) => unknown) => ["line", "branch"].includes(String(get(`${GROUP}.나무.treeStemMode`))) },
           treeTrunkR: { value: 0.035, min: 0.002, max: 0.4, step: 0.002, label: "나무 — 기둥의 굵기 (월드, 반지름)", render: (get: (path: string) => unknown) => ["line", "branch"].includes(String(get(`${GROUP}.나무.treeStemMode`))) },
@@ -1279,7 +1284,7 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
         if (footPts.current) footPts.current.position.y = base + 0.03;
         clumpMat.size = k.treeClumpDot;
         (tl.material as THREE.MeshStandardMaterial).roughness = k.treeStemRough;
-        const sig = `${recSum(r.treeStems)}:${unit}:${k.treePointJitter}:${k.treeStemMode}:${k.treeCrownMode}:${k.treeKind1}:${k.treeKind2}:${k.treeKind3}:${k.treeKind4}:${k.treeKind5}:${k.treeKind6}:${k.treeKindShade}:${k.treeColorJitter}:${k.treeStemColor}:${k.treeBend}:${k.treeTwigs}:${k.treeTrunkR}:${k.treeBoughR}:${k.treeTwigR}:${k.treeStemThickJitter}:${k.treeStemColorJitter}:${k.treeClumps}:${k.treeClumpSize}:${k.treeClumpJitter}:${k.showWild}:${clumpGeo.id}:${k.treeLeaves}:${k.treeLeafSpread}:${plantTone.version}:${k.treeSpecies}:${k.treeGather}:${k.treeCrowd}:${k.treeCrowdR}:${k.treeEdgeLean}:${k.treeStemBySize}:${k.treeDotsBySize}:${k.treeStemKindLink}:${k.treeTaper}:${k.treeRoots}:${k.treeFoot}:${k.stainColor}:${k.stoneColor}:${k.stoneSize}:${k.stainPtSize}`;
+        const sig = `${recSum(r.treeStems)}:${unit}:${k.treePointJitter}:${k.treeStemMode}:${k.treeCrownMode}:${k.treeKind1}:${k.treeKind2}:${k.treeKind3}:${k.treeKind4}:${k.treeKind5}:${k.treeKind6}:${k.treeKindShade}:${k.treeColorJitter}:${k.treeStemColor}:${k.treeBend}:${k.treeTwigs}:${k.treeTrunkR}:${k.treeBoughR}:${k.treeTwigR}:${k.treeStemThickJitter}:${k.treeStemColorJitter}:${k.treeClumps}:${k.treeClumpSize}:${k.treeClumpJitter}:${k.showWild}:${clumpGeo.id}:${k.treeLeaves}:${k.treeLeafSpread}:${plantTone.version}:${k.treeSpecies}:${k.treeGather}:${k.treeCrowd}:${k.treeCrowdR}:${k.treeEdgeLean}:${k.treeStemBySize}:${k.treeDotsBySize}:${k.treeStemKindLink}:${k.treeTaper}:${k.treeRoots}:${k.treeRootDeep}:${k.treeRootJitter}:${k.treeFoot}:${k.stainColor}:${k.stoneColor}:${k.stoneSize}:${k.stainPtSize}`;
         if (sig !== drawnTrees.current) {
           drawnTrees.current = sig;
           const kindCols = [k.treeKind1, k.treeKind2, k.treeKind3, k.treeKind4, k.treeKind5, k.treeKind6].map((c) => new THREE.Color(c));
@@ -1418,7 +1423,7 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
                 gs.push(tr.x, tr.foot, tr.z, tr.x, tr.foot + tr.lo + (tr.hi - tr.lo) * (tr.cone ? 0.92 : 0.5), tr.z);
                 gf.push(0, 0.6);
                 gk.push(0);
-              } else if (k.treeStemMode === "branch") growStem(gs, gf, gk, tr, t, k.treeBend, k.treeTwigs, Math.round(k.treeRoots * bigF));
+              } else if (k.treeStemMode === "branch") growStem(gs, gf, gk, tr, t, k.treeBend, k.treeTwigs, Math.round(k.treeRoots * bigF), k.treeRootDeep, k.treeRootJitter);
               const lp: number[] = [], lc: number[] = [], lz: number[] = [];
               // LEAVES ON THE TWIGS (the artist, 2026-11-17: "어떻게 하면 자연스럽게 줄기에 붙은 잎 느낌 낼 수 있을지" — and the
               // clumps cost more): a few points on the outer half of every bough and along every twig, thickest at the
