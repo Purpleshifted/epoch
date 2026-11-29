@@ -35,7 +35,6 @@ import { Leva, button, buttonGroup, folder, levaStore, monitor, useControls as u
 import * as THREE from "three";
 import {
   DEFAULT_BOXES,
-  LS_PARLIAMENT_ME_KEY,
   GLYPH_COLS,
   GLYPH_ROWS,
   glyphOf,
@@ -107,6 +106,7 @@ import { FutureVillage, futureGround, futureLink } from "./FutureVillage";
 import { FutureUnder, futureUnder } from "./FutureUnder";
 import { FutureExcavatorsWall, wallMeetSkip } from "./FutureExcavatorsWall";
 import { PointFrame, PointLod, floorOf } from "./PointLod";
+import { STAND_IN_PREFIX, meId, standInLeft, startStandIn, tickStandIn } from "./standIn";
 import { excavatorsAt } from "@/lib/parliament/excavators";
 import { futureMeetRule, futureMeetRuleFrom } from "@/lib/parliament/futureMeetRule";
 import { wrapDist } from "@/lib/parliament/world";
@@ -2288,7 +2288,8 @@ function SpaceWorld({
       nowS = labAnchor.current.s + (clock.now() - labAnchor.current.ms) / 1000;
     } else nowS = Math.min(sessionSeconds(clock.now(), getEpochMs(), 0), latestS(events) + IDLE_AGE_MAX_S);
 
-    const meS = latestOf(events, typeof window === "undefined" ? null : window.localStorage.getItem(LS_PARLIAMENT_ME_KEY));
+    // (this browser's "me": the personal view's id — or the stand-in while it runs, standIn.ts)
+    const meS = latestOf(events, meId());
     const t = latestS(events);
     const meQuiet = meS !== null && nowS !== undefined && nowS - meS > quietSec;
     const useMe = meS !== null && followWho !== "latest" && !(followWho === "auto" && meQuiet);
@@ -2955,6 +2956,8 @@ interface MeStatus {
   silentSec: number | null;
   /** The bot standing in for "me" in the trial (null = none: the real me, or the trial off). */
   standIn?: string | null;
+  /** Seconds left of the personal view's stand-in of this tab (standIn.ts; 0 = not running). */
+  standInLeft?: number;
 }
 
 const MARK_COLOR = { me: "#ff4d00", bot: "#2a62ff", visitor: "#111111" } as const;
@@ -4040,9 +4043,12 @@ function Markers({
     }
     const now = performance.now();
     const firstScan = seen.current.size === 0;
-    const me = typeof window === "undefined" ? null : window.localStorage.getItem(LS_PARLIAMENT_ME_KEY);
+    // (the personal view's id in storage — or this tab's stand-in while it runs: standIn.ts)
+    const me = meId();
     const out: Mark[] = [];
     for (const [id, e] of latest) {
+      // (the stand-in once its run is over: gone at once, not left as a visitor)
+      if (id.startsWith(STAND_IN_PREFIX) && id !== me) continue;
       const prev = seen.current.get(id);
       // owners that were already stored when this view opened count as stale until they send a newer sample
       if (!prev || e.s > prev.s) seen.current.set(id, { s: e.s, at: firstScan && !prev ? -1e12 : now });
@@ -4071,8 +4077,8 @@ function Markers({
     // (봇 마커 off: the bots go, "me" — the stand-in too, drawn as me — and the visitors stay)
     if (!bots) for (let i = out.length - 1; i >= 0; i--) if (out[i].kind === "bot") out.splice(i, 1);
     const meAt = me ? seen.current.get(me)?.at : undefined;
-    const meStatus: MeStatus = { id: me, silentSec: meAt === undefined ? null : meAt < 0 ? Infinity : Math.floor((now - meAt) / 1000), standIn: standIn.current };
-    const ms = `${meStatus.id}:${meStatus.silentSec}:${meStatus.standIn}`;
+    const meStatus: MeStatus = { id: me, silentSec: meAt === undefined ? null : meAt < 0 ? Infinity : Math.floor((now - meAt) / 1000), standIn: standIn.current, standInLeft: standInLeft() };
+    const ms = `${meStatus.id}:${meStatus.silentSec}:${meStatus.standIn}:${meStatus.standInLeft}`;
     if (ms !== meSig.current) {
       meSig.current = ms;
       onMe(meStatus);
@@ -4179,6 +4185,11 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   const isV2 = useParliamentVersion() === "v2";
   const [demo] = useState(() => seedParliamentDemoIfRequested());
   const log = useWorld(undefined, 1000, !lab);
+  // (the personal view's stand-in of this tab — 마커 › 시험 › 개인 대역 30초: its samples into this log only, standIn.ts)
+  useEffect(() => {
+    const id = window.setInterval(() => tickStandIn(log), 250);
+    return () => window.clearInterval(id);
+  }, [log]);
   useKeepWindowControl(log, -2, !lab, REDESIGN); // the shared history window (log.ts), the first folder
   // (the lab's test column is gone, 2026-11-12: the lab opens empty and the bots write it — the time rate fills it fast)
   // the clock the view and its bots run on: the shared world clock, or the lab's own (this tab only)
@@ -5003,6 +5014,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       "시험": folder(
         {
           meTrialMid: { value: true, label: "나를 봇들 높이에 그림 (표시만)" },
+          // (the artist, 2026-11-29: "'개인'에 해당하는 봇 30초 돌렸다 끄는 스위치 만들어줘, 개인화면이랑 랩탑에서 같이 열면
+          // 랙이 심해서" — a visitor of this tab's own, drawn as my "me": standIn.ts)
+          "개인 대역 30초 (이 탭만 · 봇 서버로 안 보냄 · 다시 누르면 30초 더)": button(() => startStandIn()),
           // (the thread joined for 8 s now, as if an observer had come — to see it without waiting for one)
           "실: 미래가 발견한 것처럼 (8 s)": button(() => void (meLinkTest.found = performance.now() + 8000)),
           "실: 미래가 응시한 것처럼 (4 s)": button(() => void (meLinkTest.gaze = performance.now())),
@@ -6353,7 +6367,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         )}
         {c.markers && (
           <div style={{ color: MARK_COLOR.me }}>
-            {meStatus.standIn
+            {meStatus.standInLeft
+              ? `me: 개인 대역 ${meStatus.id} — ${meStatus.standInLeft} s 남음 (이 탭만, 봇 서버로 안 보냄)`
+              : meStatus.standIn
               ? `me: 시험 — ${meStatus.standIn} 를 나로 그림 (이 브라우저에서 개인뷰가 살아 있으면 실제 내 자리로)`
               : meStatus.id === null
               ? "me: none in this browser (open /mobile in this browser)"
