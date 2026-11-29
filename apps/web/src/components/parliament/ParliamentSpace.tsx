@@ -5159,6 +5159,10 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
             pipeColor: { value: "#7c7f84", label: "색 (무채색)" },
             pipeRoughness: { value: 0.55, min: 0, max: 1, step: 0.01, label: "거칠기" },
             pipeMetalness: { value: 0.35, min: 0, max: 1, step: 0.01, label: "금속성" },
+            // (the pipe shader reads it — uDark × the pipe's decay, none where it has turned to bone — but it stood in
+            // 쓰지 않음, never listed; the artist, 2026-11-29: "배관 깎일 때 어두워지는 정도 어디서 조절해야?" → "꺼내서 올려".
+            // Saved values are kept by key within the group, so hers carries over)
+            pipeDarken: { value: 0.55, min: 0, max: 1, step: 0.05, label: "깎이며(부식하며) 어두워지는 정도 (0 = 그대로)" },
           },
           { order: 3, collapsed: true },
         ),
@@ -5175,7 +5179,6 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
             pipeHoleOnset: { value: 0.2, min: 0, max: 0.95, step: 0.05, label: "구멍이 나기 시작하는 부식 정도" },
             pipeHoles: { value: 0.95, min: 0, max: 1, step: 0.05, label: "다 부식하면 먹히는 벽 비율" },
             pipeGrain: { value: 23, min: 3, max: 80, step: 1, label: "구멍 결 (클수록 잘고 많음)" },
-            pipeDarken: { value: 0.55, min: 0, max: 1, step: 0.05, label: "부식할수록 어두워짐" },
             streamLength: { value: DEFAULT_WATER.streamLength, min: 0, max: 40, step: 0.5, label: "배출구 너머로 흐르는 거리 (월드)" },
             endPool: { value: DEFAULT_WATER.endPool ?? 1.2, min: 0, max: 6, step: 0.1, label: "물길 끝의 웅덩이 (반지름, 월드 · 물이 스며드는 끝에서 퍼짐 · 0 = 없음)" },
             channel: { value: DEFAULT_WATER.channel, min: 0, max: 4, step: 0.05, label: "물길 폭 (식생이 비는 너비)" },
