@@ -6092,7 +6092,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
             {ro.dof && <DepthOfField target={focusTarget} worldFocusRange={ro.detail.dofRange} bokehScale={ro.detail.dofBokeh * hero.fx} />}
             {flowerBloom.on && <Bloom mipmapBlur intensity={flowerBloom.intensity} luminanceThreshold={flowerBloom.threshold} luminanceSmoothing={0.2} radius={flowerBloom.radius} />}
             {/* (the exposure and the curve, then the levels: on the finished picture, under the grain) */}
-            {ro.tonePass && <TonePass curve={ro.look.toneMap} />}
+            {ro.tonePass && <TonePass curve={ro.look.toneMap} agxContrast={ro.look.agxContrast} agxHead={ro.look.agxHead} />}
             {ro.levelsPass && <LevelsPass lift={ro.look.lift} gamma={ro.look.gamma} contrast={ro.look.contrast} saturation={ro.look.saturation} />}
             {ro.grain > 0 && (ro.grainStill ? <StillNoise opacity={ro.grain} cell={hero.fx} /> : <Noise premultiply blendFunction={BlendFunction.SCREEN} opacity={ro.grain} />)}
           </EffectComposer>
