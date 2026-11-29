@@ -54,6 +54,34 @@ async function list(group: string): Promise<{ rows: Row[]; server: boolean; from
 
 const NOT_HERE = "프리뷰에서는 저장되지 않아요 — 프로덕션 주소에서 해 주세요 (여기서는 불러오기만)";
 
+/** A named preset of a folder, as another chooser lists it (the test render: ParliamentSpace). */
+export interface PresetRow {
+  name: string;
+  roots: Record<string, Record<string, unknown>>;
+  updatedAt: number;
+}
+/** Sent on the window when a folder's presets were saved or deleted here (detail: { group }). */
+export const PRESETS_CHANGED = "leva-presets-changed";
+const changed = (group: string) => {
+  try {
+    window.dispatchEvent(new CustomEvent(PRESETS_CHANGED, { detail: { group } }));
+  } catch {
+    /* no window */
+  }
+};
+
+/** The folder's named presets, newest first, one per name (a name saved under the folder's old name too: the newest). */
+export async function presetRows(group: string): Promise<PresetRow[]> {
+  const seen = new Set<string>();
+  const out: PresetRow[] = [];
+  for (const r of (await list(group)).rows) {
+    if (seen.has(r.name)) continue;
+    seen.add(r.name);
+    out.push({ name: r.name, roots: r.roots, updatedAt: r.updatedAt });
+  }
+  return out;
+}
+
 let panel: HTMLDivElement | null = null;
 let openFor = "";
 
@@ -176,6 +204,7 @@ export function openPresetPanel(group: string): void {
       const n = Object.values(json.roots).reduce((a, v) => a + Object.keys(v).length, 0);
       say(`'${name}' 저장됨 · 손잡이 ${n}개 (다른 브라우저에서도 보임)`);
       input.value = "";
+      changed(group);
       await refresh();
     } catch {
       say("저장 실패 (서버에 닿지 않음)", false);
@@ -190,6 +219,7 @@ export function openPresetPanel(group: string): void {
       if (r.status === 503) return say(NOT_HERE, false);
       if (!r.ok) throw new Error(String(r.status));
       say(`'${row.name}' 지움`);
+      changed(group);
       await refresh();
     } catch {
       say("지우기 실패 (서버에 닿지 않음)", false);
