@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree, type RootState } from "@react-three/fiber";
 import { markSpan } from "./usePerfMeter";
+import { scenePerf } from "./stillHold";
 import { useControls } from "leva";
 import * as THREE from "three";
 import { PART_KINDS, WORLD_SIZE, type PartKind } from "@/lib/parliament";
@@ -230,7 +231,10 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       on: { value: false, label: "켜기 (기둥 위에 떨어져 떠 있는 층 — 인류가 사라진 뒤 남겨져 발견될 모습 · 미래 뷰에서는 늘 켜짐)" },
       // (the artist, 2026-11-29: "미래 마을 건물이 렌더 옵션 상한 높으면 자꾸 생겼다 없어졌다 다시 생기길 반복하는데, 그 다음 풍경
       // 진입 전까지 그거 유지되도록 좀 (건물 부재만 그럼)")
-      partHold: { value: true, label: "건물 부재 붙잡기 (한 번 나타난 부재는 다음 풍경 — 층이 다음 자리로 올라갈 때 — 까지 사라지지 않음)" },
+      partHold: { value: true, label: "건물 부재 붙잡기 (한 번 나타난 부재는 다음 풍경 — 붙잡는 시간이 지나거나 층이 크게 뛸 때 — 까지 사라지지 않음)" },
+      // (the artist, 2026-11-29, of the hold above let go every 단 — the window's top climbs a slot a 단, and with it the
+      // layer's place: "몇 분마다")
+      partHoldMin: { value: 3, min: 0.5, max: 30, step: 0.5, label: "붙잡는 시간 (분 · 이만큼마다 놓아주고 그때 나와 있는 부재로 새로 붙잡음)" },
       ruin: { value: 0.5, min: 0, max: 1, step: 0.05, label: "얼마나 삭았나 (0 = 서 있던 그대로 … 1 = 가장 오래 선 것의 기초만)" },
       anchor: { options: { "창의 꼭대기 위 (고정 — 기둥 상승을 멈추면 움직이지 않음)": "window", "지어진 꼭대기 위 (건물이 올라오면 따라감)": "built" }, value: "window" as "window" | "built", label: "층의 자리" },
       gap: { value: 8, min: 0, max: 40, step: 1, label: "그 자리와의 간격 (단 · 0 = 붙음)" },
@@ -375,10 +379,12 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
   const seen = useRef(-1);
   // (each kind of part's coming and going, by its place: futureLife.ts)
   const partLife = useRef<Partial<Record<PartKind, KeyedLife>>>({});
-  /** THE PARTS HELD WHILE THE LAYER STANDS IN ONE PLACE (건물 부재 붙잡기): every part shown since the layer came to
-   *  `at` (its place, in slots), by its place key — so a part that a later answer leaves out (another level of detail,
-   *  an answer of another moment) does not go and come again; all of it is let go when the layer moves on. */
-  const held = useRef<{ at: number; on: boolean; kinds: Partial<Record<PartKind, Map<number, Float32Array>>> }>({ at: NaN, on: false, kinds: {} });
+  /** THE PARTS HELD FOR A WHILE (건물 부재 붙잡기): every part shown since `since` (s), by its place key — so a part that
+   *  a later answer leaves out (another level of detail, an answer of another moment) does not go and come again; all of
+   *  it is let go after 붙잡는 시간, or when the layer jumps from `at` (its place, in slots) — a new world. (Not when
+   *  it climbs a slot: on the wall the window's top, and the layer with it, climbs one every 단, and the hold let go
+   *  that often came to nothing.) A part keeps its key as the layer climbs: each is made at its own slot. */
+  const held = useRef<{ at: number; since: number; on: boolean; kinds: Partial<Record<PartKind, Map<number, Float32Array>>> }>({ at: NaN, since: 0, on: false, kinds: {} });
   /** The slot the layer is drawn above, following the slot it was made for softly. */
   const shownK = useRef<number | null>(null);
   const tint = useMemo(() => new THREE.Color(), []);
@@ -398,7 +404,8 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
     if (!g) return;
     const r = futureLink.result;
     // (the clock the parts come and go by — the lengths are the layer's knobs, FutureUnder's 보기)
-    futureLifeU.value.x = futureTickU.value.x = performance.now() / 1000;
+    // (scenePerf: standing while a hero still is drawn — stillHold.ts)
+    futureLifeU.value.x = futureTickU.value.x = scenePerf() / 1000;
     // WHERE IT STANDS (the artist, 2026-11-17: "미래 층을 고정시켜"): above THE WINDOW'S TOP, the gap apart — a place
     // that does not move while the column's rise is stopped (rise.ts), whatever is built below it. (Or, as before:
     // above where the building has come to, following that softly.) Its parts are made at their own slots (above
@@ -420,10 +427,14 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
     // THE PIT, BY WHERE THE EYE IS: above the layer's ground the version chosen for looking down, below it the one for
     // looking from the side or from underneath.
     const groundY = g.position.y + foot;
-    // (the held parts are let go when the layer moves on to its next place, or when the switch turns: drawn anew then)
+    // (the held parts are let go after 붙잡는 시간, when the layer jumps — more than the 30 slots the place's own
+    // following snaps at — or when the switch turns: drawn anew then, from the answer of that moment)
     const holdAt = Math.round(base);
-    if (held.current.on !== !!k.partHold || (k.partHold && held.current.at !== holdAt)) {
-      held.current = { at: holdAt, on: !!k.partHold, kinds: {} };
+    const holdNow = performance.now() / 1000;
+    const hc = held.current;
+    const holdOver = k.partHold && (!(Math.abs(holdAt - hc.at) <= 30) || holdNow - hc.since > Math.max(0.5, k.partHoldMin) * 60);
+    if (hc.on !== !!k.partHold || holdOver) {
+      held.current = { at: holdAt, since: holdNow, on: !!k.partHold, kinds: {} };
       seen.current = Number.NaN;
     }
     futureGround.y = k.on || futureOnly() ? groundY : null;
@@ -557,10 +568,13 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       for (let i = 0; i < n0; i++) {
         rec.set(m!.subarray(i * 16, i * 16 + 16), i * 17);
         rec[i * 17 + 16] = t ? t[i] : 0.5;
+        // (ITS HEIGHT OVER THE LAYER'S FOOT, not over the slot the answer was read at: the parts are made from the slot
+        // read up (y0), which climbs a slot a 단 on the wall — known by that height, every part was a new one every 단,
+        // and the ticker took the whole village down and built it again; drawn at y0 + this, below)
+        rec[i * 17 + 13] -= y0;
       }
       if (held.current.on) {
-        // (this answer's parts, and every part shown before it at this place: the union, by the same key the ticker knows
-        // a part by)
+        // (this answer's parts, and every part shown before it: the union, by the same key the ticker knows a part by)
         const kept = (held.current.kinds[kind] ??= new Map<number, Float32Array>());
         for (let i = 0; i < n0; i++) {
           const o = i * 17;
@@ -582,6 +596,8 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       tint.set(kindColor[kind]);
       for (let i = 0; i < n; i++) {
         arr.set(lv.recs.subarray(i * 17, i * 17 + 16), i * 16);
+        // (back over the slot read now: the layer's foot)
+        arr[i * 16 + 13] += y0;
         // (the column's own shading of a part by its tone)
         const v = 0.86 + 0.14 * lv.recs[i * 17 + 16];
         im.setColorAt(i, colA.setRGB(tint.r * v, tint.g * v, tint.b * v));
@@ -631,8 +647,12 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
           }}
           args={[undefined, undefined, KIND_CAP]}
           frustumCulled={false}
-          castShadow
-          receiveShadow
+          // (NO SUN SHADOWS, CAST OR TAKEN — the artist, 2026-11-29: "그건 그냥 시각적 효과고 진짜 구덩이에 쏘고 있으면 안
+          // 되는데": the parts on the layer's ground threw the sun's shadows down into the pit, onto the present's
+          // buildings, fossil and pipes, moving as the sun turned; the layer is seen, it does not stand in the present's
+          // light. Lit by the sun as before.)
+          castShadow={false}
+          receiveShadow={false}
         >
           {kind === "pile" ? <cylinderGeometry args={[0.5, 0.5, 1, 10]} /> : <boxGeometry args={[1, 1, 1]} />}
           <meshStandardMaterial color="#ffffff" roughness={1} metalness={0} transparent={k.opacity < 1} opacity={k.opacity} depthWrite={k.opacity >= 0.99} onBeforeCompile={lifeTick} customProgramCacheKey={() => "future-life-tick"} />
@@ -656,8 +676,9 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
         <bufferGeometry />
         <pointsMaterial vertexColors size={k.vegSize} sizeAttenuation onBeforeCompile={edgeFade} customProgramCacheKey={() => "future-edge-points"} />
       </points>
-      {/* (no shadow on it while it is see-through at all — the artist, 2026-11-17: "반투명 땅에는 그림자 없어도 될 듯") */}
-      <mesh ref={ground} visible={false} receiveShadow={k.groundOpacity >= 0.99}>
+      {/* (no shadow on it — the artist, 2026-11-17: "반투명 땅에는 그림자 없어도 될 듯"; and since 2026-11-29 none at all:
+          the parts above it cast none, and the layer takes none of the present's) */}
+      <mesh ref={ground} visible={false} receiveShadow={false}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial key={k.groundOpacity >= 0.99 ? "solid" : "clear"} color={k.groundColor} roughness={1} metalness={0} transparent={k.groundOpacity < 0.99} opacity={k.groundOpacity} depthWrite={k.groundOpacity >= 0.99} onBeforeCompile={edgeFade} customProgramCacheKey={() => "future-edge-ground"} />
       </mesh>
