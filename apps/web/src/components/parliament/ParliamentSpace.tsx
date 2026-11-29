@@ -6219,8 +6219,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         />
         {composerOn && (
           <EffectComposer key={`${aoOn}:${ro.grain > 0}:${ro.grainStill}:${ro.dof}:${ro.composerMsaa}:${flowerBloom.on}:${ro.tonePass}:${ro.tonePass ? ro.look.toneMap : ""}:${ro.levelsPass}`} multisampling={ro.composerMsaa}>
-            {/* (what these measure in pixels — the blur, the denoising, the grain, the bloom's reach — is in look pixels at
-                any pixel ratio, a hero still's own included: pixelLook.ts, PostPixelScale, StillNoise) */}
+            {/* (what these measure in pixels — the blur, the denoising, the bloom's reach — is in look pixels at any pixel
+                ratio, a hero still's own included: pixelLook.ts, PostPixelScale; the grain is one device pixel at any ratio
+                and in a still — more grains, never larger: StillNoise) */}
             {aoOn && <N8AO ref={aoRef as never} aoRadius={ro.detail.aoRadius} distanceFalloff={ro.detail.distanceFalloff} intensity={ro.detail.aoIntensity} quality={aoQuality} halfRes={aoHalfRes} color={ro.aoColor} />}
             {/* (the point clouds in a frame of their own, softened by distance as the personal view's photograph — after
                 the AO, under the blur, the bloom and the grain: PointLod.tsx) */}

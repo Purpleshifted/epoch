@@ -25,10 +25,11 @@
  *     just for its own draw (onBeforeRender / onAfterRender: whatever sets its size between frames is untouched);
  *     the two point shaders of their own (Dandelions, the plant clouds of ParliamentSpace) take the camera's zoom;
  *   - what the post-processing measures in pixels — the depth of field's blur, the AO's denoising, the far greenery's
- *     blur, the still grain's cell, the bloom's reach, every point's floor — is in LOOK pixels (pixelLook.ts: the
- *     renderer's pixel ratio over the wall's 1), the still's ratio as the screen's: the green blur of the plants and the
- *     grain read as on the screen ("식생 점에 심도 들어가서 초록색으로 번진 느낌이 좋은건데"; before 2026-11-29 a ratio over the
- *     hero mode's 2 of its own, hero.fx);
+ *     blur, the bloom's reach, every point's floor — is in LOOK pixels (pixelLook.ts: the renderer's pixel ratio over
+ *     the wall's 1), the still's ratio as the screen's: the green blur of the plants reads as on the screen ("식생 점에
+ *     심도 들어가서 초록색으로 번진 느낌이 좋은건데"; before 2026-11-29 a ratio over the hero mode's 2 of its own, hero.fx);
+ *     the still grain stays one of the still's pixels — more grains, never larger ("히어로샷에서도 그레인 알갱이가
+ *     늘어나는 건 몰라도 커지는 건 의도랑 다른듯");
  *   - the edges are smoothed by four renders, each moved a quarter pixel, averaged ("픽셀 계단이 좀 심하게 보임"),
  *     so the composer's MSAA can stay low (memory);
  *   - in two steps: the canvas first takes the frame's size at the screen's ratio, then the shot's (raised together,
