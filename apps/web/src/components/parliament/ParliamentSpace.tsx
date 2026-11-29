@@ -287,6 +287,8 @@ interface Stats {
   workerMs: number;
   /** The slowest request of the last few seconds, by stage (ms). */
   stages?: { ms: number; stages: Record<string, number> };
+  /** THE LAB (spaceModel FuseInput.tune): buildings still to be made with the knobs as they are now, of how many. */
+  remake?: { left: number; of: number };
   /** Where it ran. */
   runner: string;
 }
@@ -1527,7 +1529,7 @@ function SpaceWorld({
   const seq = useRef(0);
   const focus = useRef({ focusS: 0, focusIsMe: false });
   const last = useRef<Stats | null>(null);
-  const fuseStats = useRef<{ fuseTris: number; fuseResin: number; fuseOut?: number; fuseOutMean?: number; fuseSide?: UnitStats; fuseUpload?: FuseUpload; fuseScene?: { chunks: number; verts: number; tris: number } }>({ fuseTris: 0, fuseResin: 0 });
+  const fuseStats = useRef<{ remake?: { left: number; of: number }; fuseTris: number; fuseResin: number; fuseOut?: number; fuseOutMean?: number; fuseSide?: UnitStats; fuseUpload?: FuseUpload; fuseScene?: { chunks: number; verts: number; tris: number } }>({ fuseTris: 0, fuseResin: 0 });
   /** The chunks' way onto the screen since the last message (Stats.fuseUpload): summed, and how many. */
   const uploadAcc = useRef({ transfer: 0, nTransfer: 0, apply: 0, applyMax: 0, n: 0, draw: 0, drawMax: 0, nDraw: 0 });
   const tallyScene = () => {
@@ -2031,6 +2033,8 @@ function SpaceWorld({
     }
     // what the mass is, by the numbers (the readout): a mesh that came empty is the question, not a mesh that did not come
     if (r.fuse) fuseStats.current = { ...fuseStats.current, fuseTris: r.fuse.index.length / 3, fuseResin: (r.fuse.index.length - r.fuse.resinStart) / 3 };
+    // (the lab: how many buildings are still to be made with the knobs as they are — the screen says so)
+    if (local && r.stages && r.stages["fuse remake: buildings left (n)"] !== undefined) fuseStats.current = { ...fuseStats.current, remake: { left: r.stages["fuse remake: buildings left (n)"], of: r.stages["fuse remake: buildings (n)"] ?? 0 } };
     // where the worker's time went: the slowest request of the last few is kept, so a heavy one can be read
     if (r.stages && (r.ms >= stageMax.current.ms || performance.now() - stageMax.current.at > 8000)) stageMax.current = { ms: r.ms, at: performance.now(), stages: r.stages };
     // (the latest result's numbers, whatever its time — readable from DevTools / a headless check)
@@ -2292,7 +2296,9 @@ function SpaceWorld({
         const perTop = Math.max(1, ec.slotSec ?? cfg.secPerUnit) / (ec.shift ?? 1);
         return { n, span: Math.max(1, (Math.max(0, rs.growAgeMin ?? 2.5) * 60) / perTop), deep: Math.max(0, Math.min(1, rs.growDeep ?? 0.6)), after: (fossilWaitSec(ec) * 1.3) / perTop + 1 };
       })();
-      req.fuse = { box: cfg, weather: wx, fuse: fu, dead, stages, tauReclaimYears: nat?.tauReclaimYears ?? 300, focusK, perCall: frozen ? PAUSED_FUSE_PER_CALL : undefined, oneClock: oneClk, tauSlabYears: f.tauSlabYears, rebake: frozen, immutable: oneClk && bake ? immutable : undefined, bake: oneClk ? bake : true, caughtUp: !last.current || t - last.current.t <= 2 * cfg.secPerUnit };
+      // (THE LAB: a changed knob is made again at once, the buildings where the view looks first — FuseInput.tune)
+      const tgt = controls.current?.target;
+      req.fuse = { ...(local && tgt ? { tune: { at: [tgt.x, tgt.y, tgt.z] as const } } : {}), box: cfg, weather: wx, fuse: fu, dead, stages, tauReclaimYears: nat?.tauReclaimYears ?? 300, focusK, perCall: frozen ? PAUSED_FUSE_PER_CALL : undefined, oneClock: oneClk, tauSlabYears: f.tauSlabYears, rebake: frozen, immutable: oneClk && bake ? immutable : undefined, bake: oneClk ? bake : true, caughtUp: !last.current || t - last.current.t <= 2 * cfg.secPerUnit };
     }
     inFlight.current = { id, at: now };
     w.post(req);
@@ -6132,6 +6138,14 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         )}
       </Canvas>
       <HeroFrame hero={hero}>{ro.dof && <FocusLine range={ro.detail.dofRange} bokeh={ro.detail.dofBokeh} />}</HeroFrame>
+      {/* THE LAB: while buildings are still being made with the knobs as they are now, a small line says so (the artist,
+          2026-11-29: "레바 암만 바꿔도 바로바로 안 변하니까") — spaceModel FuseInput.tune */}
+      {lab && stats.remake && stats.remake.left > 0 && (
+        <div className={`pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 select-none rounded bg-black/40 px-2 py-0.5 font-mono text-[11px] leading-4 text-white`}>
+          화석 다시 만드는 중 · 남은 건물 {stats.remake.left}
+          {stats.remake.of > 0 ? ` / ${stats.remake.of}` : ""} (보는 곳 가까운 것부터)
+        </div>
+      )}
       {/* THE WALL (ui=0, the exhibition): no text at all — the readout and the markers' names are debugging (the artist,
           2026-10-28); the TEST entry (no ui parameter) keeps them */}
       {!hideUi && !hero.on && (
