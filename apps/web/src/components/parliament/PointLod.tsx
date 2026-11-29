@@ -122,6 +122,16 @@ function copyMaterial(m: THREE.Material): THREE.Material {
   return cm;
 }
 
+/** A material's floor in look pixels (1 = one look pixel, the rule for all — FLOOR): set below 1 for the plants on the
+ *  buildings (ParliamentSpace, 건물에 모이는 식생 › 보송함 — the artist, 2026-11-29: "건물에 모이는 식생이 예전처럼
+ *  뽀송하게 안 보여"; their dots, a hundredth of a world, had been one device pixel each on her screen at a ratio of 2). */
+const floorUs = new WeakMap<THREE.Material, { value: number }>();
+export const floorOf = (m: THREE.Material): { value: number } => {
+  let u = floorUs.get(m);
+  if (!u) floorUs.set(m, (u = { value: 1 }));
+  return u;
+};
+
 export function pointShotView(w: number, h: number): void {
   pointLodU.uPlodView.value.set(Math.max(1, w), Math.max(1, h));
 }
@@ -168,7 +178,7 @@ export function startPointShot(scene: THREE.Object3D, r: number): () => void {
   };
 }
 
-const HEAD = "uniform float uPlodOn, uPlodMax, uPlodShot, uPlodPx, uPlodCopy, uPlodOccOn, uPlodSplit, uPlodFrom, uPlodTo, uPlodFade, uPlodFrameScale;\nuniform vec2 uPlodView;\nvarying float vPlodLight;\n";
+const HEAD = "uniform float uPlodOn, uPlodMax, uPlodShot, uPlodPx, uPlodFloor, uPlodCopy, uPlodOccOn, uPlodSplit, uPlodFrom, uPlodTo, uPlodFade, uPlodFrameScale;\nuniform vec2 uPlodView;\nvarying float vPlodLight;\nvarying float vPlodCover;\nvarying float vPlodSeed;\n";
 /** A hero still's copies (startPointShot) — shared by the far side's points and the marked ones. */
 const COPIES = `
   // A HERO SHOT'S FINER PIXELS (startPointShot): at its own size, in as many scattered copies as it takes to cover what the
@@ -190,8 +200,26 @@ const COPIES = `
 const FLOOR = `
   // THE LOOK PIXEL'S FLOOR (pixelLook.ts): no point under one look pixel (uPlodPx device pixels — a GPU's own floor is one
   // device pixel, a quarter of the look's at a ratio of 2); a hero still covers it with its copies instead; a point
-  // drawn 0 wide (hidden by its own shader) stays hidden; not in the far side's small frame (its own pixel, above)
-  if ( uPlodShot <= 1.0 && uPlodOccOn < 0.5 && gl_PointSize > 0.0 ) gl_PointSize = max( gl_PointSize, uPlodPx );
+  // drawn 0 wide (hidden by its own shader) stays hidden; not in the far side's small frame (its own pixel, above).
+  // A floor under one look pixel (uPlodFloor < 1, its material's — the plants on the buildings, 보송함: floorOf): a
+  // point under one DEVICE pixel is drawn one wide and covers only the share it stands for (vPlodCover: its alpha, or —
+  // opaque — that share of the points, by a hash of each, so the same ones stay), the same green as finer dots: at a
+  // ratio of 2 and a floor of ½ exactly as before the floor came (one device pixel each), at a ratio of 1 a quarter.
+  vPlodCover = 1.0;
+  vPlodSeed = 0.0;
+  if ( uPlodShot <= 1.0 && uPlodOccOn < 0.5 && gl_PointSize > 0.0 ) {
+    if ( uPlodFloor > 0.999 ) gl_PointSize = max( gl_PointSize, uPlodPx );
+    else {
+      float plodS = max( gl_PointSize, uPlodPx * max( uPlodFloor, 0.05 ) );
+      float plodD = max( plodS, 1.0 );
+      vPlodCover = plodS * plodS / ( plodD * plodD );
+      uint plodC = uint( gl_VertexID ) * 2654435761u + uint( gl_InstanceID ) * 2246822519u + 374761393u;
+      plodC = ( plodC ^ ( plodC >> 15u ) ) * 2246822519u;
+      plodC = plodC ^ ( plodC >> 13u );
+      vPlodSeed = float( plodC >> 8u ) * ( 1.0 / 16777216.0 );
+      gl_PointSize = plodD;
+    }
+  }
 `;
 const TAIL = `
   // ONE RULE BY DISTANCE (PointLod.tsx): a share of the points by distance — none before 시작, all past 끝 — is the far
@@ -236,11 +264,11 @@ const TAIL_PX = `
 ` + COPIES + FLOOR;
 /** The fragment side: in the small frame, the points hide where the wall's own picture is nearer (PointFrame), and
  *  carry the light the vertex side gave them (premultiplied: colour and coverage together). */
-const FRAG_HEAD = "uniform sampler2D uPlodOccTex;\nuniform float uPlodOccOn;\nuniform vec2 uPlodOccRes;\nvarying float vPlodLight;\n";
+const FRAG_HEAD = "uniform sampler2D uPlodOccTex;\nuniform float uPlodOccOn;\nuniform vec2 uPlodOccRes;\nvarying float vPlodLight;\nvarying float vPlodCover;\nvarying float vPlodSeed;\n";
 const FRAG_BODY = `
   if ( uPlodOccOn > 0.5 && gl_FragCoord.z > texture2D( uPlodOccTex, gl_FragCoord.xy / uPlodOccRes ).r + 1e-5 ) discard;
 `;
-const FRAG_TAIL = "\n  if ( uPlodOccOn > 0.5 ) gl_FragColor *= vPlodLight;\n";
+const FRAG_TAIL = "\n  if ( uPlodOccOn > 0.5 ) gl_FragColor *= vPlodLight;\n  #ifdef OPAQUE\n  if ( vPlodCover < 0.999 && vPlodSeed > vPlodCover ) discard;\n  #else\n  gl_FragColor.a *= vPlodCover;\n  #endif\n";
 
 type Compile = THREE.Material["onBeforeCompile"];
 type Shader = Parameters<Compile>[0];
@@ -252,6 +280,7 @@ function lodShader(shader: Shader, m: THREE.Material): void {
   Object.assign(shader.uniforms, pointLodU);
   // (each material its own copy's number — a hero shot's copies are materials of their own: startPointShot)
   shader.uniforms.uPlodCopy = copyU(m);
+  shader.uniforms.uPlodFloor = floorOf(m);
   // (the marked points — m.userData.plodPx, set by ensure and carried by a still's copies, clones — the pixel part alone)
   shader.vertexShader = HEAD + vs.slice(0, end) + (m.userData.plodPx === true ? TAIL_PX : TAIL) + vs.slice(end);
   const fs = shader.fragmentShader;
