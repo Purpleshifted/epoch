@@ -74,6 +74,16 @@ export const boneU = {
   /** how much the pores GATHER in patches (the artist, 2026-11-28: "해면질 텍스처 몰린 정도도 조절할 수 있게 해줘"):
    *  0 = spread evenly (as before), 1 = all in patches with smooth bone between */
   uBonePoreClump: { value: 0 },
+  /** THE PORES CUT THROUGH (the artist, 2026-11-29: "화석 해면질 구멍 실제로 '파이도록'" → "구멍 실제로 뚫는 거"): how
+   *  many of the pores go through (0 = none: only dented, as before … 1 = all), the share of a pore's middle that is
+   *  cut (its rim stays the dented, darker band), and how dark the inside seen through it is (the shell's far side). */
+  uBoneCut: { value: 0 },
+  uBoneCutShare: { value: 0.6 },
+  uBoneCutDark: { value: 0.7 },
+  /** …the size of the cells the cut holes lie in (world): their own, not the pores' — a pore of 0.3 world is a pixel
+   *  on the wall, and cut through its already dark middle it showed nothing (the artist, 2026-11-29: "실제로 뚫리는
+   *  중인 거 맞아?") */
+  uBoneCutSize: { value: 1.2 },
   uBonePoreSize: { value: 0.35 },
   uBoneFill: { value: 0.25 },
   /** the mass (1 = bone instead of the resin's colour), the pipes and the ways (how much of them turns, 0 … 1) */
@@ -84,6 +94,7 @@ export const boneU = {
 
 /** The bone's colour at a point (GLSL): ivory, its pores dark and stained, more stained the older (0 … 1). */
 export const BONE_GLSL = `
+uniform float uBoneCut, uBoneCutShare, uBoneCutDark, uBoneCutSize;
 uniform float uBonePores, uBonePoreClump, uBonePoreSize, uBoneFill, uBoneMass, uBonePipes, uBoneWays, uBoneWrap, uBoneRim;
 uniform vec3 uBoneWarm;
 uniform float uSeeBase, uSeeParts;
@@ -100,6 +111,21 @@ float bonePattern( vec3 wp, float band ) {
   float pore = ( 1.0 - smoothstep( 0.06 + 0.12 * band, 0.3 + 0.2 * band, c.x ) ) * open;
   float fine = texture( uBoneTex, wp / max( 0.02, uBonePoreSize ) * 0.6 + 0.37 ).r;
   return ( 1.0 - 0.6 * pore ) * ( 1.0 - 0.3 * band ) * ( 0.95 + 0.1 * smoothstep( 0.0, 0.1, c.y ) ) * ( 0.96 + 0.08 * fine );
+}
+// THE PORES CUT THROUGH (uBoneCut): > 0 inside a hole, < 0 outside it (in the holes' cells, uBoneCutSize world each).
+// A hole is a disc about a cell's point; where two come near they join with a rounded neck (a smooth minimum of the
+// distances to the nearest two points — no cusp). Which go through is a slow noise of the same texture (patches of
+// holes, the discs shrinking smoothly at a patch's edge — round, never a shard). -1 when nothing is cut.
+float boneCutAt( vec3 wp ) {
+  if ( uBoneCut <= 0.0 || uBoneMass <= 0.0 ) return -1.0;
+  vec3 q = wp / max( 0.05, uBoneCutSize );
+  vec2 t = texture( uBoneTex, q * 0.125 + 0.61 ).rg;
+  float d1 = t.x * 1.2, d2 = d1 + t.y * 0.6;
+  float hk = max( 0.18 - abs( d1 - d2 ), 0.0 ) / 0.18;
+  float dm = min( d1, d2 ) - hk * hk * 0.18 * 0.25;
+  float sel = clamp( texture( uBoneTex, q * 0.04 + 0.29 ).r * 1.2 / 0.9, 0.0, 1.0 );
+  float take = 1.0 - smoothstep( uBoneCut - 0.12, uBoneCut + 0.12, sel );
+  return 0.42 * clamp( uBoneCutShare, 0.0, 1.0 ) * take - dm;
 }
 `;
 
