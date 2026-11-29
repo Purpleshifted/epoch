@@ -24,9 +24,12 @@
  *   - every point drawn with a size in the world (PointsMaterial with size attenuation) is drawn that zoom larger,
  *     just for its own draw (onBeforeRender / onAfterRender: whatever sets its size between frames is untouched);
  *     the two point shaders of their own (Dandelions, the plant clouds of ParliamentSpace) take the camera's zoom;
- *   - what the post-processing measures in pixels — the depth of field's blur, the still grain's cell — is scaled by
- *     the shot's ratio over the screen's (2): the green blur of the plants and the grain read as on the screen ("식생
- *     점에 심도 들어가서 초록색으로 번진 느낌이 좋은건데");
+ *   - what the post-processing measures in pixels — the depth of field's blur, the AO's denoising, the far greenery's
+ *     blur, the bloom's reach, every point's floor — is in LOOK pixels (pixelLook.ts: the renderer's pixel ratio over
+ *     the wall's 1), the still's ratio as the screen's: the green blur of the plants reads as on the screen ("식생 점에
+ *     심도 들어가서 초록색으로 번진 느낌이 좋은건데"; before 2026-11-29 a ratio over the hero mode's 2 of its own, hero.fx);
+ *     the still grain stays one of the still's pixels — more grains, never larger ("히어로샷에서도 그레인 알갱이가
+ *     늘어나는 건 몰라도 커지는 건 의도랑 다른듯");
  *   - the edges are smoothed by four renders, each moved a quarter pixel, averaged ("픽셀 계단이 좀 심하게 보임"),
  *     so the composer's MSAA can stay low (memory);
  *   - in two steps: the canvas first takes the frame's size at the screen's ratio, then the shot's (raised together,
@@ -41,6 +44,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { button, useControls } from "leva";
 import * as THREE from "three";
 import { pointShotView, startPointShot } from "./PointLod";
+import { LOOK_DPR } from "./pixelLook";
 
 const GROUP = "히어로샷"; // (never saved — see above)
 
@@ -136,8 +140,6 @@ export interface HeroShot {
   done: (status: string) => void;
   /** Called by HeroCapture once the canvas stands on the frame (the shot's ratio may be applied). */
   arm: () => void;
-  /** What the post-processing measures in pixels is scaled by (the shot's ratio over the screen's 2; 1 otherwise). */
-  fx: number;
 }
 
 /** The 히어로샷 Leva group and the mode's state. `box` is the element the canvas fills. */
@@ -176,7 +178,6 @@ export function useHeroShot(enabled: boolean, box: RefObject<HTMLElement | null>
       setShot(null);
     },
     arm: () => setShot((x) => (x && !x.armed ? { ...x, armed: true } : x)),
-    fx: shot?.armed ? shot.dpr / 2 : 1,
   };
 }
 
@@ -205,15 +206,14 @@ export function HeroCapture({ shot, composerOn, onDone, onArm }: { shot: Shot; c
   const acc = useRef<{ out: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null>(null);
   const cam = camera as THREE.PerspectiveCamera;
   const zoom = shot.fullH / Math.max(1, shot.rect.h);
-  // THE SCREEN'S PIXEL, AT THE STILL'S FINENESS (the artist, 2026-11-28: "히어로샷에서 식생 진짜 안 보여", then "그냥 *2만
-  // 하니깐 화질이 너무 떨어짐"): the finest plant dots are under a pixel on the screen and drawn one screen pixel wide;
-  // once the shot's ratio is applied the same frame has r = shot.dpr / (the screen's ratio) times the pixels each way,
-  // and each such point is drawn at its own size in as many scattered copies as cover what that pixel covered
-  // (PointLod.tsx startPointShot) — not one square r pixels wide
-  const screenDpr = useRef(gl.getPixelRatio());
+  // THE LOOK PIXEL, AT THE STILL'S FINENESS (the artist, 2026-11-28: "히어로샷에서 식생 진짜 안 보여", then "그냥 *2만
+  // 하니깐 화질이 너무 떨어짐"): on the screen the finest plant dots are drawn one look pixel wide (PointLod's floor —
+  // pixelLook.ts); in the still that pixel is r = shot.dpr / LOOK_DPR of its pixels each way, and each such point is
+  // drawn at its own size in as many scattered copies as cover it (PointLod.tsx startPointShot) — not one square r
+  // pixels wide. (Before 2026-11-29 r was over the hero mode's own ratio, 2, whose dots were a device pixel.)
   useEffect(() => {
     if (!shot.armed) return;
-    return startPointShot(scene, shot.dpr / Math.max(0.5, screenDpr.current));
+    return startPointShot(scene, shot.dpr / LOOK_DPR);
   }, [scene, shot.armed, shot.dpr]);
   // the frame's picture fills the smaller canvas: the field of view narrowed by the screen's height over the frame's
   useEffect(() => {
