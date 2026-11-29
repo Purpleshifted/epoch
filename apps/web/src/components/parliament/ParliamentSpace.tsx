@@ -4277,8 +4277,11 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   );
   // ── 응답의 홀씨: the seed heads the answers leave (Dandelions), in a group of their own — out of 보기, where they
   // were one folder among the view's switches (the artist, 2026-11-29: "'응답의 홀씨' 비주얼 레바도 가져와줘" → 벽에서
-  // 꺼내기). The keys are the same: until this group is saved, its values are those saved in 보기 (savable's legacy). ──
-  const sd = useControls(
+  // 꺼내기). The keys are the same: until this group is saved, its values are those saved in 보기 (savable's legacy).
+  // SHOWN (the artist, 2026-11-29: "민들레 홀씨 어디감! 홀씨 레바"): 보기 is one of the folders the redesign does not list
+  // (REDESIGN, useControls above: its values apply, the panel hides it) — and so was this group while it was declared
+  // the same way. What the redesign shows is declared with useLevaControls. ──
+  const sd = useLevaControls(
     "응답의 홀씨",
     savable(
       "응답의 홀씨",
