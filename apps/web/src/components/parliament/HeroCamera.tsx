@@ -18,6 +18,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useFrame } from "@react-three/fiber";
 import { button, folder, useControls } from "leva";
 import * as THREE from "three";
+import { scenePerf } from "./stillHold";
 
 const GROUP = "히어로샷"; // (never saved — HeroShot.tsx)
 const FOLDER = "카메라 (녹화 때 돌아가는 뷰)";
@@ -183,7 +184,7 @@ export function HeroCameraMove({
     o.enabled = false;
     o.enableDamping = false;
     put(o, from.target, from.sph.radius, from.sph.phi, from.sph.theta);
-    run.current = { from, to, dTheta, at: performance.now(), rec, endedAt: -1 };
+    run.current = { from, to, dTheta, at: scenePerf(), rec, endedAt: -1 };
   };
   const finish = (snapBack: boolean): void => {
     const o = orbit();
@@ -234,7 +235,8 @@ export function HeroCameraMove({
     const r = run.current;
     if (!r || !o) return;
     const s = live.current.set;
-    const now = performance.now();
+    // (the scene's clock: a hero still drawn in the middle holds the move — stillHold.ts)
+    const now = scenePerf();
     const hold = Math.max(0, s.hold) * 1000;
     const dur = Math.max(0.1, s.sec) * 1000;
     const t = Math.max(0, Math.min(1, (now - r.at - hold) / dur));
