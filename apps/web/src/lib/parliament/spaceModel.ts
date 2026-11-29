@@ -454,6 +454,14 @@ export interface FuseInput {
   /** Chunks (re)built per call (default FUSE_NEW_PER_CALL); the paused view asks for many at once. */
   perCall?: number;
   /**
+   * THE LAB TURNS KNOBS (the artist, 2026-11-29: "비주얼 랩에서 화석화 레바 암만 바꿔도 바로바로 안 변하니까 테스트가 안
+   * 됨"). Building by building, a changed knob had every building made again one after another — the largest first,
+   * and the one being made went on with the old knobs to its end. In the lab (nothing else changes there): a building
+   * begun with other knobs is dropped at once, and the buildings nearest `at` (where the view looks, world) go first.
+   * Absent = the wall's order (the building that has changed most).
+   */
+  tune?: { at: readonly [number, number, number] };
+  /**
    * V2: the layers' age for resin, darkening and voids is the parts' own corrosion clock (fuse.ts layerDecay), so the
    * resin only comes after the fusion; absent = the sediment clock (V1, where the resin could begin above the mass).
    */
@@ -849,6 +857,10 @@ export class SpaceModel {
   /** Each building's mass as shown, with the state it was made from (part → decay) and its pieces kept for reuse. */
   private units = new Map<string, { cfg: string; snap: Map<number, number>; mesh: FuseMesh; at: number; madeMs: number; pieces: Map<string, { sig: string; mesh: FuseMesh }>; born?: Map<number, number | undefined>; steps?: Map<number, number>; ranges?: Map<string, readonly [number, number]> }>();
   /** The one building being made now: the state it is made from, the pieces still to do and those done. */
+  /** THE LAB (FuseInput.tune): the knobs the remaking was counted from, and how many buildings it had then. */
+  private tuneCfg = "";
+  private tuneOf = 0;
+  private fuseTune: FuseInput["tune"] | null = null;
   private unitJob: {
     id: string;
     cfg: string;
@@ -2005,12 +2017,45 @@ export class SpaceModel {
       return { id, cfg, snap, steps, ang, parts: seeded ? list.map((e) => ({ b: e.b, grow: e.grow })) : [], h: h && ang ? SpaceModel.turnedHistory(h, c, sn, ext, ka - 12, kb + 12) : h, look: lookOf(list), todo, done: new Map(), fresh: new Set(), base: this.units.get(id), ...(byStep && this.fusePort ? { ctxH: h ? SpaceModel.turnedHistory(h, c, sn, ext, ka - 12, kb + 12) : null, lookData: layered ? unitLook(list) : null } : {}) };
     };
 
+    // THE LAB (FuseInput.tune): a building begun with other knobs is dropped; how many are left to make with these
+    const tune = this.fuseTune;
+    let tuneAt: ((list: readonly P[]) => number) | null = null;
+    if (tune) {
+      if (this.unitJob && this.unitJob.cfg !== cfg) {
+        if (this.unitJob.remote !== undefined) this.fusePort?.postMessage({ type: "whole-pieces", serial: ++this.wholeSerial, ctx: null, tasks: [] } satisfies WholePieces);
+        this.unitJob = null;
+        this.stages["fuse remake: dropped for new knobs (n)"] = (this.stages["fuse remake: dropped for new knobs (n)"] ?? 0) + 1;
+      }
+      let left = 0;
+      for (const [id, list] of lists) {
+        const ent = this.units.get(id);
+        if (ent ? ent.cfg !== cfg : fusing(list)) left++;
+      }
+      if (this.tuneCfg !== cfg) {
+        this.tuneCfg = cfg;
+        this.tuneOf = left;
+      }
+      this.tuneOf = Math.max(this.tuneOf, left);
+      this.stages["fuse remake: buildings left (n)"] = left;
+      this.stages["fuse remake: buildings (n)"] = left ? this.tuneOf : 0;
+      const [ax, ay, az] = tune.at;
+      tuneAt = (list) => {
+        let sx = 0, sy = 0, sz = 0;
+        for (const e of list) {
+          sx += e.b.x;
+          sy += e.b.y;
+          sz += e.b.z;
+        }
+        const n = Math.max(1, list.length);
+        return Math.hypot(sx / n - ax, sy / n - ay, sz / n - az);
+      };
+    }
     const deadline = performance.now() + FUSE_BUDGET_MS;
     let waiting = 0;
     for (let guard = 0; guard < 64; guard++) {
       if (!this.unitJob) {
         // the building that has moved most from its state
-        let pick = "", most = 0;
+        let pick = "", most = 0, near = Infinity;
         waiting = 0;
         const th = seeded ? 1e-6 : byStep ? 0.5 : Math.max(0.02, fuse.unitChange ?? 0.15);
         const nowMs = performance.now();
@@ -2019,7 +2064,11 @@ export class SpaceModel {
           if (ch < th) continue;
           if (seeded && nowMs - (this.units.get(id)?.madeMs ?? -Infinity) < UNIT_REST_MS) continue;
           waiting++;
-          if (ch > most || (ch === most && pick && list.length > lists.get(pick)!.length)) [pick, most] = [id, ch];
+          // (the lab: the nearest to where the view looks)
+          if (tuneAt) {
+            const dd = tuneAt(list);
+            if (dd < near) [pick, most, near] = [id, ch, dd];
+          } else if (ch > most || (ch === most && pick && list.length > lists.get(pick)!.length)) [pick, most] = [id, ch];
         }
         if (!pick) break;
         this.unitJob = begin(pick, lists.get(pick)!);
@@ -4096,6 +4145,7 @@ export class SpaceModel {
       }
       this.stages["fuse prep ms"] = performance.now() - tFuse0;
       // (never "unchanged" for good: the buildings go on changing — every call looks again)
+      this.fuseTune = input.tune ?? null;
       return this.fuseBuildings(bySlot, h, u, sed, !!layerDecay, fuse, padSlots, box);
     }
     if (this.units.size || this.unitOrphans.length || this.unitJob || this.remoteOn) this.dropUnits();

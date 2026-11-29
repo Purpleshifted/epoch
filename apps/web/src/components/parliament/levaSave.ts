@@ -294,7 +294,7 @@ const presetWriters = new Map<string, (values: Record<string, unknown>) => { too
 const legacyNames = new Map<string, readonly string[]>();
 /** Knobs that are not a folder's look but switches of the panel itself: never in a preset (the fusion's own chooser
  *  of a set would put that set over the preset just loaded; the "list everything" checkbox is the panel's). */
-const NOT_IN_PRESETS = new Set(["fusePreset", "allKnobs"]);
+const NOT_IN_PRESETS = new Set(["fusePreset", "allKnobs", "renderPreset"]);
 
 /** The folder `top` as a preset holds it: every root of the group (the folder and the folders in it that keep their
  *  own values) → its knobs' values by key. */

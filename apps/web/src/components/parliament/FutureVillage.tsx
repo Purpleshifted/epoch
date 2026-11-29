@@ -228,6 +228,9 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       // (OFF BY DEFAULT — the artist, 2026-11-20: "디폴트로 미래 모습은 안 보이게 하고"; the view of the layer alone,
       // /rehearsal/future, shows it whatever this says)
       on: { value: false, label: "켜기 (기둥 위에 떨어져 떠 있는 층 — 인류가 사라진 뒤 남겨져 발견될 모습 · 미래 뷰에서는 늘 켜짐)" },
+      // (the artist, 2026-11-29: "미래 마을 건물이 렌더 옵션 상한 높으면 자꾸 생겼다 없어졌다 다시 생기길 반복하는데, 그 다음 풍경
+      // 진입 전까지 그거 유지되도록 좀 (건물 부재만 그럼)")
+      partHold: { value: true, label: "건물 부재 붙잡기 (한 번 나타난 부재는 다음 풍경 — 층이 다음 자리로 올라갈 때 — 까지 사라지지 않음)" },
       ruin: { value: 0.5, min: 0, max: 1, step: 0.05, label: "얼마나 삭았나 (0 = 서 있던 그대로 … 1 = 가장 오래 선 것의 기초만)" },
       anchor: { options: { "창의 꼭대기 위 (고정 — 기둥 상승을 멈추면 움직이지 않음)": "window", "지어진 꼭대기 위 (건물이 올라오면 따라감)": "built" }, value: "window" as "window" | "built", label: "층의 자리" },
       gap: { value: 8, min: 0, max: 40, step: 1, label: "그 자리와의 간격 (단 · 0 = 붙음)" },
@@ -370,6 +373,10 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
   const seen = useRef(-1);
   // (each kind of part's coming and going, by its place: futureLife.ts)
   const partLife = useRef<Partial<Record<PartKind, KeyedLife>>>({});
+  /** THE PARTS HELD WHILE THE LAYER STANDS IN ONE PLACE (건물 부재 붙잡기): every part shown since the layer came to
+   *  `at` (its place, in slots), by its place key — so a part that a later answer leaves out (another level of detail,
+   *  an answer of another moment) does not go and come again; all of it is let go when the layer moves on. */
+  const held = useRef<{ at: number; on: boolean; kinds: Partial<Record<PartKind, Map<number, Float32Array>>> }>({ at: NaN, on: false, kinds: {} });
   /** The slot the layer is drawn above, following the slot it was made for softly. */
   const shownK = useRef<number | null>(null);
   const tint = useMemo(() => new THREE.Color(), []);
@@ -411,6 +418,12 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
     // THE PIT, BY WHERE THE EYE IS: above the layer's ground the version chosen for looking down, below it the one for
     // looking from the side or from underneath.
     const groundY = g.position.y + foot;
+    // (the held parts are let go when the layer moves on to its next place, or when the switch turns: drawn anew then)
+    const holdAt = Math.round(base);
+    if (held.current.on !== !!k.partHold || (k.partHold && held.current.at !== holdAt)) {
+      held.current = { at: holdAt, on: !!k.partHold, kinds: {} };
+      seen.current = Number.NaN;
+    }
     futureGround.y = k.on || futureOnly() ? groundY : null;
     const cam = state.camera.position;
     // (the layer alone — /rehearsal/future, lib/parliament/futureOnly.ts: no pit and none of its light, whatever the knob)
@@ -538,10 +551,27 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       // to the next, the new ones snap on one after another over the ticker's seconds — a neighbourhood at a time,
       // each from its foot up — and the gone ones snap off the other way, from the top down (futureLife.ts) —
       // [its matrix, its tone] a part
-      const rec = new Float32Array(n0 * 17);
+      let rec = new Float32Array(n0 * 17);
       for (let i = 0; i < n0; i++) {
         rec.set(m!.subarray(i * 16, i * 16 + 16), i * 17);
         rec[i * 17 + 16] = t ? t[i] : 0.5;
+      }
+      if (held.current.on) {
+        // (this answer's parts, and every part shown before it at this place: the union, by the same key the ticker knows
+        // a part by)
+        const kept = (held.current.kinds[kind] ??= new Map<number, Float32Array>());
+        for (let i = 0; i < n0; i++) {
+          const o = i * 17;
+          kept.set(placeKey(rec[o + 12], rec[o + 14], rec[o + 13] * 64 + (rec[o] + rec[o + 5] + rec[o + 10]) * 256), rec.slice(o, o + 17));
+        }
+        const all = new Float32Array(Math.min(KIND_CAP, kept.size) * 17);
+        let j = 0;
+        for (const v of kept.values()) {
+          if (j >= KIND_CAP) break;
+          all.set(v, j * 17);
+          j++;
+        }
+        rec = all;
       }
       const L = (partLife.current[kind] ??= newKeyedLife());
       const T = Math.max(0, futureTicker.sec);

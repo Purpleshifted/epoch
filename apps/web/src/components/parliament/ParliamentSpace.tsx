@@ -112,8 +112,7 @@ import { futureOnly } from "@/lib/parliament/futureOnly";
 import { DEFAULT_ERODE, erosionAt, fossilWaitSec, type ErodeConfig } from "@/lib/parliament/erode";
 import { useTicker } from "./useTicker";
 import { LEVA_THEME, useFoldControls, useNatureControls, useWorld, useKeepWindowControl } from "./useWorld";
-import { applyValues, presetSource, reloadSaved, savable, showNote, writeGroup } from "./levaSave";
-import { PRESETS_CHANGED, presetRows, type PresetRow } from "./levaPresets";
+import { applyValues, presetSource, reloadSaved, savable, showNote } from "./levaSave";
 import { LevelsPass, RenderLights, RenderTuning, StillNoise, TonePass, useRenderOptions } from "./useRenderOptions";
 import { HeroCapture, HeroFrame, useHeroShot } from "./HeroShot";
 import { HeroRecordLine, HeroRecordTap, useHeroRecord } from "./HeroRecord";
@@ -288,6 +287,8 @@ interface Stats {
   workerMs: number;
   /** The slowest request of the last few seconds, by stage (ms). */
   stages?: { ms: number; stages: Record<string, number> };
+  /** THE LAB (spaceModel FuseInput.tune): buildings still to be made with the knobs as they are now, of how many. */
+  remake?: { left: number; of: number };
   /** Where it ran. */
   runner: string;
 }
@@ -1564,7 +1565,7 @@ function SpaceWorld({
   const seq = useRef(0);
   const focus = useRef({ focusS: 0, focusIsMe: false });
   const last = useRef<Stats | null>(null);
-  const fuseStats = useRef<{ fuseTris: number; fuseResin: number; fuseOut?: number; fuseOutMean?: number; fuseSide?: UnitStats; fuseUpload?: FuseUpload; fuseScene?: { chunks: number; verts: number; tris: number } }>({ fuseTris: 0, fuseResin: 0 });
+  const fuseStats = useRef<{ remake?: { left: number; of: number }; fuseTris: number; fuseResin: number; fuseOut?: number; fuseOutMean?: number; fuseSide?: UnitStats; fuseUpload?: FuseUpload; fuseScene?: { chunks: number; verts: number; tris: number } }>({ fuseTris: 0, fuseResin: 0 });
   /** The chunks' way onto the screen since the last message (Stats.fuseUpload): summed, and how many. */
   const uploadAcc = useRef({ transfer: 0, nTransfer: 0, apply: 0, applyMax: 0, n: 0, draw: 0, drawMax: 0, nDraw: 0 });
   const tallyScene = () => {
@@ -2070,6 +2071,8 @@ function SpaceWorld({
     }
     // what the mass is, by the numbers (the readout): a mesh that came empty is the question, not a mesh that did not come
     if (r.fuse) fuseStats.current = { ...fuseStats.current, fuseTris: r.fuse.index.length / 3, fuseResin: (r.fuse.index.length - r.fuse.resinStart) / 3 };
+    // (the lab: how many buildings are still to be made with the knobs as they are — the screen says so)
+    if (local && r.stages && r.stages["fuse remake: buildings left (n)"] !== undefined) fuseStats.current = { ...fuseStats.current, remake: { left: r.stages["fuse remake: buildings left (n)"], of: r.stages["fuse remake: buildings (n)"] ?? 0 } };
     // where the worker's time went: the slowest request of the last few is kept, so a heavy one can be read
     if (r.stages && (r.ms >= stageMax.current.ms || performance.now() - stageMax.current.at > 8000)) stageMax.current = { ms: r.ms, at: performance.now(), stages: r.stages };
     // (the latest result's numbers, whatever its time — readable from DevTools / a headless check)
@@ -2331,7 +2334,9 @@ function SpaceWorld({
         const perTop = Math.max(1, ec.slotSec ?? cfg.secPerUnit) / (ec.shift ?? 1);
         return { n, span: Math.max(1, (Math.max(0, rs.growAgeMin ?? 2.5) * 60) / perTop), deep: Math.max(0, Math.min(1, rs.growDeep ?? 0.6)), after: (fossilWaitSec(ec) * 1.3) / perTop + 1 };
       })();
-      req.fuse = { box: cfg, weather: wx, fuse: fu, dead, stages, tauReclaimYears: nat?.tauReclaimYears ?? 300, focusK, perCall: frozen ? PAUSED_FUSE_PER_CALL : undefined, oneClock: oneClk, tauSlabYears: f.tauSlabYears, rebake: frozen, immutable: oneClk && bake ? immutable : undefined, bake: oneClk ? bake : true, caughtUp: !last.current || t - last.current.t <= 2 * cfg.secPerUnit };
+      // (THE LAB: a changed knob is made again at once, the buildings where the view looks first — FuseInput.tune)
+      const tgt = controls.current?.target;
+      req.fuse = { ...(local && tgt ? { tune: { at: [tgt.x, tgt.y, tgt.z] as const } } : {}), box: cfg, weather: wx, fuse: fu, dead, stages, tauReclaimYears: nat?.tauReclaimYears ?? 300, focusK, perCall: frozen ? PAUSED_FUSE_PER_CALL : undefined, oneClock: oneClk, tauSlabYears: f.tauSlabYears, rebake: frozen, immutable: oneClk && bake ? immutable : undefined, bake: oneClk ? bake : true, caughtUp: !last.current || t - last.current.t <= 2 * cfg.secPerUnit };
     }
     inFlight.current = { id, at: now };
     w.post(req);
@@ -3262,10 +3267,6 @@ const TEST_PERF_KEY = "parliament.testPerf";
 /** Whether the camera goes up with the rising block (세계 › 카메라가 올라가는 덩어리를 따라감), kept in this browser. */
 const CAM_RISE_KEY = "parliament.camRise";
 const TEST_PERF_OPTIONS: Record<string, TestPerf> = { "끔 (저장된 화질 그대로)": "off", "가볍게 (해상도 1× · AO · 그림자 · 굴절 끔)": "light", "아주 가볍게 (해상도 0.6× · 식생 점 1/3까지)": "min" };
-/** A choice of the test render that is one of the 렌더 folder's named presets: this, then the preset's name. */
-const TEST_PRESET = "preset:";
-/** The folder whose named presets the test render lists. */
-const RENDER_GROUP = "렌더";
 const useControls: typeof useLevaControls = ((...args: unknown[]) => {
   if (REDESIGN && typeof args[0] === "string") {
     const hide = { render: () => false };
@@ -4609,8 +4610,7 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   const perfFirst = useMemo<TestPerf>(() => {
     try {
       const q = params.get("perf") ?? window.localStorage.getItem(TEST_PERF_KEY);
-      // (a 렌더 preset kept as the choice: listed by its value until the list has come — Leva adds a value it lacks)
-      if (q?.startsWith(TEST_PRESET)) return q as TestPerf;
+      // (a 렌더 preset kept here as the choice on 11/29 is no test render: off — the presets are 렌더 › 프리셋 now)
       return q === "light" || q === "min" ? q : "off";
     } catch {
       return "off";
@@ -4628,80 +4628,19 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
       return false;
     }
   }, []);
-  // THE 렌더 FOLDER'S NAMED PRESETS AS TEST RENDERS (the artist, 2026-11-29: "레바에서 프리셋으로 저장한 게 테스트
-  // 렌더에서 떴으면 좋겠어. 그래야 자동적용 되도록 하지"). Every preset saved with 렌더's `프리셋…` is a choice here: picked,
-  // its values go on the 렌더 knobs at once — and again on every load of this browser, as the test render is kept here
-  // (never on the exhibition wall, ?ui=0, where the test render is always off: the wall opens with 렌더's own save).
-  // The picture is then the preset's, drawn as saved (no lighter test mode on top). Back to 끔: 렌더's saved values.
-  const [renderPresets, setRenderPresets] = useState<PresetRow[]>([]);
-  useEffect(() => {
-    if (!isV2 || hideUi) return;
-    let live = true;
-    const load = () =>
-      void presetRows(RENDER_GROUP)
-        .then((rows) => live && setRenderPresets(rows))
-        .catch(() => {
-          /* no presets server here: the three modes alone */
-        });
-    load();
-    const on = (e: Event) => {
-      if ((e as CustomEvent<{ group?: string }>).detail?.group === RENDER_GROUP) load();
-    };
-    window.addEventListener(PRESETS_CHANGED, on);
-    return () => {
-      live = false;
-      window.removeEventListener(PRESETS_CHANGED, on);
-    };
-  }, [isV2, hideUi]);
-  const testOptions = useMemo(() => {
-    const o: Record<string, string> = { ...TEST_PERF_OPTIONS };
-    for (const r of renderPresets) o[`렌더 프리셋 · ${r.name} (렌더 폴더에 자동 적용)`] = `${TEST_PRESET}${r.name}`;
-    return o;
-  }, [renderPresets]);
-  // (the choices change when a preset is saved or deleted: each knob keeps what it stands at)
-  const worldNow = useRef<{ testPerf: string; camRise: boolean }>({ testPerf: perfFirst, camRise: camRiseFirst });
+  // (the 렌더 folder's named presets were choices here for a day — the artist, 2026-11-29: "테스트렌더랑 렌더 프리셋 로직
+  // 꼬인 것 같으니깐 렌더 폴더 자체에 저장한 프리셋 불러오는 드롭다운을 넣고 로직도 옮겨": they are 렌더 › 프리셋 now,
+  // useRenderOptions; the test render is the three modes again)
   const world = useLevaControls(
     "세계",
     {
       "지우고 다시 생성하기": button(() => resetWorld.current()),
-      testPerf: { options: testOptions, value: worldNow.current.testPerf, label: "테스트 렌더 (가볍게 · 또는 렌더 프리셋)" },
-      camRise: { value: worldNow.current.camRise, label: "카메라가 올라가는 덩어리를 따라감 (끄면 카메라는 둔 자리에 그대로)" },
+      testPerf: { options: TEST_PERF_OPTIONS, value: perfFirst, label: "테스트 렌더 (가볍게)" },
+      camRise: { value: camRiseFirst, label: "카메라가 올라가는 덩어리를 따라감 (끄면 카메라는 둔 자리에 그대로)" },
     },
     { order: 0.4, render: () => isV2 },
-    [testOptions],
   );
-  worldNow.current = { testPerf: world.testPerf as string, camRise: world.camRise as boolean };
-  const testChoice = world.testPerf as string;
-  const testPreset = !hideUi && testChoice.startsWith(TEST_PRESET) ? testChoice.slice(TEST_PRESET.length) : null;
-  const testPerf: TestPerf = hideUi || testPreset !== null ? "off" : (testChoice as TestPerf);
-  const presetOn = useRef<string | null>(null);
-  useEffect(() => {
-    if (!testPreset) {
-      // (from a preset back to a mode: the 렌더 knobs as saved)
-      if (presetOn.current !== null) reloadSaved(RENDER_GROUP);
-      presetOn.current = null;
-      return;
-    }
-    const row = renderPresets.find((r) => r.name === testPreset);
-    if (!row) return; // (the list has not come yet, or the preset was deleted: the knobs as they are)
-    const tag = `${row.name}@${row.updatedAt}`;
-    if (presetOn.current === tag) return;
-    let raf = 0;
-    let tries = 0;
-    const put = () => {
-      const res = writeGroup(RENDER_GROUP, row.roots);
-      // (the 렌더 knobs may not be in the store yet on the first frames)
-      if (res.applied === 0 && tries++ < 60) {
-        raf = requestAnimationFrame(put);
-        return;
-      }
-      presetOn.current = tag;
-      const skipped = res.misfit.length + res.gone.length;
-      showNote(`테스트 렌더 · 렌더 프리셋 '${row.name}' 적용 (손잡이 ${res.applied}개${skipped ? ` · 건너뜀 ${skipped}` : ""})`, true);
-    };
-    put();
-    return () => cancelAnimationFrame(raf);
-  }, [testPreset, renderPresets]);
+  const testPerf: TestPerf = hideUi ? "off" : (world.testPerf as TestPerf);
   useEffect(() => {
     if (hideUi) return;
     try {
@@ -6232,6 +6171,14 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         {ro.dof && <FocusLine range={ro.detail.dofRange} bokeh={ro.detail.dofBokeh} />}
         <HeroRecordLine />
       </HeroFrame>
+      {/* THE LAB: while buildings are still being made with the knobs as they are now, a small line says so (the artist,
+          2026-11-29: "레바 암만 바꿔도 바로바로 안 변하니까") — spaceModel FuseInput.tune */}
+      {lab && stats.remake && stats.remake.left > 0 && (
+        <div className={`pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 select-none rounded bg-black/40 px-2 py-0.5 font-mono text-[11px] leading-4 text-white`}>
+          화석 다시 만드는 중 · 남은 건물 {stats.remake.left}
+          {stats.remake.of > 0 ? ` / ${stats.remake.of}` : ""} (보는 곳 가까운 것부터)
+        </div>
+      )}
       {/* THE WALL (ui=0, the exhibition): no text at all — the readout and the markers' names are debugging (the artist,
           2026-10-28); the TEST entry (no ui parameter) keeps them */}
       {!hideUi && !hero.on && (
