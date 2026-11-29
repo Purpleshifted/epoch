@@ -83,7 +83,7 @@ export function tubeBoxes(w: FuseTube): Box[] {
 
 /** A chunk's parts (all square to the grid) fused tile by tile. */
 export function fuseTilesOf(
-  w: { c0: number; c1: number; ps: { b: Box; d: number; up: boolean; sk: boolean; w?: number }[]; tubes: readonly FuseTube[]; x0: number; z0: number; nx: number; nz: number },
+  w: { c0: number; c1: number; ps: { b: Box; d: number; up: boolean; sk: boolean; w?: number; g?: number }[]; tubes: readonly FuseTube[]; x0: number; z0: number; nx: number; nz: number },
   h: NatureHistory | null,
   u: number,
   sed: Sed,
@@ -144,6 +144,7 @@ export function fuseTilesOf(
           parts: ps.map((e) => e.b),
           decay: ps.map((e) => e.d),
           weight: ps.map((e) => e.w ?? 1),
+          ...(ps.some((e) => (e.g ?? 0) > 0) ? { gone: ps.map((e) => e.g ?? 0) } : {}),
           standing: ps.map((e) => e.up),
           skeleton: ps.map((e) => e.sk),
           tubes,
@@ -620,7 +621,8 @@ export interface UnitChunks {
   clear?: boolean;
   set: { id: string; mesh: FuseMesh }[];
   drop: string[];
-  stats: UnitStats;
+  /** (the worker beside's numbers — none from the model's worker: spaceModel takeChunks) */
+  stats?: UnitStats;
   /** Date.now() at which this side's clock began: a piece's stamp (fuseGrowB.x) is seconds since. */
   clock0: number;
   /** When it was sent (ms since the epoch): the view measures the transfer. */
@@ -658,12 +660,30 @@ export interface PieceTask {
   tx: number;
   tz: number;
   /** (`w`: the part's fossil share in the field — FuseChunkInput.weight, what the iso is read against) */
-  ps: { b: Box; d: number; up: boolean; sk: boolean; w?: number }[];
+  ps: { b: Box; d: number; up: boolean; sk: boolean; w?: number; g?: number }[];
   tubes: FuseTube[];
   /** The parts (and pipes and ways) it grows from (growData). */
   own: UnitPart[];
   /** Whether it carries growth data (a part that grows, or — seeded — a pipe's trunk alone). */
   grows: boolean;
+}
+
+/** WHOLE STAGES (spaceModel fuseBuildings): a building's new pieces, handed from the model's worker to the worker
+ *  beside, made there (by the pool's helpers when there are any) and sent back one by one. A new serial replaces what
+ *  was handed before (none: `ctx` null, no tasks — let it go). */
+export interface WholePieces {
+  type: "whole-pieces";
+  serial: number;
+  ctx: PieceCtx | null;
+  tasks: (PieceTask & { key: string })[];
+}
+/** A piece of the building being made, back to the model's worker. */
+export interface WholePieceBack {
+  type: "whole-piece";
+  serial: number;
+  key: string;
+  mesh: FuseMesh;
+  ms: number;
 }
 
 /** A piece made, back to the side that keeps the pieces. */
@@ -681,7 +701,7 @@ export interface PieceDone {
 export function makePiece(
   c: { h: NatureHistory | null; u: number; sed: Sed; fuse: FuseConfig; tile: number; ang: number },
   look: ((k: number) => number) | undefined,
-  p: { k0: number; k1: number; tx: number; tz: number; ps: readonly { b: Box; d: number; up: boolean; sk: boolean; w?: number }[]; tubes: readonly FuseTube[] },
+  p: { k0: number; k1: number; tx: number; tz: number; ps: readonly { b: Box; d: number; up: boolean; sk: boolean; w?: number; g?: number }[]; tubes: readonly FuseTube[] },
   own: readonly UnitPart[],
   stages: Record<string, number>,
   /** Whether it carries growth data (FuseUnits pick: a part that grows, or — seeded — a pipe's trunk alone). */
@@ -1536,7 +1556,7 @@ export class FuseUnits {
       }
     }
     const [fresh, again] = this.pending();
-    const out: UnitChunks = {
+    const out: UnitChunks & { stats: UnitStats } = {
       type: "fuse-chunks",
       set: [],
       drop: [],
