@@ -1389,6 +1389,7 @@ function SpaceWorld({
   pathLook,
   walkLook,
   partColors,
+  inner,
   arrive,
   clock,
   local,
@@ -1465,6 +1466,8 @@ function SpaceWorld({
   walkLook: WalkLook;
   /** Each kind of part's colour (the folder 건물 부재의 색); absent = KIND_COLOR. */
   partColors?: Record<PartKind, string>;
+  /** THE INNER LIGHT WHILE LIVED IN (the folder 건물 부재의 색 › 속광): on, its strength, the minutes it takes to go out. */
+  inner?: { on: boolean; strength: number; fadeMin: number };
   /** How a part that was just built comes in (lib/parliament/arriveMaterial.ts); `on` false = it is simply there. */
   arrive: { on: boolean; sec: number; stagger: number; way: ArriveWay; lift: number; tick: number; leave?: number };
 }) {
@@ -1473,6 +1476,39 @@ function SpaceWorld({
   // the parts' shader (and their shadows') brings it in — per frame only this time uniform moves
   const arriveU = useMemo(() => makeArriveUniforms(), []);
   const arriveShader = useMemo(() => arriveCompile(arriveU), [arriveU]);
+  // THE INNER LIGHT WHILE LIVED IN (the artist, 2026-11-29: "건축부재에도 속광을 넣어야하나... 느낌은 중요함", then
+  // "알아서 한 번 해봐"). Not every part alike — the fossil alone holds its light in its matter, and the present lit the
+  // same way would lose that difference and the concrete's weight. The light is the sign of being lived in: a part at
+  // the present's height (the column's top is now; lower is longer ago, where the people have left) is faintly lit from
+  // inside, and the light goes out over `fadeMin` minutes of depth below it — what went dark sinks and turns to fossil.
+  // White only (the part's own grey, times the light: nothing achromatic takes a colour); a little stronger face-on than
+  // at the edges, as a lit paper box, not a flat lightbox. One term added to the emissive: no pass, no buffer.
+  const innerU = useMemo(() => ({ uInnerOn: { value: 0 }, uInnerStrength: { value: 0.35 }, uInnerTop: { value: 0 }, uInnerDepth: { value: 60 } }), []);
+  const partShader = useMemo(
+    () => (shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }) => {
+      arriveShader(shader);
+      Object.assign(shader.uniforms, innerU);
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform float uInnerOn, uInnerTop, uInnerDepth;\nvarying float vInnerGlow;")
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat innerY = ( instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).y;\n#else\nfloat innerY = 0.0;\n#endif\nvInnerGlow = uInnerOn * ( 1.0 - smoothstep( 0.0, max( uInnerDepth, 1e-3 ), uInnerTop - innerY ) );",
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uInnerStrength;\nvarying float vInnerGlow;")
+        .replace(
+          "#include <emissivemap_fragment>",
+          "#include <emissivemap_fragment>\nif ( vInnerGlow > 0.0 ) {\n  float innerFace = 0.65 + 0.35 * abs( dot( normal, normalize( vViewPosition ) ) );\n  totalEmissiveRadiance += diffuseColor.rgb * ( vInnerGlow * uInnerStrength * innerFace );\n}",
+        );
+    },
+    [arriveShader, innerU],
+  );
+  useEffect(() => {
+    innerU.uInnerOn.value = inner?.on ? 1 : 0;
+    innerU.uInnerStrength.value = inner?.strength ?? 0;
+    // (minutes of depth below the present, in the column's height: one slot of `unit` per `secPerUnit` seconds)
+    innerU.uInnerDepth.value = (Math.max(0.1, inner?.fadeMin ?? 10) * 60 * boxCfg.unit) / Math.max(1e-3, boxCfg.secPerUnit);
+  }, [innerU, inner?.on, inner?.strength, inner?.fadeMin, boxCfg.unit, boxCfg.secPerUnit]);
   const arriveDepth = useMemo(() => arriveDepthMaterial(arriveU), [arriveU]);
   const arriveEpoch = useRef(0);
   useEffect(() => () => arriveDepth.dispose(), [arriveDepth]);
@@ -1958,6 +1994,8 @@ function SpaceWorld({
         mesh.count = n;
       }
       arriveEpoch.current = p.bornEpochMs;
+      // (the present's height, for the inner light: the newest part, or the clock's own slot when nothing is newer)
+      innerU.uInnerTop.value = Math.max(p.top, (p.t / cfg.secPerUnit) * cfg.unit);
       const eg = edges.current;
       if (eg) {
         const g = new THREE.BufferGeometry();
@@ -2333,7 +2371,7 @@ function SpaceWorld({
           receiveShadow
         >
           {kind === "pile" ? <cylinderGeometry args={[0.5, 0.5, 1, 10]} /> : <boxGeometry args={[1, 1, 1]} />}
-          <meshStandardMaterial color={partColors?.[kind] ?? KIND_COLOR[kind]} roughness={kind === "pile" || STEEL.has(kind) ? 0.7 : 1} metalness={0} onBeforeCompile={arriveShader} />
+          <meshStandardMaterial color={partColors?.[kind] ?? KIND_COLOR[kind]} roughness={kind === "pile" || STEEL.has(kind) ? 0.7 : 1} metalness={0} onBeforeCompile={partShader} />
         </instancedMesh>
       ))}
       <lineSegments ref={edges} frustumCulled={false} visible={showEdges}>
@@ -5148,6 +5186,14 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       partPlinth: { value: KIND_COLOR.plinth, label: "기단 (plinth)" },
       partBasement: { value: KIND_COLOR.basement, label: "지하실 (basement)" },
       partPile: { value: KIND_COLOR.pile, label: "말뚝 (pile)" },
+      "속광 (사는 동안 · 시험)": folder(
+        {
+          innerOn: { value: false, label: "켜기 (지금 사람이 머무는 높이의 부재가 안에서 희미하게 밝음 · 아래로 갈수록 꺼짐)" },
+          innerStrength: { value: 0.35, min: 0, max: 2, step: 0.01, label: "세기 (부재 제 색에 곱함 · 흰빛만)" },
+          innerFadeMin: { value: 10, min: 0.5, max: 120, step: 0.5, label: "꺼지는 데 걸리는 시간 (분 · 지금 높이에서 이만큼 아래면 다 꺼짐)" },
+        },
+        { collapsed: false },
+      ),
     }),
     { order: lab ? 7.96 : 1.775, collapsed: true, render: () => isV2 },
   );
@@ -5155,6 +5201,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     () => ({ mass: pc.partMass, slab: pc.partSlab, drip: pc.partDrip, column: pc.partColumn, beam: pc.partBeam, brace: pc.partBrace, plinth: pc.partPlinth, basement: pc.partBasement, pile: pc.partPile }),
     [pc.partMass, pc.partSlab, pc.partDrip, pc.partColumn, pc.partBeam, pc.partBrace, pc.partPlinth, pc.partBasement, pc.partPile],
   );
+  const innerLight = useMemo(() => ({ on: !!pc.innerOn, strength: pc.innerStrength as number, fadeMin: pc.innerFadeMin as number }), [pc.innerOn, pc.innerStrength, pc.innerFadeMin]);
   const walkLook = useMemo<WalkLook>(
     () => ({ walkColor: wlk.walkColor, walkDot: wlk.walkDot, walkKeptOpacity: wlk.walkKeptOpacity, walkWidth: wlk.walkWidth, walkUseDim: wlk.walkUseDim, walkUseFade: wlk.walkUseFade, pipeColor: wtr.pipeColor, pipeRoughness: wtr.pipeRoughness, pipeMetalness: wtr.pipeMetalness, pipeKeptDim: REDESIGN ? 1 : wtr.pipeKeptDim, pipeHoles: wtr.pipeHoles, pipeHoleOnset: wtr.pipeHoleOnset, pipeDarken: wtr.pipeDarken, pipeGrain: wtr.pipeGrain }),
     [wlk.walkColor, wlk.walkDot, wlk.walkKeptOpacity, wlk.walkWidth, wlk.walkUseDim, wlk.walkUseFade, wtr.pipeColor, wtr.pipeRoughness, wtr.pipeMetalness, wtr.pipeKeptDim, wtr.pipeHoles, wtr.pipeHoleOnset, wtr.pipeDarken, wtr.pipeGrain],
@@ -6069,6 +6116,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           walk={walkView}
           walkLook={walkLook}
           partColors={partColors}
+          inner={innerLight}
           arrive={arriveLeave}
           clock={clk}
           local={lab}
