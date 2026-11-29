@@ -29,11 +29,18 @@
  * point shader of its own (a ShaderMaterial on a Points that writes gl_PointSize). That is, as of 2026-11-28:
  *   - the present's plants on the ground: Vegetation's clouds (ParliamentSpace VEG shader);
  *   - Dandelions (seed heads, ghosts, dust), which stand in the present.
- * Left as they are, marked userData.noPointLod (no far side under such a mark, never in the frame — only a hero shot's
- * copies, below, so their finest dots stay in a still: the hero shot session, 2026-11-29): THE FUTURE LAYER, all of it
- * (the artist, 2026-11-28: "이거 미래 층에는 적용되면 안 됨" — FutureVillage and FutureUnder stand in marked groups); THE
- * VEGETATION ON THE BUILDINGS ("건물 식생에도 적용 안 되게 해줘" — the gathered plants' points). And points with a size on
- * the screen (no size attenuation — the walkways' end dots).
+ * Left out of the far side, marked userData.noPointLod: THE FUTURE LAYER, all of it (the artist, 2026-11-28: "이거 미래
+ * 층에는 적용되면 안 됨" — FutureVillage and FutureUnder stand in marked groups); THE VEGETATION ON THE BUILDINGS ("건물
+ * 식생에도 적용 안 되게 해줘" — the gathered plants' points). They get the PIXEL part alone (below: the look pixel's floor,
+ * a hero still's copies) — before 2026-11-29 nothing, so the finest of them all but vanished in a still (a green tuft on a
+ * roof on the screen, gone in the PNG). Points with a size on the screen (no size attenuation — the walkways' end dots)
+ * are three's own CSS pixels already: left alone.
+ *
+ * THE LOOK PIXEL'S FLOOR (pixelLook.ts — the artist, 2026-11-29: "왜 화면 픽셀 배율 따라서 화면이 이렇게 많이 바뀌어?"):
+ * a GPU draws no point under one DEVICE pixel, so at a pixel ratio of 2 the finest dots covered a quarter of what they
+ * did at 1 — the greenery a quarter as green. Every patched point is drawn at least one LOOK pixel wide (uPlodPx device
+ * pixels, the renderer's ratio over the wall's 1): the same green at any ratio. A hero still covers the same look pixel
+ * with its copies instead (finer: startPointShot).
  *
  * How: a few lines at the end of each one's shaders (its own onBeforeCompile kept, run first), found by walking the scene
  * once a second; a material its component replaces, or whose hook React sets again, is patched again then. The
@@ -51,6 +58,7 @@ import { useControls } from "leva";
 import { BlendFunction, Effect, EffectAttribute } from "postprocessing";
 import * as THREE from "three";
 import { savable } from "./levaSave";
+import { lookPx } from "./pixelLook";
 
 /** Where the knobs are: a folder in the vegetation's (ParliamentSpace VEG_GROUP — they act on the present's greenery
  *  only), saved with it; what was saved in the group they had before is read until something is saved here. */
@@ -66,6 +74,8 @@ const pointLodU = {
   uPlodOn: { value: 0 },
   uPlodMax: { value: 3 },
   uPlodShot: { value: 1 },
+  /** device pixels per look pixel (pixelLook.ts): the floor of every patched point and the far frame's pixel */
+  uPlodPx: { value: 1 },
   uPlodView: { value: new THREE.Vector2(1, 1) },
   uPlodOccTex: { value: null as THREE.Texture | null },
   /** 1 while the small frame is being drawn (PointFrameEffect): the far points draw there, hidden behind the wall */
@@ -100,15 +110,6 @@ const copyU = (m: THREE.Material): { value: number } => {
   if (!u) copyUs.set(m, (u = { value: 0 }));
   return u;
 };
-/** 1 for the points marked out of the far greenery (userData.noPointLod — the future layer, the plants on the
- *  buildings): they keep the hero shot's copies and nothing else of this (the hero shot session, 2026-11-29: "a green
- *  tuft on a roof on the screen was gone in the still"). One per material, its copies' too. */
-const onlyUs = new WeakMap<THREE.Material, { value: number }>();
-const onlyU = (m: THREE.Material): { value: number } => {
-  let u = onlyUs.get(m);
-  if (!u) onlyUs.set(m, (u = { value: 0 }));
-  return u;
-};
 
 /** A material as another draw of the same points: the same hooks and key (the same program), its own uniforms object
  *  for a point shader of its own (its live uniforms shared, not copied). */
@@ -124,6 +125,8 @@ export function pointShotView(w: number, h: number): void {
   pointLodU.uPlodView.value.set(Math.max(1, w), Math.max(1, h));
 }
 
+/** A hero still's copies: `r` = the still's device pixels per look pixel (pixelLook.ts — its own pixel ratio over the
+ *  wall's 1), the look pixel each finest point covers on the screen. */
 export function startPointShot(scene: THREE.Object3D, r: number): () => void {
   const R = Number.isFinite(r) ? Math.max(1, r) : 1;
   pointLodU.uPlodShot.value = R;
@@ -132,9 +135,9 @@ export function startPointShot(scene: THREE.Object3D, r: number): () => void {
   const made: { p: THREE.Points; m: THREE.Material }[] = [];
   if (n > 1) {
     const hosts: THREE.Points[] = [];
-    // (the marked-out points too: patched for the copies alone — onlyU)
     scene.traverse((o) => {
       const pts = o as THREE.Points;
+      // (the far side's points and the marked ones alike — the gathered plants, the future layer: their pixel part)
       if (!pts.isPoints || pts.userData.plodCopy || Array.isArray(pts.material) || !patched.has(pts.material)) return;
       hosts.push(pts);
     });
@@ -144,7 +147,6 @@ export function startPointShot(scene: THREE.Object3D, r: number): () => void {
         // (the same program, built once; only its copy's number is its own)
         const cm = copyMaterial(m);
         copyUs.set(cm, { value: c });
-        onlyUs.set(cm, onlyU(m));
         const p = new THREE.Points(pts.geometry, cm);
         Object.assign(p.userData, { plodCopy: c, noPointLod: true });
         p.frustumCulled = pts.frustumCulled;
@@ -165,15 +167,38 @@ export function startPointShot(scene: THREE.Object3D, r: number): () => void {
   };
 }
 
-const HEAD = "uniform float uPlodOn, uPlodOnly, uPlodMax, uPlodShot, uPlodCopy, uPlodOccOn, uPlodSplit, uPlodFrom, uPlodTo, uPlodFade, uPlodFrameScale;\nuniform vec2 uPlodView;\nvarying float vPlodLight;\n";
+const HEAD = "uniform float uPlodOn, uPlodMax, uPlodShot, uPlodPx, uPlodCopy, uPlodOccOn, uPlodSplit, uPlodFrom, uPlodTo, uPlodFade, uPlodFrameScale;\nuniform vec2 uPlodView;\nvarying float vPlodLight;\n";
+/** A hero still's copies (startPointShot) — shared by the far side's points and the marked ones. */
+const COPIES = `
+  // A HERO SHOT'S FINER PIXELS (startPointShot): at its own size, in as many scattered copies as it takes to cover what the
+  // look pixel covered (uPlodShot of the still's pixels; copy 0 where it is; the rest within about that pixel's width;
+  // the ones not needed left out)
+  if ( uPlodShot > 1.0 && abs( gl_Position.x ) < 1.5 * gl_Position.w ) {
+    float plodS = max( gl_PointSize, 1.0 );
+    float plodN = ceil( uPlodShot * uPlodShot / ( plodS * plodS ) - 0.001 );
+    if ( uPlodCopy > plodN - 0.5 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
+    else if ( uPlodCopy > 0.5 ) {
+      uint plodK = ( uint( gl_VertexID ) * 2654435761u ) ^ ( uint( uPlodCopy ) * 2246822519u + 3266489917u );
+      plodK = ( plodK ^ ( plodK >> 15u ) ) * 2246822519u;
+      plodK = plodK ^ ( plodK >> 13u );
+      vec2 plodR = vec2( float( plodK & 65535u ), float( plodK >> 16u ) ) / 65535.0 - 0.5;
+      gl_Position.xy += plodR * ( 1.4 * uPlodShot ) * 2.0 / uPlodView * gl_Position.w;
+    }
+  }
+`;
+const FLOOR = `
+  // THE LOOK PIXEL'S FLOOR (pixelLook.ts): no point under one look pixel (uPlodPx device pixels — a GPU's own floor is one
+  // device pixel, a quarter of the look's at a ratio of 2); a hero still covers it with its copies instead; a point
+  // drawn 0 wide (hidden by its own shader) stays hidden; not in the far side's small frame (its own pixel, above)
+  if ( uPlodShot <= 1.0 && uPlodOccOn < 0.5 && gl_PointSize > 0.0 ) gl_PointSize = max( gl_PointSize, uPlodPx );
+`;
 const TAIL = `
   // ONE RULE BY DISTANCE (PointLod.tsx): a share of the points by distance — none before 시작, all past 끝 — is the far
-  // side (by a hash of each point, so the change is gradual); t is where in the range it stands. (None for the points
-  // marked out — uPlodOnly: the hero shot's copies alone.)
+  // side (by a hash of each point, so the change is gradual); t is where in the range it stands
   vPlodLight = 1.0;
   float plodT = 0.0;
   bool plodFar = false;
-  if ( uPlodOn > 0.5 && uPlodOnly < 0.5 && abs( gl_Position.x ) < 1.5 * gl_Position.w ) {
+  if ( uPlodOn > 0.5 && abs( gl_Position.x ) < 1.5 * gl_Position.w ) {
     plodT = smoothstep( uPlodFrom, max( uPlodFrom + 1.0, uPlodTo ), gl_Position.w );
     uint plodQ = uint( gl_VertexID ) * 3266489917u + 668265263u;
     plodQ = ( plodQ ^ ( plodQ >> 15u ) ) * 2246822519u;
@@ -189,20 +214,7 @@ const TAIL = `
     if ( float( plodH ) * ( 1.0 / 4294967296.0 ) * plodG * plodG > 1.0 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
     else gl_PointSize *= plodG;
   }
-  // A HERO SHOT'S FINER PIXELS (startPointShot): at its own size, in as many scattered copies as it takes to cover what the
-  // screen's pixel covered (copy 0 where it is; the rest within about that pixel's width; the ones not needed left out)
-  if ( uPlodShot > 1.0 && abs( gl_Position.x ) < 1.5 * gl_Position.w ) {
-    float plodS = max( gl_PointSize, 1.0 );
-    float plodN = ceil( uPlodShot * uPlodShot / ( plodS * plodS ) - 0.001 );
-    if ( uPlodCopy > plodN - 0.5 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
-    else if ( uPlodCopy > 0.5 ) {
-      uint plodK = ( uint( gl_VertexID ) * 2654435761u ) ^ ( uint( uPlodCopy ) * 2246822519u + 3266489917u );
-      plodK = ( plodK ^ ( plodK >> 15u ) ) * 2246822519u;
-      plodK = plodK ^ ( plodK >> 13u );
-      vec2 plodR = vec2( float( plodK & 65535u ), float( plodK >> 16u ) ) / 65535.0 - 0.5;
-      gl_Position.xy += plodR * ( 1.4 * uPlodShot ) * 2.0 / uPlodView * gl_Position.w;
-    }
-  }
+` + COPIES + `
   // 2 · NEAR IN THE WALL'S RENDER, THE FAR SIDE IN THE SMALL FRAME (PointFrame): each point drawn once, and there smaller
   // by the frame's scale, its light kept (a point under one of the frame's pixels is drawn one wide, dimmed by what it
   // covers: the screen's one-pixel floor counted in), paler the further (3 · mass or fade is the frame's, CLUMP_FRAG)
@@ -211,12 +223,16 @@ const TAIL = `
       if ( plodFar ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
     } else if ( !plodFar || uPlodCopy > 0.5 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
     else {
-      float plodF = max( gl_PointSize, uPlodShot ) * uPlodFrameScale;
+      float plodF = max( gl_PointSize, uPlodPx ) * uPlodFrameScale;
       gl_PointSize = max( plodF, 1.0 );
       vPlodLight = min( 1.0, plodF * plodF ) * ( 1.0 - uPlodFade * plodT );
     }
   }
-`;
+` + FLOOR;
+/** The marked points (the gathered plants, the future layer): the pixel part alone — no far side, no small frame. */
+const TAIL_PX = `
+  vPlodLight = 1.0;
+` + COPIES + FLOOR;
 /** The fragment side: in the small frame, the points hide where the wall's own picture is nearer (PointFrame), and
  *  carry the light the vertex side gave them (premultiplied: colour and coverage together). */
 const FRAG_HEAD = "uniform sampler2D uPlodOccTex;\nuniform float uPlodOccOn;\nuniform vec2 uPlodOccRes;\nvarying float vPlodLight;\n";
@@ -233,11 +249,10 @@ function lodShader(shader: Shader, m: THREE.Material): void {
   const end = vs.lastIndexOf("}");
   if (end < 0 || !vs.includes("gl_PointSize")) return;
   Object.assign(shader.uniforms, pointLodU);
-  // (each material its own copy's number — a hero shot's copies are materials of their own: startPointShot — and
-  // whether it is marked out)
+  // (each material its own copy's number — a hero shot's copies are materials of their own: startPointShot)
   shader.uniforms.uPlodCopy = copyU(m);
-  shader.uniforms.uPlodOnly = onlyU(m);
-  shader.vertexShader = HEAD + vs.slice(0, end) + TAIL + vs.slice(end);
+  // (the marked points — m.userData.plodPx, set by ensure and carried by a still's copies, clones — the pixel part alone)
+  shader.vertexShader = HEAD + vs.slice(0, end) + (m.userData.plodPx === true ? TAIL_PX : TAIL) + vs.slice(end);
   const fs = shader.fragmentShader;
   const main = /void\s+main\s*\(\s*\)\s*\{/.exec(fs);
   const close = fs.lastIndexOf("}");
@@ -262,12 +277,18 @@ function wanted(m: THREE.Material): boolean {
   return !!(m as THREE.ShaderMaterial).isShaderMaterial && /gl_PointSize/.test((m as THREE.ShaderMaterial).vertexShader);
 }
 
-/** Patches `m` (again, if its hook or key was set back); true when its shader must be built anew. */
-function ensure(m: THREE.Material): boolean {
+/** Patches `m` (again, if its hook or key was set back) — `px`: a marked point's, the pixel part alone (TAIL_PX); true
+ *  when its shader must be built anew. */
+function ensure(m: THREE.Material, px = false): boolean {
   const had = patched.get(m);
   const hookLost = !had || m.onBeforeCompile !== had.compile;
   const keyLost = !had || m.customProgramCacheKey !== had.key;
-  if (!hookLost && !keyLost) return false;
+  const modeChanged = (m.userData.plodPx === true) !== px;
+  if (modeChanged) m.userData.plodPx = px;
+  if (!hookLost && !keyLost) {
+    if (modeChanged) m.needsUpdate = true;
+    return modeChanged;
+  }
   let compile = had?.compile;
   let prevText = had?.prevText ?? "";
   if (hookLost || !compile) {
@@ -287,11 +308,11 @@ function ensure(m: THREE.Material): boolean {
     base = cur !== THREE.Material.prototype.customProgramCacheKey ? cur : null;
   }
   const b = base, t = prevText;
-  const key = b ? () => `${b.call(m)}|plod` : () => `${t}|plod`;
+  const key = b ? () => `${b.call(m)}|plod${m.userData.plodPx === true ? "px" : ""}` : () => `${t}|plod${m.userData.plodPx === true ? "px" : ""}`;
   m.customProgramCacheKey = key;
   patched.set(m, { compile, key, base, prevText });
-  if (hookLost) m.needsUpdate = true;
-  return hookLost;
+  if (hookLost || modeChanged) m.needsUpdate = true;
+  return hookLost || modeChanged;
 }
 
 /** THE FRAME'S LOOK (the knobs of PointLod, read by PointFrameEffect) and whether the effect is in the composer now. */
@@ -448,9 +469,9 @@ class PointFrameEffect extends Effect {
     renderer.shadowMap.autoUpdate = shadowAuto;
     renderer.shadowMap.needsUpdate = shadowNeed;
     renderer.setClearColor(this.clear, clearA);
-    // 2 · SOFTENED WIDELY (the knob in the screen's pixels; the frame has FRAME_SCALE as many; a hero shot's still more):
-    // how dense the far greenery looks
-    const rW = Math.max(0, frame.far) * 0.25 * pointLodU.uPlodShot.value * FRAME_SCALE;
+    // 2 · SOFTENED WIDELY (the knob in look pixels — pixelLook.ts: uPlodPx device pixels each, at any ratio and in a hero
+    // still alike; the frame has FRAME_SCALE as many): how dense the far greenery looks
+    const rW = Math.max(0, frame.far) * 0.25 * pointLodU.uPlodPx.value * FRAME_SCALE;
     const blur = rW > 0.01;
     let far: THREE.Texture = this.rt.texture;
     if (blur) far = this.soften(renderer, far, this.fB, this.fA, rW);
@@ -537,6 +558,8 @@ export function PointLod() {
     [],
   );
   useFrame((state) => {
+    // (device pixels per look pixel: the floor of every patched point, the far frame's pixel — pixelLook.ts)
+    pointLodU.uPlodPx.value = lookPx(state.gl);
     pointLodU.uPlodOn.value = k.on ? 1 : 0;
     pointLodU.uPlodMax.value = Math.max(1, k.max);
     Object.assign(frame, { want: k.on, far: k.blurFar, from: k.blurFrom, to: k.blurTo, fade: k.blurFade, clump: k.clump, clumpAt: k.clumpAt });
@@ -553,41 +576,38 @@ export function PointLod() {
     const now = performance.now();
     if (now - last.current < 1000) return;
     last.current = now;
-    let n = 0, fresh = 0;
+    let n = 0, fresh = 0, px = 0;
     const seen = new Set<THREE.Points>();
-    const mats = new Set<THREE.Material>(), marked = new Set<THREE.Material>();
-    // (a marked object and everything in it — the future layer, the plants on the buildings — is patched for a hero
-    // shot's copies alone: no far side, never in the frame; a hero shot's own copies are passed over)
+    // (a marked object and everything in it — userData.noPointLod: the future layer, the gathered plants — gets the pixel part
+    // alone and stays out of the far side's frame; a still's copies are left to it)
     const walk = (o: THREE.Object3D, out: boolean): void => {
-      if (o.userData.plodCopy) return;
-      const mine = out || !!o.userData.noPointLod;
+      const marked = out || !!o.userData.noPointLod;
       const pts = o as THREE.Points, m = pts.material;
-      if (pts.isPoints && !Array.isArray(m) && wanted(m)) {
+      if (marked) {
+        if (pts.isPoints && !pts.userData.plodCopy && !Array.isArray(m) && wanted(m)) {
+          px++;
+          if (ensure(m, true)) fresh++;
+        }
+      } else if (pts.isPoints && !Array.isArray(m) && wanted(m)) {
+        n++;
         if (ensure(m)) fresh++;
-        mats.add(m);
-        if (mine) marked.add(m);
-        else {
-          n++;
-          seen.add(pts);
-          if (!hosts.current.has(pts)) {
-            const own = pts.layers.mask & ~(1 << POINT_LAYER);
-            hosts.current.set(pts, own || 1);
-            if (inFrame) pts.layers.mask = (own || 1) | (1 << POINT_LAYER);
-          }
+        seen.add(pts);
+        if (!hosts.current.has(pts)) {
+          const own = pts.layers.mask & ~(1 << POINT_LAYER);
+          hosts.current.set(pts, own || 1);
+          if (inFrame) pts.layers.mask = (own || 1) | (1 << POINT_LAYER);
         }
       }
-      for (const c of o.children) walk(c, mine);
+      for (const c of o.children) walk(c, marked);
     };
     walk(scene, false);
-    // (a material drawn both inside a mark and outside it is the mark's)
-    for (const m of mats) onlyU(m).value = marked.has(m) ? 1 : 0;
     // (gone from the scene, or now under a mark: its own layers back, and off the list)
     for (const [pts, mask] of hosts.current) {
       if (seen.has(pts)) continue;
       pts.layers.mask = mask;
       hosts.current.delete(pts);
     }
-    (window as unknown as { __pointLod?: unknown }).__pointLod = { on: k.on, materials: n, marked: marked.size, patchedNow: fresh, frame: inFrame };
+    (window as unknown as { __pointLod?: unknown }).__pointLod = { on: k.on, materials: n, pixelOnly: px, patchedNow: fresh, frame: inFrame, px: pointLodU.uPlodPx.value };
   });
   return null;
 }

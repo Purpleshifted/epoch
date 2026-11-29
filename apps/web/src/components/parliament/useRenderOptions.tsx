@@ -777,14 +777,16 @@ class StillNoiseEffect extends Effect {
   constructor() {
     super(
       "StillNoiseEffect",
-      // (uCell: the grain's grain in pixels — 1 on the screen, as before; a hero shot drawn at a larger ratio sets it to
-      // that ratio over the screen's, so its grain is as coarse as the screen's: HeroShot.tsx)
+      // (uCell: the grain's grain in device pixels — 1, the finest, at any pixel ratio and in a hero still alike: more
+      // grains in more pixels, never larger ones (the artist, 2026-11-29: "그레인 알갱이 두 배 되는 건 별로다", "히어로샷에서도
+      // 그레인 알갱이가 늘어나는 건 몰라도 커지는 건 의도랑 다른듯"; before, a still set its ratio over the mode's 2))
       "uniform float uCell;\nvoid mainImage(const in vec4 inputColor,const in vec2 uv,out vec4 outputColor){vec2 q=uCell>1.001?(floor(uv*resolution/uCell)+0.5)*uCell/resolution:uv;vec3 noise=vec3(rand(q*1.618+0.137));outputColor=vec4(min(inputColor.rgb*noise,vec3(1.0)),inputColor.a);}",
       { blendFunction: BlendFunction.SCREEN, uniforms: new Map([["uCell", new THREE.Uniform(1)]]) },
     );
   }
 }
 
+/** `cell`: the grain's cell in device pixels (1 = the finest — the wall's, the screen's and a hero still's). */
 export function StillNoise({ opacity, cell = 1 }: { opacity: number; cell?: number }) {
   const effect = useMemo(() => new StillNoiseEffect(), []);
   useEffect(() => () => effect.dispose(), [effect]);
