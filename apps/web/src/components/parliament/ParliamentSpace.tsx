@@ -798,9 +798,10 @@ function fuseDepthMaterial(u: FuseUniforms): THREE.MeshDepthMaterial {
   const m = new THREE.MeshDepthMaterial();
   m.customProgramCacheKey = () => "fuse-depth";
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, u);
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>${FUSE_GROW_VERT_HEAD}`).replace("#include <begin_vertex>", `#include <begin_vertex>${FUSE_GROW_VERT_BODY}`);
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>${FUSE_GONE_FRAG_HEAD}`).replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\nif ( vGrow < 0.15 ) discard;${FUSE_GONE_FRAG_BODY}`);
+    Object.assign(shader.uniforms, u, boneU);
+    // (…and the pores cut through the bone are cut through its shadow too — boneLook.ts boneCutAt)
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vCutPos;${FUSE_GROW_VERT_HEAD}`).replace("#include <begin_vertex>", `#include <begin_vertex>${FUSE_GROW_VERT_BODY}\nvCutPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;`);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vCutPos;${BONE_GLSL}${FUSE_GONE_FRAG_HEAD}`).replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\nif ( vGrow < 0.15 ) discard;\nif ( boneCutAt( vCutPos ) > 0.0 ) discard;${FUSE_GONE_FRAG_BODY}`);
   };
   return m;
 }
@@ -917,6 +918,9 @@ function makeResinMaterial(u: FuseUniforms, fade?: FuseFade): THREE.MeshPhysical
     Object.assign(shader.uniforms, boneU);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>${BONE_GLSL}`)
+      // THE PORES CUT THROUGH (boneLook.ts boneCutAt): the near side only — what is seen through a pore is the shell's
+      // far side, whole and dark (the pore's inside); its rim is bonePattern's dented, darker band
+      .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif ( gl_FrontFacing && boneCutAt( vFusePos ) > 0.0 ) discard;")
       .replace(
         "#include <emissivemap_fragment>",
         // (round the holes the fossil's going eats, a band where it is porous — the going's own noise, as FUSE_GONE_FRAG_BODY)
@@ -930,7 +934,7 @@ function makeResinMaterial(u: FuseUniforms, fade?: FuseFade): THREE.MeshPhysical
       .replace("#include <color_fragment>", "#if defined( USE_COLOR )\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), clamp( vColor.rgb / 0.42, 0.0, 1.2 ), uShade );\n#endif")
       .replace(
         "#include <dithering_fragment>",
-        "#include <dithering_fragment>\nif ( uRim > 0.0 ) {\n\tfloat fres = pow( 1.0 - saturate( dot( normalize( vViewPosition ), normal ) ), 3.0 );\n\tgl_FragColor.rgb += uRim * fres;\n\tgl_FragColor.a = max( gl_FragColor.a, fres * 0.9 );\n}",
+        "#include <dithering_fragment>\nif ( uBoneCut > 0.0 && !gl_FrontFacing ) gl_FragColor.rgb *= 1.0 - clamp( uBoneCutDark, 0.0, 1.0 );\nif ( uRim > 0.0 ) {\n\tfloat fres = pow( 1.0 - saturate( dot( normalize( vViewPosition ), normal ) ), 3.0 );\n\tgl_FragColor.rgb += uRim * fres;\n\tgl_FragColor.a = max( gl_FragColor.a, fres * 0.9 );\n}",
       );
   };
   return m;
@@ -5642,6 +5646,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           boneMass: { value: 1, min: 0, max: 1, step: 0.05, label: "뼈 — 무늬 · 빛 (화석이 된 것에만 · 색은 그대로 · 0 = 끔)" },
           bonePores: { value: 0.6, min: 0, max: 1, step: 0.05, label: "뼈 — 해면질 구멍 (0 = 매끈 … 1 = 구멍마다 짙음)" },
           bonePoreClump: { value: 0, min: 0, max: 1, step: 0.05, label: "뼈 — 해면질 구멍이 몰린 정도 (0 = 고르게 퍼짐 … 1 = 군데군데 몰리고 사이는 매끈)" },
+          boneCut: { value: 0, min: 0, max: 1, step: 0.05, label: "뼈 — 해면질 구멍 뚫림 (0 = 지금처럼 파이기만 … 1 = 모든 구멍이 뚫림 · 화석을 다시 만들지 않음)" },
+          boneCutShare: { value: 0.6, min: 0.1, max: 1, step: 0.05, label: "뼈 — 뚫리는 몫 (구멍 가운데 얼마나 · 나머지는 파인 가장자리)" },
+          boneCutDark: { value: 0.7, min: 0, max: 1, step: 0.05, label: "뼈 — 뚫린 구멍 속 어둡기 (안쪽 면 · 1 = 검게)" },
           bonePoreSize: { value: 0.35, min: 0.05, max: 2, step: 0.01, label: "뼈 — 구멍의 크기 (월드)" },
           boneFill: { value: 0.25, min: 0, max: 1, step: 0.05, label: "뼈 — 속빛 (빛이 조금 지나오는 듯 · 그늘을 덜어 줌)" },
           boneWrap: { value: 0.5, min: 0, max: 1, step: 0.05, label: "뼈 — 빛이 그늘 쪽으로 감겨 듦 (반투명 · 보송함)" },
@@ -5857,6 +5864,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     boneU.uBoneWays.value = fu.boneMass > 0 ? 1 : 0;
     boneU.uBonePores.value = fu.bonePores;
     boneU.uBonePoreClump.value = fu.bonePoreClump;
+    boneU.uBoneCut.value = fu.boneCut;
+    boneU.uBoneCutShare.value = fu.boneCutShare;
+    boneU.uBoneCutDark.value = fu.boneCutDark;
     boneU.uBonePoreSize.value = fu.bonePoreSize;
     boneU.uBoneFill.value = fu.boneFill;
     boneU.uBoneWrap.value = fu.boneWrap;
@@ -5864,7 +5874,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     boneU.uBoneWarm.value.set(fu.boneWarm);
     boneU.uSeeBase.value = fu.boneSee;
     boneU.uSeeParts.value = fu.boneSeeParts;
-  }, [fu.boneMass, fu.bonePores, fu.bonePoreClump, fu.bonePoreSize, fu.boneFill, fu.boneWrap, fu.boneRim, fu.boneWarm, fu.boneSee, fu.boneSeeParts]);
+  }, [fu.boneMass, fu.bonePores, fu.bonePoreClump, fu.boneCut, fu.boneCutShare, fu.boneCutDark, fu.bonePoreSize, fu.boneFill, fu.boneWrap, fu.boneRim, fu.boneWarm, fu.boneSee, fu.boneSeeParts]);
   const rnd = useControls(
     "렌더 · 성능",
     savable("렌더 · 성능", {

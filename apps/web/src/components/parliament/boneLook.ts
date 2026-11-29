@@ -74,6 +74,12 @@ export const boneU = {
   /** how much the pores GATHER in patches (the artist, 2026-11-28: "해면질 텍스처 몰린 정도도 조절할 수 있게 해줘"):
    *  0 = spread evenly (as before), 1 = all in patches with smooth bone between */
   uBonePoreClump: { value: 0 },
+  /** THE PORES CUT THROUGH (the artist, 2026-11-29: "화석 해면질 구멍 실제로 '파이도록'" → "구멍 실제로 뚫는 거"): how
+   *  many of the pores go through (0 = none: only dented, as before … 1 = all), the share of a pore's middle that is
+   *  cut (its rim stays the dented, darker band), and how dark the inside seen through it is (the shell's far side). */
+  uBoneCut: { value: 0 },
+  uBoneCutShare: { value: 0.6 },
+  uBoneCutDark: { value: 0.7 },
   uBonePoreSize: { value: 0.35 },
   uBoneFill: { value: 0.25 },
   /** the mass (1 = bone instead of the resin's colour), the pipes and the ways (how much of them turns, 0 … 1) */
@@ -84,6 +90,7 @@ export const boneU = {
 
 /** The bone's colour at a point (GLSL): ivory, its pores dark and stained, more stained the older (0 … 1). */
 export const BONE_GLSL = `
+uniform float uBoneCut, uBoneCutShare, uBoneCutDark;
 uniform float uBonePores, uBonePoreClump, uBonePoreSize, uBoneFill, uBoneMass, uBonePipes, uBoneWays, uBoneWrap, uBoneRim;
 uniform vec3 uBoneWarm;
 uniform float uSeeBase, uSeeParts;
@@ -100,6 +107,21 @@ float bonePattern( vec3 wp, float band ) {
   float pore = ( 1.0 - smoothstep( 0.06 + 0.12 * band, 0.3 + 0.2 * band, c.x ) ) * open;
   float fine = texture( uBoneTex, wp / max( 0.02, uBonePoreSize ) * 0.6 + 0.37 ).r;
   return ( 1.0 - 0.6 * pore ) * ( 1.0 - 0.3 * band ) * ( 0.95 + 0.1 * smoothstep( 0.0, 0.1, c.y ) ) * ( 0.96 + 0.08 * fine );
+}
+// THE PORES CUT THROUGH (uBoneCut): > 0 inside the circle cut out of a pore's middle, < 0 outside it (in cells). The
+// same cells as bonePattern's, so the cut lies in the middle of a dark pore and its rim is the dented band; which
+// pores go through is a slow noise of the same texture (whole patches of pores, the cut circle shrinking smoothly at
+// their edge — round, never a shard). -1 when nothing is cut.
+float boneCutAt( vec3 wp ) {
+  if ( uBoneCut <= 0.0 || uBoneMass <= 0.0 ) return -1.0;
+  vec3 q = wp / max( 0.02, uBonePoreSize );
+  float d = texture( uBoneTex, q * 0.125 ).r * 1.2;
+  float patchD = texture( uBoneTex, q * 0.025 + 0.53 ).r * 1.2;
+  float patchM = 1.0 - smoothstep( 0.22, 0.6, patchD );
+  float open = clamp( uBonePores * mix( 1.0, 1.8 * patchM, uBonePoreClump ), 0.0, 1.0 );
+  float sel = clamp( texture( uBoneTex, q * 0.06 + 0.29 ).r * 1.2 / 0.9, 0.0, 1.0 );
+  float take = 1.0 - smoothstep( uBoneCut - 0.1, uBoneCut + 0.1, sel );
+  return 0.3 * clamp( uBoneCutShare, 0.0, 1.0 ) * sqrt( open ) * take - d;
 }
 `;
 
