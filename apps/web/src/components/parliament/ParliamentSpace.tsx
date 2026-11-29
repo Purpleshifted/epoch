@@ -112,7 +112,8 @@ import { futureOnly } from "@/lib/parliament/futureOnly";
 import { DEFAULT_ERODE, erosionAt, fossilWaitSec, type ErodeConfig } from "@/lib/parliament/erode";
 import { useTicker } from "./useTicker";
 import { LEVA_THEME, useFoldControls, useNatureControls, useWorld, useKeepWindowControl } from "./useWorld";
-import { applyValues, presetSource, reloadSaved, savable, showNote } from "./levaSave";
+import { applyValues, presetSource, reloadSaved, savable, showNote, writeGroup } from "./levaSave";
+import { PRESETS_CHANGED, presetRows, type PresetRow } from "./levaPresets";
 import { LevelsPass, RenderLights, RenderTuning, StillNoise, TonePass, useRenderOptions } from "./useRenderOptions";
 import { HeroCapture, HeroFrame, useHeroShot } from "./HeroShot";
 import { EXHIBITION_FUSION, FUSION_PRESETS } from "@/presets/exhibitionFusion";
@@ -3178,6 +3179,10 @@ const TEST_PERF_KEY = "parliament.testPerf";
 /** Whether the camera goes up with the rising block (세계 › 카메라가 올라가는 덩어리를 따라감), kept in this browser. */
 const CAM_RISE_KEY = "parliament.camRise";
 const TEST_PERF_OPTIONS: Record<string, TestPerf> = { "끔 (저장된 화질 그대로)": "off", "가볍게 (해상도 1× · AO · 그림자 · 굴절 끔)": "light", "아주 가볍게 (해상도 0.6× · 식생 점 1/3까지)": "min" };
+/** A choice of the test render that is one of the 렌더 folder's named presets: this, then the preset's name. */
+const TEST_PRESET = "preset:";
+/** The folder whose named presets the test render lists. */
+const RENDER_GROUP = "렌더";
 const useControls: typeof useLevaControls = ((...args: unknown[]) => {
   if (REDESIGN && typeof args[0] === "string") {
     const hide = { render: () => false };
@@ -4512,6 +4517,8 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   const perfFirst = useMemo<TestPerf>(() => {
     try {
       const q = params.get("perf") ?? window.localStorage.getItem(TEST_PERF_KEY);
+      // (a 렌더 preset kept as the choice: listed by its value until the list has come — Leva adds a value it lacks)
+      if (q?.startsWith(TEST_PRESET)) return q as TestPerf;
       return q === "light" || q === "min" ? q : "off";
     } catch {
       return "off";
@@ -4529,16 +4536,80 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
       return false;
     }
   }, []);
+  // THE 렌더 FOLDER'S NAMED PRESETS AS TEST RENDERS (the artist, 2026-11-29: "레바에서 프리셋으로 저장한 게 테스트
+  // 렌더에서 떴으면 좋겠어. 그래야 자동적용 되도록 하지"). Every preset saved with 렌더's `프리셋…` is a choice here: picked,
+  // its values go on the 렌더 knobs at once — and again on every load of this browser, as the test render is kept here
+  // (never on the exhibition wall, ?ui=0, where the test render is always off: the wall opens with 렌더's own save).
+  // The picture is then the preset's, drawn as saved (no lighter test mode on top). Back to 끔: 렌더's saved values.
+  const [renderPresets, setRenderPresets] = useState<PresetRow[]>([]);
+  useEffect(() => {
+    if (!isV2 || hideUi) return;
+    let live = true;
+    const load = () =>
+      void presetRows(RENDER_GROUP)
+        .then((rows) => live && setRenderPresets(rows))
+        .catch(() => {
+          /* no presets server here: the three modes alone */
+        });
+    load();
+    const on = (e: Event) => {
+      if ((e as CustomEvent<{ group?: string }>).detail?.group === RENDER_GROUP) load();
+    };
+    window.addEventListener(PRESETS_CHANGED, on);
+    return () => {
+      live = false;
+      window.removeEventListener(PRESETS_CHANGED, on);
+    };
+  }, [isV2, hideUi]);
+  const testOptions = useMemo(() => {
+    const o: Record<string, string> = { ...TEST_PERF_OPTIONS };
+    for (const r of renderPresets) o[`렌더 프리셋 · ${r.name} (렌더 폴더에 자동 적용)`] = `${TEST_PRESET}${r.name}`;
+    return o;
+  }, [renderPresets]);
+  // (the choices change when a preset is saved or deleted: each knob keeps what it stands at)
+  const worldNow = useRef<{ testPerf: string; camRise: boolean }>({ testPerf: perfFirst, camRise: camRiseFirst });
   const world = useLevaControls(
     "세계",
     {
       "지우고 다시 생성하기": button(() => resetWorld.current()),
-      testPerf: { options: TEST_PERF_OPTIONS, value: perfFirst, label: "테스트 렌더 (가볍게)" },
-      camRise: { value: camRiseFirst, label: "카메라가 올라가는 덩어리를 따라감 (끄면 카메라는 둔 자리에 그대로)" },
+      testPerf: { options: testOptions, value: worldNow.current.testPerf, label: "테스트 렌더 (가볍게 · 또는 렌더 프리셋)" },
+      camRise: { value: worldNow.current.camRise, label: "카메라가 올라가는 덩어리를 따라감 (끄면 카메라는 둔 자리에 그대로)" },
     },
     { order: 0.4, render: () => isV2 },
+    [testOptions],
   );
-  const testPerf: TestPerf = hideUi ? "off" : (world.testPerf as TestPerf);
+  worldNow.current = { testPerf: world.testPerf as string, camRise: world.camRise as boolean };
+  const testChoice = world.testPerf as string;
+  const testPreset = !hideUi && testChoice.startsWith(TEST_PRESET) ? testChoice.slice(TEST_PRESET.length) : null;
+  const testPerf: TestPerf = hideUi || testPreset !== null ? "off" : (testChoice as TestPerf);
+  const presetOn = useRef<string | null>(null);
+  useEffect(() => {
+    if (!testPreset) {
+      // (from a preset back to a mode: the 렌더 knobs as saved)
+      if (presetOn.current !== null) reloadSaved(RENDER_GROUP);
+      presetOn.current = null;
+      return;
+    }
+    const row = renderPresets.find((r) => r.name === testPreset);
+    if (!row) return; // (the list has not come yet, or the preset was deleted: the knobs as they are)
+    const tag = `${row.name}@${row.updatedAt}`;
+    if (presetOn.current === tag) return;
+    let raf = 0;
+    let tries = 0;
+    const put = () => {
+      const res = writeGroup(RENDER_GROUP, row.roots);
+      // (the 렌더 knobs may not be in the store yet on the first frames)
+      if (res.applied === 0 && tries++ < 60) {
+        raf = requestAnimationFrame(put);
+        return;
+      }
+      presetOn.current = tag;
+      const skipped = res.misfit.length + res.gone.length;
+      showNote(`테스트 렌더 · 렌더 프리셋 '${row.name}' 적용 (손잡이 ${res.applied}개${skipped ? ` · 건너뜀 ${skipped}` : ""})`, true);
+    };
+    put();
+    return () => cancelAnimationFrame(raf);
+  }, [testPreset, renderPresets]);
   useEffect(() => {
     if (hideUi) return;
     try {
