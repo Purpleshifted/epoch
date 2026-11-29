@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree, type RootState } from "@react-three/fiber";
 import { markSpan } from "./usePerfMeter";
+import { scenePerf } from "./stillHold";
 import { useControls } from "leva";
 import * as THREE from "three";
 import { PART_KINDS, WORLD_SIZE, type PartKind } from "@/lib/parliament";
@@ -403,7 +404,8 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
     if (!g) return;
     const r = futureLink.result;
     // (the clock the parts come and go by — the lengths are the layer's knobs, FutureUnder's 보기)
-    futureLifeU.value.x = futureTickU.value.x = performance.now() / 1000;
+    // (scenePerf: standing while a hero still is drawn — stillHold.ts)
+    futureLifeU.value.x = futureTickU.value.x = scenePerf() / 1000;
     // WHERE IT STANDS (the artist, 2026-11-17: "미래 층을 고정시켜"): above THE WINDOW'S TOP, the gap apart — a place
     // that does not move while the column's rise is stopped (rise.ts), whatever is built below it. (Or, as before:
     // above where the building has come to, following that softly.) Its parts are made at their own slots (above
