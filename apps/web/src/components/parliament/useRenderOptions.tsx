@@ -22,6 +22,7 @@ import { folder, useControls } from "leva";
 import * as THREE from "three";
 import { BlendFunction, Effect, ToneMappingMode } from "postprocessing";
 import { ToneMapping } from "@react-three/postprocessing";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { savable } from "./levaSave";
 
 type Tri = "auto" | "on" | "off";
@@ -118,6 +119,9 @@ export interface RenderLook {
   /** An even light from above / from below (a hemisphere light; 0 and 0 = none). */
   skyFill: number;
   groundFill: number;
+  /** An achromatic environment (a grey room with white panels, three.js RoomEnvironment) lighting every PBR surface
+   *  softly from all around, reflections too; 0 = none (scene.environment left empty). */
+  envLight: number;
   /** The picture's light multiplied by this before it is pressed into the screen's range. */
   exposure: number;
   toneMap: ToneCurve;
@@ -138,7 +142,7 @@ export interface RenderLook {
 }
 
 /** The wall as it was before the folder had these knobs. */
-export const LOOK_AS_IT_WAS: RenderLook = { ambient: 0.85, fill: 0.35, camLight: 0, skyFill: 0, groundFill: 0, exposure: 1, toneMap: "none", lift: 0, gamma: 1, contrast: 0, saturation: 1, agxContrast: 1, agxHead: 6.5, aoFloor: 0 };
+export const LOOK_AS_IT_WAS: RenderLook = { ambient: 0.85, fill: 0.35, camLight: 0, skyFill: 0, groundFill: 0, envLight: 0, exposure: 1, toneMap: "none", lift: 0, gamma: 1, contrast: 0, saturation: 1, agxContrast: 1, agxHead: 6.5, aoFloor: 0 };
 
 export interface RenderOptions {
   dpr: number | [number, number];
@@ -242,6 +246,9 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
             camLight: { value: 0, min: 0, max: 3, step: 0.05, label: "정면광 (보는 쪽에서 비추는 빛 · 해가 돌아도 보이는 면이 밝음 · 0 = 없음)" },
             skyFill: { value: 0, min: 0, max: 3, step: 0.05, label: "하늘빛 (위에서 고르게 · 윗면과 옆면 · 0 = 없음)" },
             groundFill: { value: 0, min: 0, max: 3, step: 0.05, label: "바닥빛 (아래에서 고르게 · 아랫면과 옆면 · 0 = 없음)" },
+            // (the artist, 2026-11-29: "조명에 hdri 추가하면 더 싼가?", then "알아서 한 번 해봐": not cheaper — about the same
+            // per pixel as these lights — but a look: soft light from the whole sky and a faint reflection, made in code, grey)
+            envLight: { value: 0, min: 0, max: 2, step: 0.05, label: "환경광 (무채색 HDRI · 사방에서 부드럽게 · 은은한 반사 · 0 = 없음)" },
           }),
           "톤 (완성된 화면에 · 후처리)": folder({
             exposure: { value: 1, min: 0.25, max: 4, step: 0.05, label: "노출 (전체 밝기 배율 · 1 = 지금까지)" },
@@ -480,6 +487,7 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
     camLight: k.camLight as number,
     skyFill: k.skyFill as number,
     groundFill: k.groundFill as number,
+    envLight: k.envLight as number,
     exposure: k.exposure as number,
     toneMap: k.toneMap as ToneCurve,
     lift: k.lift as number,
@@ -711,8 +719,43 @@ export function RenderLights({ look }: { look: RenderLook }) {
     <>
       {look.camLight > 0 && <directionalLight ref={light} intensity={look.camLight} />}
       {hemi > 0 && <hemisphereLight color={sky} groundColor={ground} intensity={hemi} />}
+      {look.envLight > 0 && <EnvLight intensity={look.envLight} />}
     </>
   );
+}
+
+/**
+ * THE ACHROMATIC ENVIRONMENT (RenderLook.envLight): three.js's RoomEnvironment — a grey room lit by white panels —
+ * prefiltered once (PMREM) into the scene's environment, while the knob is above 0. Turning it on recompiles the lit
+ * materials once (a hitch, then nothing); per pixel it costs about what a few of the lights above do.
+ */
+function EnvLight({ intensity }: { intensity: number }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const target = useMemo(() => {
+    const pm = new THREE.PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const rt = pm.fromScene(room, 0.04);
+    room.dispose();
+    pm.dispose();
+    return rt;
+  }, [gl]);
+  useEffect(() => {
+    const was = scene.environment;
+    scene.environment = target.texture;
+    return () => {
+      scene.environment = was;
+      target.dispose();
+    };
+  }, [scene, target]);
+  useEffect(() => {
+    const was = scene.environmentIntensity;
+    scene.environmentIntensity = intensity;
+    return () => {
+      scene.environmentIntensity = was;
+    };
+  }, [scene, intensity]);
+  return null;
 }
 
 /** The curves postprocessing draws itself… */
