@@ -32,14 +32,6 @@ type TestPerf = "off" | "light" | "min";
 
 const GROUP = "렌더";
 const AUTO_LABEL = "자동 (저장값 · 테스트 렌더 따름)";
-/** The AgX knobs are listed while an AgX curve is chosen. */
-const agxOn = (get: (path: string) => unknown) => {
-  try {
-    return String(get(`${GROUP}.밝기 · 톤.톤 (완성된 화면에 · 후처리).toneMap`)).startsWith("agx");
-  } catch {
-    return true;
-  }
-};
 const tri = (label: string) => ({ options: { [AUTO_LABEL]: "auto", "켬": "on", "끔": "off" } as Record<string, Tri>, value: "auto" as Tri, label });
 
 export interface RenderInputs {
@@ -267,9 +259,11 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
               value: "none" as ToneCurve,
               label: "톤 매핑 (노출을 올려 흰 곳이 날아갈 때)",
             },
-            // (the artist, 2026-11-29: "agx 쓰면 화석 텍스처라 해야하나, 윤곽 등이 눌려서 죽어보이는 거 조절할 방법")
-            agxContrast: { value: 1, min: 0.5, max: 2, step: 0.01, label: "AgX 대비 (중간 회색 둘레 · 1 = AgX 그대로 · 올리면 윤곽 · 질감이 살아남)", render: agxOn },
-            agxHead: { value: 6.5, min: 1.5, max: 8, step: 0.1, label: "AgX 밝은 곳 여유 (중간 회색 위 몇 단 · 6.5 = AgX 그대로 · 내리면 밝은 곳이 덜 눌리고 흰 것이 더 하얗게)", render: agxOn },
+            // (the artist, 2026-11-29: "agx 쓰면 화석 텍스처라 해야하나, 윤곽 등이 눌려서 죽어보이는 거 조절할 방법"; then
+            // "agx 펀치랑 이런저런 버전들에서 밝은 곳 간격 레바 어디감??" — they were listed only while the chosen curve read
+            // as an AgX one, and went missing on her screen: always listed now, saying which curves they act on)
+            agxContrast: { value: 1, min: 0.5, max: 2, step: 0.01, label: "AgX 대비 (AgX · 채도 살림 · 펀치에서만 작동 · 1 = 그대로 · 올리면 윤곽 · 질감이 살아남)" },
+            agxHead: { value: 6.5, min: 1.5, max: 8, step: 0.1, label: "AgX 밝은 곳 여유 (AgX · 채도 살림 · 펀치에서만 작동 · 6.5 = 그대로 · 내리면 밝은 곳이 덜 눌리고 흰 것이 더 하얗게)" },
             lift: { value: 0, min: 0, max: 0.5, step: 0.01, label: "어두운 곳 들어올리기 (검정의 바닥 · 0 = 지금까지)" },
             gamma: { value: 1, min: 0.5, max: 2.5, step: 0.01, label: "중간 밝기 (감마 · 1 = 지금까지 · 클수록 중간톤이 밝음)" },
             contrast: { value: 0, min: -0.5, max: 1, step: 0.01, label: "대비 (0 = 지금까지)" },
