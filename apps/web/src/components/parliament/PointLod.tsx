@@ -59,6 +59,7 @@ import { BlendFunction, Effect, EffectAttribute } from "postprocessing";
 import * as THREE from "three";
 import { savable } from "./levaSave";
 import { lookPx } from "./pixelLook";
+import { still } from "./stillHold";
 
 /** Where the knobs are: a folder in the vegetation's (ParliamentSpace VEG_GROUP — they act on the present's greenery
  *  only), saved with it; what was saved in the group they had before is read until something is saved here. */
@@ -574,7 +575,8 @@ export function PointLod() {
     pointLodU.uPlodFade.value = Math.max(0, Math.min(1, k.blurFade));
     for (const [pts, mask] of hosts.current) pts.layers.mask = inFrame ? mask | (1 << POINT_LAYER) : mask;
     const now = performance.now();
-    if (now - last.current < 1000) return;
+    // (no shader made anew while a hero still is drawn — stillHold.ts)
+    if (now - last.current < 1000 || still.on) return;
     last.current = now;
     let n = 0, fresh = 0, px = 0;
     const seen = new Set<THREE.Points>();

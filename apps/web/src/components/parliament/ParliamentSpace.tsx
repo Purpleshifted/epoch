@@ -15,7 +15,7 @@
  * URL: ?demo=1 seeds a demo crowd · ?ui=0 hides the panel.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type RootState } from "@react-three/fiber";
 import { Html, Hud, OrbitControls } from "@react-three/drei";
 import { Dandelions } from "./Dandelions";
@@ -30,6 +30,7 @@ import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { BlendFunction, type DepthOfFieldEffect } from "postprocessing";
 import { lookPx, lookPxOf } from "./pixelLook";
+import { sceneNow, scenePerf, sceneWorld, setStill, still } from "./stillHold";
 import { Leva, button, buttonGroup, folder, levaStore, monitor, useControls as useLevaControls } from "leva";
 import * as THREE from "three";
 import {
@@ -117,6 +118,7 @@ import { applyValues, presetSource, reloadSaved, savable, showNote } from "./lev
 import { LevelsPass, RenderLights, RenderTuning, StillNoise, TonePass, useRenderOptions } from "./useRenderOptions";
 import { HeroCapture, HeroFrame, useHeroShot } from "./HeroShot";
 import { HeroRecordLine, HeroRecordTap, useHeroRecord } from "./HeroRecord";
+import { HeroCameraLine, HeroCameraMove, useHeroCamera } from "./HeroCamera";
 import { EXHIBITION_FUSION, FUSION_PRESETS } from "@/presets/exhibitionFusion";
 import { arriveCompile, arriveDepthMaterial, makeArriveUniforms, setArrive, type ArriveWay } from "@/lib/parliament/arriveMaterial";
 import { setLevaFocus } from "./levaFocus";
@@ -1517,7 +1519,8 @@ function SpaceWorld({
   useEffect(() => () => arriveDepth.dispose(), [arriveDepth]);
   useEffect(() => setArrive(arriveU, arrive), [arriveU, arrive]);
   useFrame(() => {
-    arriveU.uArriveNow.value = (Date.now() - arriveEpoch.current) / 1000;
+    // (sceneNow: standing while a hero still is drawn — stillHold.ts)
+    arriveU.uArriveNow.value = (sceneNow() - arriveEpoch.current) / 1000;
   });
   const edges = useRef<THREE.LineSegments>(null);
   const axis = useRef<THREE.LineSegments>(null);
@@ -1744,9 +1747,9 @@ function SpaceWorld({
     fuseU.uGrowOver.value = 3;
     // (the stamps of the pieces made in the worker beside are seconds of ITS clock; a mass made in the model's worker
     // has none — it is whole as it comes)
-    fuseU.uGrowClock.value = chunkClock0.current === null ? 1e9 : (Date.now() - chunkClock0.current) / 1000;
+    fuseU.uGrowClock.value = chunkClock0.current === null ? 1e9 : (sceneNow() - chunkClock0.current) / 1000;
     // (the melt between stages: the model's clock, and the seconds it takes — fuse.ts meltSec)
-    fuseU.uMorphClock.value = (Date.now() - morphT0) / 1000;
+    fuseU.uMorphClock.value = (sceneNow() - morphT0) / 1000;
     fuseU.uMorphSec.value = Math.max(0.01, fuse.meltSec ?? 2);
     fuseU.uGrowThin.value = Math.max(0, resin.growThin ?? 0.6);
     // (the fossil's knobs are minutes of the clock; its ruler is slots of the top's way — perTop seconds each)
@@ -1855,7 +1858,7 @@ function SpaceWorld({
     chunkClockAt.current = m.clock0;
     if (m.stats) fuseStats.current = { ...fuseStats.current, fuseSide: m.stats };
     if (last.current) live.current.onStats({ ...last.current, ...focus.current, ...fuseStats.current, stages: stageMax.current, build: workerBuild.current });
-    if (!(uploadBudget.current > 0)) drainChunks(Infinity);
+    if (!(uploadBudget.current > 0) && !still.on) drainChunks(Infinity);
   };
   /** The queued chunks put on the screen, up to `budget` bytes of new geometry (at least one chunk). */
   const drainChunks = (budget: number) => {
@@ -1942,14 +1945,16 @@ function SpaceWorld({
     hooks.onAfterShadow = after;
   };
   useFrame(() => {
-    if (chunkOps.current.length) drainChunks(Math.max(1, uploadBudget.current));
+    // (none while a hero still is drawn: new geometry on the GPU at the still's size is what ran it out of memory —
+    // the chunks wait in their queue and go on after, stillHold.ts)
+    if (chunkOps.current.length && !still.on) drainChunks(Math.max(1, uploadBudget.current));
   });
   const applyChunksNow = useRef(applyChunks);
   applyChunksNow.current = applyChunks;
   const fusedWasMats = useMemo(() => [stoneWas, resinWas], [stoneWas, resinWas]);
   useFrame(() => {
     if (!fuseFade.t0) return;
-    const t = fadeSec.current > 0 ? (performance.now() - fuseFade.t0) / (fadeSec.current * 1000) : 1;
+    const t = fadeSec.current > 0 ? (scenePerf() - fuseFade.t0) / (fadeSec.current * 1000) : 1;
     fuseFade.t.value = Math.min(1, t);
     if (t < 1) return;
     fuseFade.t0 = 0;
@@ -1969,6 +1974,13 @@ function SpaceWorld({
     applyCloudLook(gatherMat, nature?.gatherDot ?? 0.025, (nature?.gatherSize ?? 0.3) / 2, nature?.gatherJitter ?? 0, nearFade);
   }, [gatherMat, nature?.gatherDot, nature?.gatherSize, nature?.gatherJitter, nearFade]);
 
+  // (the space worker's results kept while a hero still is drawn, and the latest apply to put them on after)
+  const heldResults = useRef<SpaceResponse[]>([]);
+  const applyNow = useRef<(r: SpaceResponse) => void>(() => {});
+  useFrame(() => {
+    if (still.on || !heldResults.current.length) return;
+    for (const r of heldResults.current.splice(0)) applyNow.current(r);
+  });
   // ── apply a result: copy buffers into the meshes (no per-part work on the main thread) ──
   const apply = (r: SpaceResponse) => {
     const { boxCfg: cfg, onStats: report } = live.current;
@@ -2082,10 +2094,16 @@ function SpaceWorld({
     if (last.current) report({ ...last.current, ...focus.current, ...fuseStats.current, workerMs: r.ms, stages: stageMax.current, build: workerBuild.current });
   };
 
+  applyNow.current = apply;
   useEffect(() => {
     const onResult = (r: SpaceResponse) => {
       if (inFlight.current?.id === r.id) inFlight.current = null;
-      apply(r);
+      // (while a hero still is drawn: kept, applied in order once its PNG is out — stillHold.ts)
+      if (still.on) {
+        heldResults.current.push(r);
+        return;
+      }
+      applyNow.current(r);
     };
     // if the worker cannot start (or fails to load), the same computation runs here; everything is resent
     const fallback = () => {
@@ -2207,7 +2225,8 @@ function SpaceWorld({
   // ── every TICK_MS: new events → worker, then one compute request (only one in flight) ──
   useTicker(TICK_MS, () => {
     const w = worker.current;
-    if (!w) return;
+    // (no new compute while a hero still is drawn: the scene is that moment's — stillHold.ts)
+    if (!w || still.on) return;
     const now = performance.now();
     if (inFlight.current && now - inFlight.current.at < 15000) return;
     const { fold: f, boxCfg: cfg, showEdges: e, wear: wr, nature: nat, lodNear: near, lodMid: mid, farFactor: ff, weather: wx, fuse: fu, immutable, bake, water: wa, walk: wk, noAxis: oneClk, density: dens, pathLook: pl, resin: rs } = live.current; // noAxis = V2
@@ -2484,6 +2503,29 @@ function FocusLine({ range, bokeh }: { range: number; bokeh: number }) {
  *     (렌더 › 흐림).
  *   - THE AO's denoising radius (N8AO: 6 px at high and ultra, 12 below — its quality's own, × k).
  */
+/**
+ * THE SCENE HELD WHILE A HERO STILL IS DRAWN (stillHold.ts — the artist, 2026-11-29: "렌더 일단 시작하면 그 장면만
+ * 따오게 가능한가?"): mounted with HeroCapture, before it. The frame's clock stands (every useFrame is given a delta of
+ * 0: what eases or moves by the frame's time stays where it is) and the look's own clocks stand (sceneNow, scenePerf);
+ * let go when the PNG is out — the clock goes on from then, as if no frame had been late.
+ */
+function StillHold() {
+  const clock = useThree((s) => s.clock);
+  useLayoutEffect(() => {
+    setStill(true);
+    const auto = clock.autoStart;
+    clock.autoStart = false;
+    clock.running = false;
+    return () => {
+      setStill(false);
+      clock.oldTime = performance.now();
+      clock.running = true;
+      clock.autoStart = auto;
+    };
+  }, [clock]);
+  return null;
+}
+
 interface DofPasses {
   bokehNearBasePass: { fullscreenMaterial: THREE.ShaderMaterial };
   bokehNearFillPass: { fullscreenMaterial: THREE.ShaderMaterial };
@@ -3080,7 +3122,7 @@ function MeMark({ m, y, look, topRef, label }: { m: Mark; y: number; look: MeLoo
       return;
     }
     const pulsing = look.pulse || look.style === "glyph";
-    const on = !pulsing || rhythm[stepAt(performance.now()) % rhythm.length];
+    const on = !pulsing || rhythm[stepAt(scenePerf()) % rhythm.length];
     const f = on ? 1 : 0.3;
     const base = m.stale ? 0.4 : 0.95;
     mats.dot.opacity = base * f;
@@ -3110,7 +3152,7 @@ function MeMark({ m, y, look, topRef, label }: { m: Mark; y: number; look: MeLoo
   /** THE THREAD'S FRAME: is the future with me (the phone's rule), how swollen the thread is, and its card turned to the
    *  eye. Two cards and a handful of uniforms — nothing more per frame. */
   const frameThread = (state: RootState): void => {
-    const now = performance.now() / 1000;
+    const now = scenePerf() / 1000;
     const L = link.current;
     const dt = L.t < 0 ? 0 : Math.min(0.1, now - L.t);
     L.t = now;
@@ -3118,7 +3160,7 @@ function MeMark({ m, y, look, topRef, label }: { m: Mark; y: number; look: MeLoo
     const R = futureMeetRule();
     const epoch = Number(currentEpochKey());
     let nearD = Infinity;
-    if (epoch > 0 && !m.stale) for (const ex of excavatorsAt(epoch, (worldNow() - epoch) / 1000, { count: R.count, roam: R.roam, legSec: R.legSec, stand: 0.35 })) nearD = Math.min(nearD, wrapDist(ex.x, ex.z, m.x, m.z));
+    if (epoch > 0 && !m.stale) for (const ex of excavatorsAt(epoch, (sceneWorld(worldNow) - epoch) / 1000, { count: R.count, roam: R.roam, legSec: R.legSec, stand: 0.35 })) nearD = Math.min(nearD, wrapDist(ex.x, ex.z, m.x, m.z));
     const held = L.present || L.releaseAt > 0;
     let want = nearD <= R.gateR * (L.present ? 1.1 : 1);
     if (want && !held && now - L.lastArrive < R.gap) want = false;
@@ -3129,15 +3171,15 @@ function MeMark({ m, y, look, topRef, label }: { m: Mark; y: number; look: MeLoo
     if (want) L.releaseAt = 0;
     L.present = want;
     if (!want && L.releaseAt > 0 && now >= L.releaseAt) L.releaseAt = 0;
-    const found = L.present || L.releaseAt > 0 || performance.now() < meLinkTest.found;
+    const found = L.present || L.releaseAt > 0 || scenePerf() < meLinkTest.found;
     // a gaze: a faint swell in and out over the phone's glance
-    const gazeAt = Math.min(now - L.lastGaze, performance.now() / 1000 - meLinkTest.gaze / 1000);
+    const gazeAt = Math.min(now - L.lastGaze, scenePerf() / 1000 - meLinkTest.gaze / 1000);
     const gaze = gazeAt >= 0 && gazeAt <= ME_GAZE_SEC ? ME_GAZE_U * Math.sin((Math.PI * gazeAt) / ME_GAZE_SEC) : 0;
     const want1 = found ? 1 : gaze;
     // it swells in about a second and settles back over a few
     L.u += (want1 - L.u) * (1 - Math.exp(-dt / (want1 > L.u ? 0.5 : 1.4)));
     // my melody's onsets, eased — a breath, not a blink
-    const on = !look.pulse || rhythm[stepAt(performance.now()) % rhythm.length];
+    const on = !look.pulse || rhythm[stepAt(scenePerf()) % rhythm.length];
     L.beat += ((on ? 1 : 0.55) - L.beat) * (1 - Math.exp(-dt / 0.12));
     const u = L.u, T = look.thread;
     const top = Math.max(topRef.current, y + 1, futureGround.y ?? -Infinity);
@@ -3783,7 +3825,7 @@ function Vegetation({
     const eb = erode && erode.feed > 0 ? erode : null;
     const shown = botGround.shown;
     if (shown) {
-      const since = (performance.now() - botGround.shownAt) / 1000;
+      const since = (scenePerf() - botGround.shownAt) / 1000;
       const feed = eb ? eb.feed : 0;
       for (let c = 0; c + 4 < shown.length; c += 5) {
         const age = shown[c + 3] < 0 ? Infinity : shown[c + 3] + since;
@@ -5859,6 +5901,8 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   const hero = useHeroShot(isV2 && !hideUi, rootBox);
   // …and its recording: the frame as it plays, into one video (HeroRecord.tsx; its inputs join the same group, after)
   const heroRec = useHeroRecord(isV2 && !hideUi, hero.on);
+  // …and the camera that moves for it (HeroCamera.tsx: the group's 카메라 folder)
+  const heroCam = useHeroCamera(isV2 && !hideUi);
   // (the depth of field and the AO, for their widths in look pixels: PostPixelScale)
   const dofRef = useRef<DepthOfFieldEffect | null>(null);
   const aoRef = useRef<AoPass | null>(null);
@@ -6145,9 +6189,12 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           resetTick={focusResets}
           fixedDist={ro.detail.dofFocus === "dist" ? ro.detail.dofDist : null}
         />
+        {/* (the scene held from the still's start until its PNG is out — before HeroCapture, so it holds first) */}
+        {hero.shot && <StillHold />}
         {hero.shot && <HeroCapture shot={hero.shot} composerOn={composerOn} onDone={hero.done} onArm={hero.arm} />}
         {composerOn && <PostPixelScale dof={dofRef} ao={aoRef} aoQuality={String(aoQuality)} />}
         {heroRec.on && <HeroRecordTap aspect={hero.aspect} fill={hero.fill} mbps={heroRec.mbps} paused={hero.shot !== null} />}
+        {hero.on && <HeroCameraMove controls={controls} set={heroCam} recording={heroRec.on} onEnd={heroRec.stop} />}
         <OrbitControls ref={controls as never} makeDefault enableDamping={!hero.shot} dampingFactor={0.12} target={[0, 4, 0]} maxPolarAngle={isV2 ? Math.PI : Math.PI * 0.499} enableRotate={!wall} enableZoom={!wall} enablePan={!wall} />
         <StageCamera
           controls={controls}
@@ -6195,6 +6242,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       <HeroFrame hero={hero}>
         {ro.dof && <FocusLine range={ro.detail.dofRange} bokeh={ro.detail.dofBokeh} />}
         <HeroRecordLine />
+        <HeroCameraLine />
       </HeroFrame>
       {/* THE LAB: while buildings are still being made with the knobs as they are now, a small line says so (the artist,
           2026-11-29: "레바 암만 바꿔도 바로바로 안 변하니까") — spaceModel FuseInput.tune */}

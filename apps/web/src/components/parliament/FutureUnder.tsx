@@ -20,6 +20,7 @@
  */
 
 import { useEffect, useMemo, useRef } from "react";
+import { scenePerf } from "./stillHold";
 import { useFrame, useThree, type RootState } from "@react-three/fiber";
 import { markSpan } from "./usePerfMeter";
 import { button, folder, levaStore, useControls } from "leva";
@@ -1034,7 +1035,7 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
           }
         }
         q.identity();
-        const nowS = performance.now() / 1000;
+        const nowS = scenePerf() / 1000;
         // (a mound that comes rises out of the ground's dissolve, one gone dissolves where it was; one grown higher gives
         // way to its new self the same way)
         const ml = liveAndFading(moundLife.current, futureLink.version, mrec.subarray(0, nm * MS), MS, (a, o) => placeKey(a[o + 12], a[o + 14], a[o + 13] * 64 + a[o + 5] * 512), nowS, k.lifeFade);
@@ -1165,7 +1166,7 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
         const pSum = recSum(r.plantClouds);
         if (plantSeen.current !== pSum) {
           plantSeen.current = pSum;
-          setPlantClouds(plantGeo, r.plantClouds ?? new Float32Array(0), unit, plantLife.current, performance.now() / 1000, k.lifeFade);
+          setPlantClouds(plantGeo, r.plantClouds ?? new Float32Array(0), unit, plantLife.current, scenePerf() / 1000, k.lifeFade);
         }
         // (every knob a uniform: the colours made livelier by plantTone on the CPU, ten of them)
         const U = plant.u, col = (key: string, hex: string) => {
@@ -1193,8 +1194,9 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
         col("uCoverB", k.coverColorB);
         (U.uCover.value as THREE.Vector4).set(k.coverOff, k.coverHigh, k.coverDense, k.coverDot);
         (U.uLod.value as THREE.Vector3).set(k.lodNear, Math.max(k.lodNear + 1, k.lodFar), k.lod);
-        (U.uLife.value as THREE.Vector3).set(performance.now() / 1000, k.lifeGrow, k.lifeFade);
-        lifeU.value.set(performance.now() / 1000, k.lifeGrow, k.lifeFade);
+        // (scenePerf: standing while a hero still is drawn — stillHold.ts)
+        (U.uLife.value as THREE.Vector3).set(scenePerf() / 1000, k.lifeGrow, k.lifeFade);
+        lifeU.value.set(scenePerf() / 1000, k.lifeGrow, k.lifeFade);
         // (the layer's edge: the ground it was read from — everything thins out over edgeFade cells inside it)
         if (r.ground && r.ground.length >= 4) futureEdgeU.uEdgeRect.value.set(r.ground[0], r.ground[1], r.ground[2], r.ground[3]);
         futureEdgeU.uEdgeW.value = Math.max(0, k.edgeFade) * CELL_SIZE;
@@ -1320,7 +1322,7 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
           // EACH TREE: [x, z, foot, stem, crown's radius, crown from, crown to, its own number, shape, wild, kind] (11)
           const st0 = r.treeStems ?? new Float32Array(0), STRIDE = 11;
           // (the trees that came and those that went, by their own number — kept from one layer to the next)
-          const TL = treeLife.current, nowS = performance.now() / 1000;
+          const TL = treeLife.current, nowS = scenePerf() / 1000;
           if (TL.version !== futureLink.version) {
             // (the trees that come take their turns one after another over the ticker's seconds, those that go too —
             // in an order of their own numbers: a wood fills and empties tree by tree, 차자자작)
