@@ -106,7 +106,7 @@ import { WALL_BUILD } from "@/lib/parliament/build";
 import { FutureVillage, futureGround, futureLink } from "./FutureVillage";
 import { FutureUnder, futureUnder } from "./FutureUnder";
 import { FutureExcavatorsWall, wallMeetSkip } from "./FutureExcavatorsWall";
-import { PointFrame, PointLod } from "./PointLod";
+import { PointFrame, PointLod, floorOf } from "./PointLod";
 import { excavatorsAt } from "@/lib/parliament/excavators";
 import { futureMeetRule, futureMeetRuleFrom } from "@/lib/parliament/futureMeetRule";
 import { wrapDist } from "@/lib/parliament/world";
@@ -329,6 +329,9 @@ interface NatureParams {
   gatherJitter: number;
   gatherPoints: number;
   gatherDot: number;
+  /** Their dots' floor in look pixels (PointLod floorOf: 1 = one look pixel; ½ = as fine as a device pixel at a ratio
+   *  of 2, covering what they stand for). Absent = 1. */
+  gatherFloor?: number;
   /** The vegetation's history (what the fusion and the gatherings read; no points of its own): slots around the focus, cells around the visits. */
   window: number;
   margin: number;
@@ -1999,7 +2002,9 @@ function SpaceWorld({
   }, [gatherMat, pointsInRefraction]);
   useEffect(() => {
     applyCloudLook(gatherMat, nature?.gatherDot ?? 0.025, (nature?.gatherSize ?? 0.3) / 2, nature?.gatherJitter ?? 0, nearFade);
-  }, [gatherMat, nature?.gatherDot, nature?.gatherSize, nature?.gatherJitter, nearFade]);
+    // (보송함: their floor under one look pixel — PointLod floorOf)
+    floorOf(gatherMat).value = nature?.gatherFloor ?? 1;
+  }, [gatherMat, nature?.gatherDot, nature?.gatherSize, nature?.gatherJitter, nature?.gatherFloor, nearFade]);
 
   // (the space worker's results kept while a hero still is drawn, and the latest apply to put them on after)
   const heldResults = useRef<SpaceResponse[]>([]);
@@ -4857,6 +4862,10 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         gaJitter: { value: 0.5, min: 0, max: 0.95, step: 0.05, label: "뭉치 크기 지터 (±)" },
         gaPoints: { value: 24, min: 4, max: 96, step: 1, label: "뭉치 하나의 점 수" },
         gaDot: { value: 0.025, min: 0.005, max: 0.15, step: 0.001, label: "점 크기" },
+        // (the artist, 2026-11-29: "건물에 모이는 식생이 예전처럼 뽀송하게 안 보여" — since the look pixel's floor
+        // (c020b6c) every dot was at least one look pixel, two by two on her screen at a ratio of 2, where it had been
+        // one device pixel: PointLod floorOf)
+        gaFloor: { value: 0.5, min: 0.2, max: 1, step: 0.05, label: "보송함 — 점의 최소 크기 (화면 점 · 1 = 한 점 꽉 … 0.5 = 반 점: 옅고 보송, 배율 2 화면에서는 예전 그대로 · 작을수록 더 옅게)" },
       }),
     }),
     { order: lab ? 7.9 : 1.75, render: () => isV2 },
@@ -5159,6 +5168,10 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
             pipeColor: { value: "#7c7f84", label: "색 (무채색)" },
             pipeRoughness: { value: 0.55, min: 0, max: 1, step: 0.01, label: "거칠기" },
             pipeMetalness: { value: 0.35, min: 0, max: 1, step: 0.01, label: "금속성" },
+            // (the pipe shader reads it — uDark × the pipe's decay, none where it has turned to bone — but it stood in
+            // 쓰지 않음, never listed; the artist, 2026-11-29: "배관 깎일 때 어두워지는 정도 어디서 조절해야?" → "꺼내서 올려".
+            // Saved values are kept by key within the group, so hers carries over)
+            pipeDarken: { value: 0.55, min: 0, max: 1, step: 0.05, label: "깎이며(부식하며) 어두워지는 정도 (0 = 그대로)" },
           },
           { order: 3, collapsed: true },
         ),
@@ -5175,7 +5188,6 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
             pipeHoleOnset: { value: 0.2, min: 0, max: 0.95, step: 0.05, label: "구멍이 나기 시작하는 부식 정도" },
             pipeHoles: { value: 0.95, min: 0, max: 1, step: 0.05, label: "다 부식하면 먹히는 벽 비율" },
             pipeGrain: { value: 23, min: 3, max: 80, step: 1, label: "구멍 결 (클수록 잘고 많음)" },
-            pipeDarken: { value: 0.55, min: 0, max: 1, step: 0.05, label: "부식할수록 어두워짐" },
             streamLength: { value: DEFAULT_WATER.streamLength, min: 0, max: 40, step: 0.5, label: "배출구 너머로 흐르는 거리 (월드)" },
             endPool: { value: DEFAULT_WATER.endPool ?? 1.2, min: 0, max: 6, step: 0.1, label: "물길 끝의 웅덩이 (반지름, 월드 · 물이 스며드는 끝에서 퍼짐 · 0 = 없음)" },
             channel: { value: DEFAULT_WATER.channel, min: 0, max: 4, step: 0.05, label: "물길 폭 (식생이 비는 너비)" },
@@ -5988,7 +6000,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       // THE REDESIGN: no vegetation history; what gathers on buildings is the density's (vg: 건물에 모이는 식생)
       REDESIGN
         ? vg.gaOn
-          ? { cfg: natureCfg, gatherSize: vg.gaSize, gatherJitter: vg.gaJitter, gatherPoints: vg.gaPoints, gatherDot: vg.gaDot, window: 0, margin: 0, reclaim: true, tauReclaimYears: 300, reclaimPerArea: vg.gaPerArea, unlived: true }
+          ? { cfg: natureCfg, gatherSize: vg.gaSize, gatherJitter: vg.gaJitter, gatherPoints: vg.gaPoints, gatherDot: vg.gaDot, gatherFloor: vg.gaFloor, window: 0, margin: 0, reclaim: true, tauReclaimYears: 300, reclaimPerArea: vg.gaPerArea, unlived: true }
           : null
         : veg.natureOn
           ? {
@@ -6004,7 +6016,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
               reclaimPerArea: veg.gatherPerArea,
             }
           : null,
-    [vg.gaOn, vg.gaSize, vg.gaJitter, vg.gaPoints, vg.gaDot, vg.gaPerArea, veg.natureOn, natureCfg, veg.gatherSize, veg.gatherJitter, veg.gatherPoints, veg.gatherDot, veg.window, veg.margin, veg.gatherOn, veg.tauReclaimYears, veg.gatherPerArea],
+    [vg.gaOn, vg.gaSize, vg.gaJitter, vg.gaPoints, vg.gaDot, vg.gaFloor, vg.gaPerArea, veg.natureOn, natureCfg, veg.gatherSize, veg.gatherJitter, veg.gatherPoints, veg.gatherDot, veg.window, veg.margin, veg.gatherOn, veg.tauReclaimYears, veg.gatherPerArea],
   );
   const recipe = useMemo<Recipe>(
     () => ({
