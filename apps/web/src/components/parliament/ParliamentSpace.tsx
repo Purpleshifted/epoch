@@ -2998,8 +2998,8 @@ interface MeLook {
    */
   trialMid: boolean;
   /** The thread (style "thread"): its width at rest and when joined (world), the glow's reach when joined (world) and
-   *  its strength. */
-  thread: { w: number; linkW: number; glow: number; glowA: number };
+   *  its strength, and how far it dims between my melody's onsets (0 = none … 1 = out) — joined too. */
+  thread: { w: number; linkW: number; glow: number; glowA: number; blink: number };
 }
 /**
  * WHEN THE FUTURE COMES TO ME, ON THE WALL — the personal view's own rule, read from its saved values
@@ -3214,10 +3214,14 @@ function MeMark({ m, y, look, topRef, label }: { m: Mark; y: number; look: MeLoo
     const want1 = found ? 1 : gaze;
     // it swells in about a second and settles back over a few
     L.u += (want1 - L.u) * (1 - Math.exp(-dt / (want1 > L.u ? 0.5 : 1.4)));
-    // my melody's onsets, eased — a breath, not a blink
+    // MY MELODY'S ONSETS, A BLINK — JOINED TOO (the artist, 2026-11-29: "실로 이어져있어도 이거 내 박자로 깜빡이게
+    // 해주지? (시범 및 실제 접속하더라도)"): it was a breath (down to 0.55, eased over 0.12 s, the whole thread only
+    // 20 % dimmer), lost under the joined thread's glow. Now it goes down to 1 − 깜빡임 깊이 between onsets, the core,
+    // the glow, the pool and the dot alike, whether the future is with me or not — a real meeting or the trial's
+    const T = look.thread;
     const on = !look.pulse || rhythm[stepAt(scenePerf()) % rhythm.length];
-    L.beat += ((on ? 1 : 0.55) - L.beat) * (1 - Math.exp(-dt / 0.12));
-    const u = L.u, T = look.thread;
+    L.beat += ((on ? 1 : 1 - Math.max(0, Math.min(1, T.blink))) - L.beat) * (1 - Math.exp(-dt / 0.035));
+    const u = L.u;
     const top = Math.max(topRef.current, y + 1, futureGround.y ?? -Infinity);
     const len = Math.max(top - y, 0.001);
     // (never thinner than about a pixel and a half where it stands, so it does not shimmer)
@@ -3227,7 +3231,7 @@ function MeMark({ m, y, look, topRef, label }: { m: Mark; y: number; look: MeLoo
     const core = Math.max(1.5 * ppw, (T.w + (T.linkW - T.w) * u) * k);
     const glow = Math.max(core * 1.5, (T.w * 4 + (T.glow - T.w * 4) * u) * k);
     const half = Math.max(core, glow) * 2.2;
-    const s = (m.stale ? 0.5 : 1) * (0.55 + 0.45 * L.beat);
+    const s = (m.stale ? 0.5 : 1) * L.beat;
     const U = mats.thread.uniforms;
     U.uHalf.value = half;
     U.uCore.value = core;
@@ -3251,8 +3255,8 @@ function MeMark({ m, y, look, topRef, label }: { m: Mark; y: number; look: MeLoo
       p.scale.set(r * 2, r * 2, 1);
     }
     mats.pool.uniforms.uA.value = (0.04 + (T.glowA * 0.5 - 0.04) * u) * s;
-    mats.dot.opacity = (m.stale ? 0.4 : 0.95) * (0.7 + 0.3 * L.beat);
-    (window as unknown as { __meLink?: unknown }).__meLink = { found, gaze: Math.round(gaze * 100) / 100, u: Math.round(u * 100) / 100, nearD: Number.isFinite(nearD) ? Math.round(nearD * 10) / 10 : null, wait: Math.max(0, Math.round(R.gap - (now - Math.max(L.lastArrive, L.lastGaze)))), rule: { ...R, from: futureMeetRuleFrom() } };
+    mats.dot.opacity = (m.stale ? 0.4 : 0.95) * L.beat;
+    (window as unknown as { __meLink?: unknown }).__meLink = { found, beat: Math.round(L.beat * 100) / 100, gaze: Math.round(gaze * 100) / 100, u: Math.round(u * 100) / 100, nearD: Number.isFinite(nearD) ? Math.round(nearD * 10) / 10 : null, wait: Math.max(0, Math.round(R.gap - (now - Math.max(L.lastArrive, L.lastGaze)))), rule: { ...R, from: futureMeetRuleFrom() } };
   };
   const dotR = look.style === "plane" ? 0.35 * k : 0.5 * k;
   return (
@@ -5021,6 +5025,8 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       meLinkW: { value: 0.45, min: 0.05, max: 3, step: 0.05, label: "이어지면 굵기 (월드)", render: (get: (path: string) => unknown) => get("마커.meStyle") === "thread" },
       meGlow: { value: 3, min: 0.2, max: 12, step: 0.1, label: "이어지면 빛 번짐 (월드)", render: (get: (path: string) => unknown) => get("마커.meStyle") === "thread" },
       meGlowA: { value: 1, min: 0, max: 3, step: 0.05, label: "이어지면 빛 세기", render: (get: (path: string) => unknown) => get("마커.meStyle") === "thread" },
+      // (the artist, 2026-11-29: "실로 이어져있어도 이거 내 박자로 깜빡이게 해주지?" — 0.7: the other marks' own blink, 0.3 between onsets)
+      meBlink: { value: 0.7, min: 0, max: 1, step: 0.05, label: "박자 깜빡임 깊이 (쉬는 박에 이만큼 어두워짐 · 이어져 있어도 · 0 = 안 깜빡임)", render: (get: (path: string) => unknown) => get("마커.meStyle") === "thread" && !!get("마커.mePulse") },
       others: { options: { "파랑 공 + 선": "now", "회색 점": "quiet", "회색 점 · 타인 기호": "glyph" }, value: "now" as OthersStyle, label: "봇 · 타인" },
       byKind: { value: false, label: "봇 성격별 색" },
       names: { value: false, label: "봇 이름" },
@@ -5040,10 +5046,10 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     }),
     { order: lab ? 7.2 : 1.55 },
     // (a knob shown by another's value — render (get) — loses Leva's inferred type: say what the folder holds)
-  ) as unknown as { meStyle: MeStyle; meScale: number; meColor: string; mePulse: boolean; others: OthersStyle; byKind: boolean; names: boolean; meTrialMid: boolean; meThreadW: number; meLinkW: number; meGlow: number; meGlowA: number };
+  ) as unknown as { meStyle: MeStyle; meScale: number; meColor: string; mePulse: boolean; others: OthersStyle; byKind: boolean; names: boolean; meTrialMid: boolean; meThreadW: number; meLinkW: number; meGlow: number; meGlowA: number; meBlink: number };
   const meLook = useMemo<MeLook>(
-    () => ({ style: mk.meStyle as MeStyle, scale: mk.meScale, white: mk.meColor === "white", pulse: mk.mePulse, others: mk.others as OthersStyle, trialMid: mk.meTrialMid, thread: { w: mk.meThreadW, linkW: mk.meLinkW, glow: mk.meGlow, glowA: mk.meGlowA } }),
-    [mk.meStyle, mk.meScale, mk.meColor, mk.mePulse, mk.others, mk.meTrialMid, mk.meThreadW, mk.meLinkW, mk.meGlow, mk.meGlowA],
+    () => ({ style: mk.meStyle as MeStyle, scale: mk.meScale, white: mk.meColor === "white", pulse: mk.mePulse, others: mk.others as OthersStyle, trialMid: mk.meTrialMid, thread: { w: mk.meThreadW, linkW: mk.meLinkW, glow: mk.meGlow, glowA: mk.meGlowA, blink: mk.meBlink } }),
+    [mk.meStyle, mk.meScale, mk.meColor, mk.mePulse, mk.others, mk.meTrialMid, mk.meThreadW, mk.meLinkW, mk.meGlow, mk.meGlowA, mk.meBlink],
   );
   // BROUGHT OVER (the artist, 2026-11-12: "길 로직은 예전 버전 따를 수 있나?" — judged on the ground, between
   // buildings: walkways.ts): the old walkways, on the density's buildings
