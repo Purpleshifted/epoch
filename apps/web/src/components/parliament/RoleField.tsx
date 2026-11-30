@@ -376,6 +376,9 @@ export function RoleField({
   const emit = (o: string, r: RoleId, k: PEvent["k"], x: number, z: number, s: number, word?: { to: string; seed: number }) => {
     // the world is finite and wraps (world.ts): every stored coordinate is canonical
     const e: PEvent = { id: `${o}:${me.current.tag}:${seq.current++}`, o, r, k, x: wrapCoord(x), z: wrapCoord(z), s, ...(word ? { to: word.to, seed: word.seed } : {}) };
+    // a seed head is stamped with when it was made (PEvent.w, the world's seconds since its epoch): the wall ages it
+    // from then, as it ages a building (Dandelions.tsx, 2026-11-30)
+    if (k === "s" && epochMs.current > 0) e.w = Math.round((worldNow() - epochMs.current) / 10) / 100;
     log.add(e);
     pending.current.push(e);
     if (o === me.current.id && k === "p") {

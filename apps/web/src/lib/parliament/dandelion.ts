@@ -20,6 +20,9 @@ export interface Dandelion {
   x: number;
   z: number;
   s: number;
+  /** When it was made (PEvent.w: the world's seconds since its epoch; absent before 2026-11-30) — what its age counts
+   *  from on the wall. */
+  w?: number;
 }
 
 /** A place someone's word can be found. */
@@ -47,7 +50,7 @@ const spread = (amount: number, u: number) => 3 ** (amount * (2 * u - 1));
 /** The heads in the log. */
 export function dandelionsIn(events: readonly PEvent[]): Dandelion[] {
   const out: Dandelion[] = [];
-  for (const e of events) if (e.k === "s") out.push({ id: e.id, o: e.o, x: e.x, z: e.z, s: e.s });
+  for (const e of events) if (e.k === "s") out.push({ id: e.id, o: e.o, x: e.x, z: e.z, s: e.s, ...(e.w !== undefined ? { w: e.w } : {}) });
   return out;
 }
 

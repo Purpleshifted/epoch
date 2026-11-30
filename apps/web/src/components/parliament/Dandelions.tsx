@@ -12,7 +12,7 @@ import * as THREE from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
-import { MAX_SPOKES, dandelionShape, dandelionsIn, headState, headVariation, latestS, learnWords, scatterEndSec, scatterPoints, type Dandelion, type EventLog, type HeadLife, type Scatter, type SeedJitter } from "@/lib/parliament";
+import { MAX_SPOKES, dandelionShape, dandelionsIn, headState, headVariation, currentEpochKey, latestS, learnWords, worldNow, scatterEndSec, scatterPoints, type Dandelion, type EventLog, type HeadLife, type Scatter, type SeedJitter } from "@/lib/parliament";
 
 const MAX_HEADS = 160;
 /** Points of powder in the air at once. */
@@ -22,10 +22,18 @@ const POLL_SEC = 1;
 const DRAW_NEW_SEC = 0.1;
 const DRAW_SEC = 1;
 /**
- * A head that appears this close to the world's newest time (s) was just born. Visitors' times differ by the assignment
- * window, so its birth is when the wall first reads it, not its time in the log.
+ * WHILE THE WALL RUNS, EVERY ANSWER IT READS IS BORN (the artist, 2026-11-30: "personal 에서 응답해도 안 터지네" →
+ * "시공간 병합하면서 생긴 일이라 접속 중에는 무조건 남길 수 있도록 하면 되잖아"): what was in the log at the first reading
+ * was there before; any head read after it was just made — its birth is when the wall reads it. (It was a head within
+ * 180 s of the world's newest time: since visitors are seated in the block beside the bots — 2026-11-22, rise.ts,
+ * anywhere down its depth, 900 s by default, a life ending under its top — an answer stood minutes under the newest
+ * time, and none was born.)
+ *
+ * AND IT AGES FROM WHEN IT WAS MADE, as a building does (2026-11-20, PEvent.w): how far below the present it is — what
+ * fossilises it, HeadLife.fossilDepth — is the world's seconds since its answer, over the slot length; not its depth
+ * in the block, which put a head made now already past its fossil depth (gone, or fossilised, at once). A head written
+ * before 11/30 has no w: its depth is the block's, as before.
  */
-const NEW_WITHIN_S = 180;
 
 /** Points with a world size and a light of their own (PointsMaterial has one size for all). */
 const POINT_VERT = /* glsl */ `
@@ -218,7 +226,7 @@ export function Dandelions({ log, secPerUnit, unit, look }: { log: EventLog; sec
         if (seen.current.has(d.id)) continue;
         seen.current.add(d.id);
         // the first reading of the log is what was already there
-        if (readOnce.current && latest.current - d.s < NEW_WITHIN_S) born.current.set(d.id, { d, ms: now });
+        if (readOnce.current) born.current.set(d.id, { d, ms: now });
       }
       if (events.length > 0) readOnce.current = true;
     }
@@ -231,6 +239,9 @@ export function Dandelions({ log, secPerUnit, unit, look }: { log: EventLog; sec
       const segLight: number[] = [];
       const ptLight: number[] = [];
       const all = heads.current;
+      // the world's seconds since its epoch now — what a head's w is counted against (the header)
+      const epoch = Number(currentEpochKey());
+      const wNow = epoch > 0 ? (worldNow() - epoch) / 1000 : null;
       // the newest when there are too many
       for (let i = all.length - 1; i >= Math.max(0, all.length - MAX_HEADS); i--) {
         const d = all[i];
@@ -239,7 +250,8 @@ export function Dandelions({ log, secPerUnit, unit, look }: { log: EventLog; sec
         const dustEnd = scatterEndSec({ lifeSec: look.dustSec * v.dustSec, emit: look.dustEmit });
         const sinceBorn = b ? (now - b.ms) / 1000 : null;
         if (b && sinceBorn! >= dustEnd + look.life.settleSec) born.current.delete(d.id);
-        const h = headState(v, sinceBorn, (latest.current - d.s) / secPerUnit, dustEnd, look.life);
+        const below = d.w !== undefined && wNow !== null ? Math.max(0, wNow - d.w) : latest.current - d.s;
+        const h = headState(v, sinceBorn, below / secPerUnit, dustEnd, look.life);
         if (h.scale <= 0) continue;
         const size = look.size * v.size * h.scale;
         const segsBefore = segs.length;
