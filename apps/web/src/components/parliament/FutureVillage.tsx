@@ -258,7 +258,7 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       // 버전을 넣어서 한 번 어떤지 좀 보고싶어") — SEVERAL VERSIONS, chosen apart for the eye above the layer's
       // ground and for the eye below it. Then, having seen them: "옆에서 본 뷰는 그걸로 고정하고" — FROM THE SIDE AND
       // FROM BELOW IT IS THE BRIGHT CEILING WITH ITS LIGHT UNDER IT (version 6), no longer chosen; from above it still is.
-      pit: { value: false, label: "파인 상자 (눈이 미래 땅보다 아래 = 빛나는 네모 천장 + 빛기둥으로 고정 · 위일 때는 아래 줄에서 고름)" },
+      pit: { value: true, label: "파인 상자 (눈이 미래 땅보다 아래 = 빛나는 네모 천장 + 빛기둥으로 고정 · 위일 때는 아래 줄에서 고름)" },
       pitAbove: { options: PIT_STYLES, value: "lit" as PitStyle, label: "위에서 볼 때 (눈이 미래 땅보다 위)", render: (get: (path: string) => unknown) => !!get(`${GROUP}.pit`) },
       // THE LIGHT UNDER THE CEILING ("감쇠 훨씬 빡세게 넣을 수 있게 … 아래로 가면 거의 그냥 핀조명효과처럼 사라지고
       // 좁아지게"): its own knobs, apart from the box's (which the versions seen from above go on using)
@@ -444,7 +444,11 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
     futureGround.y = groundY;
     const cam = state.camera.position;
     // (the layer alone — /rehearsal/future, lib/parliament/futureOnly.ts: no pit and none of its light, whatever the knob)
-    const style: PitStyle = !k.pit || futureOnly() ? "none" : cam.y >= groundY ? k.pitAbove : "beam";
+    // THE LIGHT STANDS WITH THE LAYER OFF (the artist, 2026-11-30: "미래 모습은 디폴트로 꺼져있게, 빛기둥은 늘 켜져있게"):
+    // seen from under the layer's ground, the bright square and the light under it are drawn whether the layer is or
+    // not; from above, with the layer off, nothing of the pit (no box without what it holds)
+    const layerShown = k.on || futureOnly();
+    const style: PitStyle = !k.pit || futureOnly() ? "none" : cam.y >= groundY ? (layerShown ? k.pitAbove : "none") : "beam";
     const deep = Math.max(1, k.pitDepth) * unit;
     const up = style === "shaft" ? Math.max(1, k.pitShaft) * unit : 0;
     if (plate) plate.visible = k.ground && k.groundOpacity > 0.001 && style === "none";
@@ -640,7 +644,9 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
   };
 
   return (
-    <group ref={group} visible={k.on || futureOnly()}>
+    <group ref={group}>
+      {/* what is found (the layer itself) — shown by its switch; the pit and its light below stand apart from it */}
+      <group visible={k.on || futureOnly()}>
       {PART_KINDS.map((kind) => (
         <instancedMesh
           key={kind}
@@ -681,6 +687,7 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial key={k.groundOpacity >= 0.99 ? "solid" : "clear"} color={k.groundColor} roughness={1} metalness={0} transparent={k.groundOpacity < 0.99} opacity={k.groundOpacity} depthWrite={k.groundOpacity >= 0.99} onBeforeCompile={edgeFade} customProgramCacheKey={() => "future-edge-ground"} />
       </mesh>
+      </group>
       {/* THE PIT (which of these is drawn is set every frame, by the version and where the eye is): its walls and floor
           seen from inside, the wide ground round its mouth, the passage above it, the bright ceiling, the cut face */}
       <mesh ref={pit} visible={false} geometry={darkGeo} frustumCulled={false}>
