@@ -1207,9 +1207,12 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
         (U.uHalo.value as THREE.Vector3).set(k.flowerGlow, k.flowerGlowSize, k.flowerGlowFall);
         const bloomOn = k.flowerBloom > 0 && k.flowerAmount > 0 && (futureOnly() || k.flowerBloomWall);
         (U.uBright.value as THREE.Vector2).set(bloomOn ? k.flowerBloomBright : 1, bloomOn ? k.flowerBloomBright : 1);
-        setFlowerBloom({ on: bloomOn && layerOn, intensity: k.flowerBloom, threshold: k.flowerBloomThreshold, radius: k.flowerBloomRadius });
       }
     }
+    // THE BLOOM PASS STANDS WITH THE LAYER OFF (the artist, 2026-11-30: "미래 마을에 혹시 bloom 효과 아래까지 적용되는
+    // 거면, 그것도 미래 꺼도 생기게 해줘"): it was set only while the layer was drawn — off with it, and what shines below
+    // it (the pit's light pillar, which stands with the layer off) lost its glow. Its own knobs alone decide it now.
+    setFlowerBloom({ on: k.flowerBloom > 0 && (futureOnly() || k.flowerBloomWall), intensity: k.flowerBloom, threshold: k.flowerBloomThreshold, radius: k.flowerBloomRadius });
     const gw = glowPts.current;
     if (gw) {
       gw.visible = !!pp?.visible && k.flowerGlow > 0 && k.flowerAmount > 0;
