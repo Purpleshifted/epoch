@@ -119,6 +119,76 @@ Caveats:
   production build and the experiment address could not be measured then.
 - The page measured was the lab's test scene (`botserver=0&crowd=24`).
 
+### On a phone (2026-11-30)
+
+The artist: "모바일 버전 성능 최적화". Measured on production (redesign d0c4cbe), the visitor's page:
+`/exhibition/experiment` → `/v2/mobile?experiment=1&ui=0&lang=ko`, plus `botserver=0&crowd=24`. The opening screens
+were tapped through to the life. Sizes: 390×844 pt, drawn 780×1688, and with `해상도 상한` 1.5, drawn 585×1266. Same
+method as above, plus:
+- A run waited for load < 22, no other test Chrome, her display awake, and her Chrome quiet.
+- The runs that counted ran at load 1.5–7. Every run on this M2 holds 60 fps at phone size; the GPU time a frame is
+  what tells them apart.
+- Her look: the saved groups were put in under their decoded names (see "Saved values a fresh phone gets", below).
+
+| her look, 780×1688 unless said | GPU ms a frame | passes | main thread in the frame |
+|---|---|---|---|
+| as saved | 9.5–12.5 (one outlier read 46) | 18 | 1.1–1.6 ms; 85 % idle over a profile |
+| residue off | 4.0 | 10 | 1.0 |
+| residue softening 0 / 0 (sharp path) | 5.1 | 10 | 1.2 |
+| `해상도 상한` 1.5 (585×1266) | 4.4–5.5 | 18 | 1.6 |
+| `프레임 상한` 30 | 10.6 a drawn frame, every second frame drawn | 9 a beat | 1.0 |
+| a fresh phone today (defaults, below) | 5.0 | 11 | 1.0 |
+
+A phone's GPU is about 2–4× slower than this M2's: as saved, ≈ 20–40 ms a frame on a recent iPhone, against 16.7 ms
+at 60 Hz. That is an estimate; no real phone was measured.
+
+**Ranked, phone.**
+1. **The residue's own frame** is about half of a phone's GPU frame.
+   - Built: it is made only while something of the residue can show: a part found and held, flying off or fading out, a
+     ribbon, an earlier layer within its life, plus a second's margin (FutureResidue, end of its frame). Before, it was
+     made every frame the residue mode was on — with "관찰자가 있을 때" that is most of the time — over an empty frame
+     whose composite discards every pixel. While nothing of it shows, a frame now costs about what "residue off"
+     measured (≈ 9.5 → 4 ms); while it shows, nothing changes. Look: none. Not measured live: the build is not on
+     production yet.
+   - Hers: softening 0 / 0 makes the residue's frame go for good (9.5 → 5.1 ms), with the residue a fraction of a pixel
+     crisper near and ~1 px far.
+2. **The NoiseCraft patch's undo history.** Every parameter the page sends to the hidden instrument is an undoable edit,
+   and NoiseCraft stored a deep copy of the whole patch for each one (`treeCopy`).
+   - Cost: 243–257 ms of every 12 s of main thread (2 %), and 2.4 s (20 %) in one burst run, where the frame rate fell
+     to 39.
+   - Built: no undo history for the hidden instrument (`public/noisecraft/public/embedded.html`; undo was only reachable
+     by Ctrl+Z in an editor it does not show). Verified on production by the same override from outside: 4–5 ms per
+     12 s. Sound: unchanged.
+3. **Density.** `해상도 상한` 1.5: GPU 9.5 → 4.4–5.5 ms. The knob applies to every device, the show's TV too; a
+   phone-only ceiling would be new. Look: a little softer — **hers**.
+4. **`프레임 상한` 30**: every second frame drawn, half the GPU work a second. Movement in 30 steps — **hers**.
+5. **The recording's line** re-rendered the whole scene once a second while a life was recorded.
+   - Built: the scene reads the recording only when its phase, life or address changes (`useLifeRecording`
+     `readSettled`); the corner's line reads the running seconds itself.
+   - Not measurable here (below).
+
+Measured and left as they are:
+- The pictograms' overlay canvas: hidden, no change.
+- The NoiseCraft iframe besides its undo: removed, no change in fps or main thread.
+- The residue's swap: 0.2–2.5 ms on a quiet machine.
+- The scene re-renders 2× a second on the visitor's page: ~2–3 ms a second in the production build; source not
+  identified (not the sound's status line).
+
+These close 11/28's four hand-offs: the sound's two are fixed here, scan (future)'s swap and bot (present)'s overlay
+turned out not to cost a phone frame.
+
+**Saved values a fresh phone gets (not performance, found on the way).** Of the 17 saved groups the visitor's page reads
+(`/lab/mobile`, `/v2/mobile`), 16 exist on production only under mojibake names. Only scan (present), saved again
+11/30, is clean. So a fresh phone runs on code defaults: 14 draws, 11 passes — not her look. It is the same import
+fault as the wall's groups: decode with `name.encode("mac_roman").decode("utf-8")`; she re-saves, or a restore she runs.
+
+**A crash in the test browser.** In headless Chrome for Testing 148, starting the life's recording (MediaRecorder) took
+down Chrome's GPU process (exit 5), twice. The page lost its WebGL context and reloaded itself
+(`useReloadOnContextLoss`); on the second loss Chrome refused a new context: "Application error". With the recording
+off it never happened, so every phone run here has the recording off. It is probably this test browser, but one GPU
+crash on that page means a dead screen until someone reloads it: worth one check on the gallery machine's Chrome
+(`?venue=gallery`).
+
 ## Files per asset (who edits what)
 
 | asset | owns |
