@@ -21,7 +21,7 @@ import { Html, Hud, OrbitControls } from "@react-three/drei";
 import { Dandelions } from "./Dandelions";
 import { keepWindowSec, setKeepWindowSec } from "@/lib/parliament/log";
 import { Bloom, DepthOfField, EffectComposer, N8AO, Noise } from "@react-three/postprocessing";
-import { useFlowerBloom } from "./plantCloudsGpu";
+import { setFlowerBloom, useFlowerBloom } from "./plantCloudsGpu";
 import { VEG_FLOW_W, VegFlow, vegFlowSupported, type VegFlowKnobs } from "./vegFlow";
 import { useFutureRender } from "./futureLife";
 import { BONE_GLSL, boneLight, boneU, FOSSIL_AT_GLSL, pickClock, type FossilClock } from "./boneLook";
@@ -5995,6 +5995,24 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     }),
     { order: 9, collapsed: true },
   );
+  // THE BLOOM, ITS OWN GROUP (the artist, 2026-11-30: "미래 꺼도 생기게 해줘" → "따로 조절하게 해줘"): the pass was the
+  // future layer's flowers' (미래 마을 층 — 땅 아래 › 꽃 — 블룸의 …), set from that layer's frame — and with the layer off it
+  // was turned on and off in one frame, every frame (the composer made again each time). Now one group of the wall's
+  // decides it, apart from the future layer: whatever is brighter than its threshold spreads (the pit's light pillar,
+  // the flowers drawn brighter while it is on — 꽃 — 블룸에서 꽃의 밝기 stays the layer's). Defaults: her flower values.
+  const blm = useControls(
+    "블룸 (화면 전체)",
+    savable("블룸 (화면 전체)", {
+      bloomOn: { value: true, label: "켜기 (문턱보다 밝은 것이 화면에 번짐 — 빛기둥 · 꽃 · 무엇이든 · 미래 층과 따로 · 화면 전체에 한 번 더 그리는 비용)" },
+      bloomIntensity: { value: 4.15, min: 0, max: 8, step: 0.05, label: "세기 (0 = 끔)" },
+      bloomThreshold: { value: 1, min: 0.3, max: 4, step: 0.05, label: "문턱 (이보다 밝은 것만 번짐 · 낮추면 건물 등도 번짐)" },
+      bloomRadius: { value: 0.85, min: 0, max: 1, step: 0.05, label: "퍼지는 넓이" },
+    }),
+    { order: 9.05, collapsed: true },
+  );
+  useEffect(() => {
+    setFlowerBloom({ on: !!blm.bloomOn && blm.bloomIntensity > 0, intensity: blm.bloomIntensity, threshold: blm.bloomThreshold, radius: blm.bloomRadius });
+  }, [blm.bloomOn, blm.bloomIntensity, blm.bloomThreshold, blm.bloomRadius]);
   const focusTarget = useMemo(() => new THREE.Vector3(0, 4, 0), []);
   // THE HERO SHOT (HeroShot.tsx): markers and text hidden, the camera left to the hand, every render knob at its best
   const hero = useHeroShot(isV2 && !hideUi, rootBox);

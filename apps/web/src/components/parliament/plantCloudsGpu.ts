@@ -29,6 +29,10 @@ export function setFlowerBloom(next: FlowerBloom): void {
   bloom = next;
   bloomSubs.forEach((f) => f());
 }
+/** The bloom as it stands now (read per frame by the layer: its flowers are drawn brighter only while the pass is on). */
+export function flowerBloomNow(): FlowerBloom {
+  return bloom;
+}
 export function useFlowerBloom(): FlowerBloom {
   return useSyncExternalStore(
     (f) => {
