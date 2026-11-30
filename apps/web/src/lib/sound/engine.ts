@@ -31,6 +31,7 @@ import type { KnobSources } from "./noisecraftKnobs";
 import { applyOutput, makeLimiter, onOutputChange } from "./output";
 import type { PersonalSignals } from "./signals";
 import { CYCLES_PER_PHRASE, PHRASE_STEPS, STEPS_PER_CYCLE, cycleToSteps, type Phrase } from "./variation";
+import { shareNoiseCraftContext } from "./playbackSession";
 
 export interface SoundParams {
   /** Master level 0..1. */
@@ -1007,10 +1008,11 @@ export class SoundEngine {
     if (!this.ctx) {
       // "playback": a larger output buffer — the artist heard glitches when the hall opened on an arrival; this piece
       // needs headroom, not low latency (v4 A5)
-      // (44.1 kHz: the NoiseCraft patch's DSP is written for it and plays inside this context — audioview.js sharedCtx)
+      // (44.1 kHz where the NoiseCraft patch plays inside this context — its DSP is written for that rate; elsewhere
+      // the device's own rate, as before: playbackSession.ts shareNoiseCraftContext)
       let ctx: AudioContext;
       try {
-        ctx = new AudioContext({ latencyHint: "playback", sampleRate: 44100 });
+        ctx = shareNoiseCraftContext() ? new AudioContext({ latencyHint: "playback", sampleRate: 44100 }) : new AudioContext({ latencyHint: "playback" });
       } catch {
         ctx = new AudioContext({ latencyHint: "playback" });
       }

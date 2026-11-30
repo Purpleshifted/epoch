@@ -323,6 +323,29 @@ side is late. The standalone patch, which has one context, never crackled on her
   change too.
 - Not checked: how it sounds on her iPhone, and whether the crackle is gone.
 
+**On the laptop it was worse: one context on phones only (2026-12-01).** On her laptop's Chrome, with a4da84d: "원래
+랩탑에서는 미래가 사라질 때 버퍼링 있었던 적 한 번도 없었는데 갑자기 생겼네?" A/B in one production build, at laptop
+size (1440 × 900, her look, `futurepass=1`, the future coming and leaving twice). The share was blocked in one run.
+
+| | one context (a4da84d) | two contexts (the patch's own, streamed) |
+|---|---|---|
+| frames | 39.9 fps, p95 58 ms, 325 frames over 40 ms | 59.9 fps, p95 16.8 ms, none over 40 ms |
+| render load | 36 % median, 66 % at most | 13–15 % median each |
+
+In Chrome, a context holding an AudioWorkletNode renders its whole graph on the worklet thread, so the engine's rooms
+and voices ran beside the patch's JavaScript.
+
+Her decision, the laptop being the show's machine from 12/03: "랩탑은 … 안전하게 예전으로 되돌리고 폰은 다르게
+적용되게".
+- `playbackSession.ts shareNoiseCraftContext()` decides once per page, at the engine's first context: a touch device
+  (`isCoarsePointer`, the phone frame ceiling's test) gets one context, everything else two. `?ncshare=1/0` forces
+  either.
+- The laptop runs exactly af915fc's audio path: the patch in its own context, streamed into the engine; the engine at
+  the device's own rate; nothing offered.
+- Checked on `next dev`: at laptop size "→ engine (stream)" with signal through a stop and a play; at phone size
+  "→ engine (one context)".
+- Not known: whether one context also loads an iPhone's audio more. The bridge's crackle was the reason to try it there.
+
 ## Files per asset (who edits what)
 
 | asset | owns |

@@ -1,3 +1,5 @@
+import { isCoarsePointer } from "@/lib/parliament/tilt";
+
 /**
  * THE PIECE PLAYS THROUGH THE SILENT SWITCH (the artist, 2026-12-01, on her phone: "사일런트 모드에서 소리 안 나기
  * 시작"). On an iPhone, Web Audio alone is an "ambient" sound: the ringer switch set to silent mutes it. A page that
@@ -18,7 +20,7 @@ type SessionNavigator = Navigator & { audioSession?: { type: string } };
 
 let fallback: HTMLAudioElement | null = null;
 
-function isIOS(): boolean {
+export function isIOS(): boolean {
   if (typeof navigator === "undefined") return false;
   return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
@@ -91,4 +93,24 @@ export function claimPlayback(): void {
     });
   }
   if (fallback.paused) void fallback.play().catch(() => {});
+}
+
+/**
+ * WHERE THE NOISECRAFT PATCH PLAYS INSIDE THE ENGINE'S OWN CONTEXT (NoiseCraftHost offers it, audioview.js sharedCtx).
+ * On a phone the patch's stream between two contexts crackled (the artist, 2026-12-01). On a laptop's Chrome one
+ * context with the patch's AudioWorkletNode renders the engine's whole graph on that worklet thread, beside the patch's
+ * JavaScript DSP — and the laptop began to stutter when the future left ("원래 랩탑에서는 미래가 사라질 때 버퍼링 있었던
+ * 적 한 번도 없었는데 갑자기 생겼네?"). Her decision, the laptop being the show's machine from 12/03: "랩탑은 … 안전하게
+ * 예전으로 되돌리고 폰은 다르게 적용되게". So one context on a touch device only (isCoarsePointer, the same test as the
+ * phone's frame ceiling), and everywhere else two, exactly as before (the engine at the device's own rate). Decided
+ * once, the first time it is asked (the engine's context is made by it), so a context never changes within a page.
+ * `?ncshare=1` / `?ncshare=0` forces either, for comparing.
+ */
+let shareDecided: boolean | null = null;
+export function shareNoiseCraftContext(): boolean {
+  if (shareDecided !== null) return shareDecided;
+  if (typeof window === "undefined") return false;
+  const q = new URLSearchParams(window.location.search).get("ncshare");
+  shareDecided = q === "1" ? true : q === "0" ? false : isCoarsePointer();
+  return shareDecided;
 }

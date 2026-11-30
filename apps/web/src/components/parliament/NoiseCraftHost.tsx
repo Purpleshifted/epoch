@@ -13,6 +13,7 @@ import { useEffect, useRef } from "react";
 import { NoiseCraftDriver } from "@/lib/sound/noisecraftDriver";
 import { PULSES_PER_BAR, PULSES_PER_STEP } from "@/lib/sound/noisecraftMap";
 import { DEFAULT_PATCH, loadPatchChoice } from "@/lib/sound/patchChoice";
+import { shareNoiseCraftContext } from "@/lib/sound/playbackSession";
 import type { SoundSetup } from "./useSound";
 
 /** The default patch; the bench's choice (patchChoice.ts) overrides it. */
@@ -41,8 +42,9 @@ export default function NoiseCraftHost({ sound, live }: { sound: SoundSetup; liv
     // the patch plays into the engine (building dullness by ncDull, master, the lifespan's dulling) — inside the
     // engine's own context when it can: offered to the iframe here (audioview.js sharedCtx; 2026-12-01: one context,
     // no MediaStream between two — the phone's crackle)
+    // (iOS only — playbackSession.ts shareNoiseCraftContext says why)
     const offer = () => engine.audioContext;
-    (window as unknown as { __ncHostContext?: () => AudioContext | null }).__ncHostContext = offer;
+    if (shareNoiseCraftContext()) (window as unknown as { __ncHostContext?: () => AudioContext | null }).__ncHostContext = offer;
     driver.bridge.onStream = (s) => engine.attachNoiseCraft(s);
     driver.mount(host.current, loadPatchChoice(), false, true);
     const id = setInterval(() => {
