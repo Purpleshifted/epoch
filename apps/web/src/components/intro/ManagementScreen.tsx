@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { EntryGroup } from "./EntryGroup";
 import SettingsTransfer from "./SettingsTransfer";
+import CardPrinterHelper from "./CardPrinterHelper";
 
 /**
  * /rehearsal/management (the artist, 2026-10-29): the tools around the work, kept off the home page — added here like
@@ -31,6 +32,9 @@ export default function ManagementScreen() {
         />
         <div className="border-t border-white/10 pt-6">
           <SettingsTransfer />
+        </div>
+        <div className="border-t border-white/10 pt-6">
+          <CardPrinterHelper />
         </div>
         <div className="border-t border-white/10 pt-6">
           <EntryGroup
