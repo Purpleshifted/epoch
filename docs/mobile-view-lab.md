@@ -297,7 +297,21 @@ message handlers (by type) and the residue's phases:
   `botserver=0`): the same teal residue on screenshots taken while the future was drawn, and no errors. The largest
   upload in one frame went from 9.4 MB to 2.2 MB. The total over 30 s went from 63 MB to 94 MB, because readings now
   go up while an observer is near instead of in one frame at its arrival.
-- Not yet: the patch's sound crossing between two AudioContexts. That is next.
+**Built (the sound): the patch inside the engine's own context.** Until now the hidden NoiseCraft patch rendered in
+its iframe's own AudioContext. Its sound crossed into the engine's context as a MediaStream (MediaStreamDestination →
+MediaStreamAudioSourceNode). On an iPhone, a stream between two contexts is a known source of crackle whenever either
+side is late. The standalone patch, which has one context, never crackled on her phone.
+- The engine's context now runs at 44.1 kHz, the rate the patch's DSP is written for (audiograph.js asserts it).
+- NoiseCraftHost offers it to the iframe (`window.__ncHostContext`). audioview.js plays inside it (`sharedCtx`).
+  embedded.html hands the patch's AudioWorkletNode over (`window.noiseCraftNode`) instead of a stream. The engine joins
+  that node to its own level, dullness and master (`attachNoiseCraft` takes a node or a stream).
+- A stop disconnects the node and never closes the shared context. Without an offer, the patch has its own context and
+  stream as before.
+- Checked on `next dev` (phone size, her look, sound running muted in the test browser):
+  - The engine's context ran at 44,100 Hz, with the patch "→ engine (one context)" and a signal from it (RMS 0.065).
+  - A stop left the context running. A new play joined again, with signal (RMS 0.092).
+  - Only one context was rendering (a second one present stayed unchanged).
+- Not checked: how it sounds on her iPhone, and whether the crackle is gone.
 
 ## Files per asset (who edits what)
 

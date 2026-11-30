@@ -468,9 +468,9 @@ export class SoundEngine {
   private space!: GainNode;
   /** The NoiseCraft patch's stream (out=parent) through its own level (ncLevel) and dullness into the master; `gain` is
    *  the afterlife's fade. */
-  private nc: { source: MediaStreamAudioSourceNode; level: GainNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
+  private nc: { source: AudioNode; level: GainNode; filter: BiquadFilterNode; gain: GainNode; shared: boolean } | null = null;
   /** The patch's stream as last attached: a context made again (start after dispose) joins it again. */
-  private ncStream: MediaStream | null = null;
+  private ncStream: MediaStream | AudioNode | null = null;
   /** The path's heartbeat: a soft clip for weight, then dry, and the hall's room darkened by bassSpread. */
   private bassSpread!: GainNode;
   private noise!: AudioBuffer;
@@ -611,7 +611,7 @@ export class SoundEngine {
       magenta: this.magentaState,
       phrase: this.phrase ? `${this.phrase.kind} @${this.phrase.from}` : null,
       voices: this.voices.size,
-      nc: this.ncStatus + (this.nc ? " → engine" : ""),
+      nc: this.ncStatus + (this.nc ? (this.nc.shared ? " → engine (one context)" : " → engine (stream)") : ""),
       place: this.placeLine + (this.lastPlan?.arrival ? ` · 도착 ${this.lastPlan.arrival}` : ""),
       found: { played: this.foundPlayed, last: this.foundLast, waiting: this.foundWaiting?.id ?? null },
       dialogue: this.dialogueLine,
@@ -828,11 +828,18 @@ export class SoundEngine {
     this.anchor = { bar, wallMs };
   }
 
+  /** This engine's AudioContext (null before start): the NoiseCraft patch plays inside it when it can (NoiseCraftHost). */
+  get audioContext(): AudioContext | null {
+    return this.ctx;
+  }
+
   /**
-   * The NoiseCraft patch's output (out=parent: its MediaStream) into this engine: its own low-pass (the building's
-   * dullness by ncDull) → the master (level, mute, the lifespan's dulling). null = detach.
+   * The NoiseCraft patch's output into this engine: its own level (ncLevel) and low-pass (the building's dullness by
+   * ncDull) → the master (level, mute, the lifespan's dulling). Either its node itself, when it plays inside this
+   * context (audioview.js sharedCtx — no second context, no stream: 2026-12-01), or its MediaStream (out=parent, its
+   * own context). null = detach. (Duck-typed: both come from the iframe's realm, where instanceof fails.)
    */
-  attachNoiseCraft(stream: MediaStream | null): void {
+  attachNoiseCraft(stream: MediaStream | AudioNode | null): void {
     const ctx = this.ctx;
     if (this.nc) {
       try {
@@ -847,7 +854,11 @@ export class SoundEngine {
     }
     this.ncStream = stream;
     if (!stream || !ctx) return;
-    const source = ctx.createMediaStreamSource(stream);
+    const asNode = stream as AudioNode;
+    const shared = typeof asNode.connect === "function" && "context" in asNode;
+    // (a node of another context — this one made again after a dispose — cannot join: the patch's next play brings one)
+    if (shared && asNode.context !== ctx) return;
+    const source: AudioNode = shared ? asNode : ctx.createMediaStreamSource(stream as MediaStream);
     // (its own level first: the afterlife's room, fed from the filter, hears the patch as loud as the slider says)
     const level = ctx.createGain();
     level.gain.value = ncLevelOf(this.params);
@@ -858,7 +869,7 @@ export class SoundEngine {
     const gain = ctx.createGain();
     gain.gain.value = 1;
     source.connect(level).connect(filter).connect(gain).connect(this.ncDuck ?? this.master);
-    this.nc = { source, level, filter, gain };
+    this.nc = { source, level, filter, gain, shared };
   }
 
   get noiseCraftAttached(): boolean {
@@ -996,7 +1007,13 @@ export class SoundEngine {
     if (!this.ctx) {
       // "playback": a larger output buffer — the artist heard glitches when the hall opened on an arrival; this piece
       // needs headroom, not low latency (v4 A5)
-      const ctx = new AudioContext({ latencyHint: "playback" });
+      // (44.1 kHz: the NoiseCraft patch's DSP is written for it and plays inside this context — audioview.js sharedCtx)
+      let ctx: AudioContext;
+      try {
+        ctx = new AudioContext({ latencyHint: "playback", sampleRate: 44100 });
+      } catch {
+        ctx = new AudioContext({ latencyHint: "playback" });
+      }
       this.ctx = ctx;
       this.master = ctx.createGain();
       this.master.gain.value = 0;

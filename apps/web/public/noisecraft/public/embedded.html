@@ -520,11 +520,24 @@
       // Expose AudioWorkletNode to parent window for spatial audio processing
       let mediaStreamDestination = null;
       let audioWorkletNode = null;
+      // (the patch inside the page's own context — audioview.js sharedCtx: its node is handed over, no stream)
+      let sharedNode = null;
 
       // Hook into AudioView to expose audio nodes for spatial processing
       const originalPlayAudio = audioView.playAudio.bind(audioView);
       audioView.playAudio = async function (state) {
         await originalPlayAudio(state);
+
+        if (audioView.sharedCtx && audioView.audioWorklet && !sharedNode) {
+          sharedNode = audioWorkletNode = audioView.audioWorklet;
+          // (playAudio joined it to the context's destination: the page's engine takes it into its own bus instead)
+          try { sharedNode.disconnect(); } catch (e) {}
+          window.noiseCraftNode = sharedNode;
+          window.noiseCraftMediaStream = null;
+          window.noiseCraftAudioContext = audioView.audioCtx;
+          notifyParent({ type: "noiseCraft:audioStreamReady", shared: true, audioContextSampleRate: audioView.audioCtx.sampleRate });
+          return;
+        }
 
         // Create MediaStreamDestination to capture audio for spatial processing
         if (
@@ -582,6 +595,13 @@
 
       const originalStopAudio = audioView.stopAudio.bind(audioView);
       audioView.stopAudio = function () {
+        if (sharedNode) {
+          try { sharedNode.disconnect(); } catch (e) {}
+          sharedNode = null;
+          audioWorkletNode = null;
+          window.noiseCraftNode = null;
+          notifyParent({ type: "noiseCraft:audioStreamStopped" });
+        }
         if (mediaStreamDestination) {
           try {
             if (audioWorkletNode) {

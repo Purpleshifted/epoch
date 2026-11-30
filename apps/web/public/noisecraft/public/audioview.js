@@ -163,7 +163,16 @@ export class AudioView
         // on a busy phone (the artist, 2026-12-01: "소리 먼저 멈추고 그다음 비주얼") — and came out ~20 ms before
         // the engine's own voices. The editor (no out=parent) keeps its low latency.
         const outParent = new URL(location.href).searchParams.get('out') === 'parent';
-        this.audioCtx = new AudioContext({
+        // ONE CONTEXT WITH THE PAGE (the artist, 2026-12-01: "모바일에서 ncft 자체 서버에 들어가서 소리 조작을 할 때는
+        // 그런 일 안 생기잖아?"): the personal view's engine offers its own AudioContext (window.__ncHostContext, at
+        // 44.1 kHz as this DSP needs); the patch then plays inside it — no second context, no MediaStream between two
+        // (on an iPhone a known source of crackle whenever either side is late). Without one, its own context as before.
+        let host = null;
+        if (outParent) {
+            try { host = window.parent && window.parent !== window && window.parent.__ncHostContext ? window.parent.__ncHostContext() : null; } catch (e) { host = null; }
+        }
+        this.sharedCtx = !!host && host.sampleRate === 44100 && host.state !== 'closed';
+        this.audioCtx = this.sharedCtx ? host : new AudioContext({
             latencyHint: outParent ? 'playback' : 'interactive',
             sampleRate: 44100
         });
@@ -209,8 +218,10 @@ export class AudioView
 
         if (this.audioCtx)
         {
-            this.audioCtx.close();
+            // (a context shared with the page is the page's: only the patch's node leaves it)
+            if (!this.sharedCtx) this.audioCtx.close();
             this.audioCtx = null;
+            this.sharedCtx = false;
         }
     }
 
