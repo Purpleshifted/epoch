@@ -57,7 +57,8 @@ export class NoiseCraftBridge {
   public onProjectLoaded?: () => void;
   public onStatus?: (status: NoiseCraftAudioStatus) => void;
   /** The embed's output as a MediaStream (null when it stops): the engine takes it into its own bus. */
-  public onStream?: (stream: MediaStream | null) => void;
+  /** The patch's output: its node (when it plays inside the host's own context — audioview.js sharedCtx) or its stream. */
+  public onStream?: (stream: MediaStream | AudioNode | null) => void;
   /** A node was clicked in the editor (umwelt used it to auto-fill a mapping; the workspace shows its rule). */
   public onNodeClicked?: (nodeId: string) => void;
   /** The embed saved (or failed to save) the patch file — auto-save or the bench's 저장 button (`manual`). */
@@ -176,6 +177,10 @@ export class NoiseCraftBridge {
         this.onStatus?.(this._status);
         break;
       case "noiseCraft:audioStreamReady":
+        if (this.node) {
+          this.onStream?.(this.node);
+          break;
+        }
         this.tryConnectAnalyser();
         this.onStream?.(this.stream);
         break;
@@ -216,6 +221,12 @@ export class NoiseCraftBridge {
     } catch {
       return null;
     }
+  }
+
+  /** The embed's node when it plays inside the host's context (window.noiseCraftNode), else null. */
+  get node(): AudioNode | null {
+    const w = this.iframe?.contentWindow as (Window & { noiseCraftNode?: AudioNode | null }) | null | undefined;
+    return w?.noiseCraftNode ?? null;
   }
 
   /** The embed's output stream (window.noiseCraftMediaStream), or null before audio starts. */

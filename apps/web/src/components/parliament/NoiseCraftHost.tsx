@@ -38,7 +38,11 @@ export default function NoiseCraftHost({ sound, live }: { sound: SoundSetup; liv
       knobSources: () => engine.knobSources(),
       knobDepth: () => engine.currentParams.ncMapDepth,
     });
-    // the patch plays into the engine (building dullness by ncDull, master, the lifespan's dulling)
+    // the patch plays into the engine (building dullness by ncDull, master, the lifespan's dulling) — inside the
+    // engine's own context when it can: offered to the iframe here (audioview.js sharedCtx; 2026-12-01: one context,
+    // no MediaStream between two — the phone's crackle)
+    const offer = () => engine.audioContext;
+    (window as unknown as { __ncHostContext?: () => AudioContext | null }).__ncHostContext = offer;
     driver.bridge.onStream = (s) => engine.attachNoiseCraft(s);
     driver.mount(host.current, loadPatchChoice(), false, true);
     const id = setInterval(() => {
@@ -51,6 +55,8 @@ export default function NoiseCraftHost({ sound, live }: { sound: SoundSetup; liv
       engine.ncStatus = "";
       driver.bridge.onStream = undefined;
       engine.attachNoiseCraft(null);
+      const w = window as unknown as { __ncHostContext?: () => AudioContext | null };
+      if (w.__ncHostContext === offer) delete w.__ncHostContext;
       driver.dispose();
     };
   }, [engine]);

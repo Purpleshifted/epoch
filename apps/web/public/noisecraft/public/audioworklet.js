@@ -26,11 +26,21 @@ class NCAudioWorklet extends AudioWorkletProcessor
     onmessage(event)
     {
         let msg = event.data;
+        // (stopped while its context lives on — the personal view's patch plays inside the page's context: returning
+        // false from process lets the node go; returning true kept every stopped patch computing, one more each life)
+        if (msg && msg.type === '__dispose')
+        {
+            this.disposed = true;
+            return;
+        }
         this.audioGraph.parseMsg(msg);
     }
 
     process(inputs, outputs, parameters)
     {
+        if (this.disposed)
+            return false;
+
         const output = outputs[0];
         const outChannel0 = output[0];
         const outChannel1 = output[1];
