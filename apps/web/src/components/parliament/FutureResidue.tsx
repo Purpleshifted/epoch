@@ -364,6 +364,24 @@ interface PartState {
 }
 
 /** The longest a kind's flight takes (s). */
+/** Point ranges (i0, i1 pairs) made into few: sorted, and joined across gaps of up to `gap` points — then joined more
+ *  loosely while there are more than `most` (each range is one upload call). */
+function mergeRanges(pairs: number[], gap = 256, most = 96): [number, number][] {
+  const r: [number, number][] = [];
+  for (let i = 0; i + 1 < pairs.length; i += 2) r.push([pairs[i], pairs[i + 1]]);
+  r.sort((a, b) => a[0] - b[0]);
+  for (let g = gap; ; g *= 4) {
+    const out: [number, number][] = [];
+    for (const x of r) {
+      const last = out[out.length - 1];
+      if (last && x[0] - last[1] <= g) last[1] = Math.max(last[1], x[1]);
+      else out.push([x[0], x[1]]);
+    }
+    if (out.length <= most) return out;
+    r.splice(0, r.length, ...out);
+  }
+}
+
 function longestFlight(L: ResidueLook): number {
   return Math.max(L.kinds.part.blow.time, L.kinds.leaf.blow.time, L.kinds.stem.blow.time);
 }
@@ -820,6 +838,33 @@ function makePoints(): THREE.Points {
   return pts;
 }
 
+/** A second set of the points' arrays (the same names and sizes): the reading being put up beside the one shown. */
+function makeBackGeometry(like: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(like.attributes)) {
+    const b = a as THREE.BufferAttribute;
+    g.setAttribute(name, new THREE.BufferAttribute(new Float32Array((b.array as Float32Array).length), b.itemSize).setUsage(THREE.DynamicDrawUsage));
+  }
+  g.setDrawRange(0, 0);
+  return g;
+}
+
+/** What a reading puts up, in order, from where (the pool's own arrays, or the staged states). */
+const UP_ORDER: readonly [string, (pool: Pool, st: Staged) => Float32Array][] = [
+  ["position", (_p, st) => st.pos],
+  ["aCol", (p) => p.col],
+  ["aBloom", (p) => p.bloom],
+  ["aSeed", (p) => p.seed],
+  ["aKind", (p) => p.kind],
+  ["aDie", (_p, st) => st.die],
+  ["aFound", (_p, st) => st.found],
+  ["aDelay", (_p, st) => st.delay],
+  ["aRel", (_p, st) => st.rel],
+  ["aDir", (_p, st) => st.dir],
+];
+/** How much of a new reading goes up in one frame (floats: 1 MB). */
+const UP_FLOATS = 262_144;
+
 /** The smears' GPU side: one ribbon (STREAK_SEGS pieces, both sides) drawn for every point that blows away, its origin,
  *  colours, gust time and way per instance — a ring filled as parts are let go. */
 function makeStreaks(): THREE.Mesh {
@@ -957,6 +1002,8 @@ interface ReadingJob {
   partI: number;
   snap: Float32Array | null;
   ready: boolean;
+  /** The new reading going up beside the one shown (the swap's first part): which array, and how far into it. */
+  up: { k: number; off: number; done: boolean } | null;
   frames: number;
   spent: number;
   K: number;
@@ -1209,6 +1256,11 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
   // (the pool's two sets of arrays, and the staged GPU arrays: made the first time a reading runs)
   const bufs = useRef<[PoolBuf, PoolBuf] | null>(null);
   const stage = useRef<Staged | null>(null);
+  /** THE READING BESIDE THE ONE SHOWN (2026-12-01): a second geometry the next reading is put up into, a megabyte a frame,
+   *  carried to the GPU by an object that draws nothing (three uploads a geometry when its object is drawn; a material
+   *  that is not visible is never drawn, its geometry still uploaded) — then the two are swapped. */
+  const back = useRef<THREE.BufferGeometry | null>(null);
+  const uploader = useRef<THREE.Points | null>(null);
   /** Until when (clock s) the future's frame is made: a second past the last moment anything of it could show. */
   const inkKeep = useRef(0);
   // F counts as an observer crossing the visitor (showWhen "press"; pressResidue checks the mode)
@@ -1225,6 +1277,8 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
       lidarThin.scale = 1;
       futureInk.active = false;
       residueMeet.last = null;
+      back.current?.dispose();
+      (uploader.current?.material as THREE.Material | undefined)?.dispose();
       for (const o of [pts.current, streaks.current, ...ghosts.current]) {
         if (!o) continue;
         o.geometry.dispose();
@@ -1239,6 +1293,7 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
   useFrame((state, dt) => {
     const on = residueActive();
     if (pts.current) pts.current.visible = on;
+    if (uploader.current) uploader.current.visible = on;
     const K3 = residueLook.kinds, anySmear = [K3.part, K3.leaf, K3.stem].some((k) => k.smear > 0 && k.smearAlpha > 0), anyGhost = [K3.part, K3.leaf, K3.stem].some((k) => k.ghostAlpha > 0);
     if (streaks.current) streaks.current.visible = on && anySmear;
     for (const gh of ghosts.current) gh.visible = on && anyGhost;
@@ -1254,6 +1309,11 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
       streaks.current = makeStreaks();
       ghosts.current = Array.from({ length: GHOSTS }, makeGhost);
       group.current.add(pts.current, streaks.current, ...ghosts.current);
+      back.current = makeBackGeometry(pts.current.geometry);
+      // (on the scene's own layer, drawn by its first pass every frame — and by nothing: its material is not visible)
+      uploader.current = new THREE.Points(back.current, new THREE.PointsMaterial({ visible: false }));
+      uploader.current.frustumCulled = false;
+      group.current.add(uploader.current);
     }
     const P = pts.current, SM = streaks.current;
     if (!P || !SM) return;
@@ -1278,10 +1338,15 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
     }
 
     // THE OBSERVERS: the future's walkers (a pure function of the world's clock), or the test scene's one
-    const g = P.geometry;
+    // (let: the swap puts another geometry under the points mid-frame, and what follows writes into that one)
+    let g = P.geometry;
     const A = (name: string) => g.getAttribute(name) as THREE.BufferAttribute;
-    const fFound = A("aFound").array as Float32Array, fDelay = A("aDelay").array as Float32Array, fRel = A("aRel").array as Float32Array, fDir = A("aDir").array as Float32Array;
-    let dirty0 = Infinity, dirty1 = -1;
+    let fFound = A("aFound").array as Float32Array, fDelay = A("aDelay").array as Float32Array, fRel = A("aRel").array as Float32Array, fDir = A("aDir").array as Float32Array;
+    // WHAT CHANGED THIS FRAME, uploaded as it is and no more (2026-12-01, the artist's phone: "중간에 미래 잔류 떠날 때
+    // 또 생겨"): a find writes aFound · aDelay · aRel of its part, a letting go aRel · aDir of every part it blows — each
+    // part's own range. (Until then one span from the first changed part to the last went up, all four arrays: 2–3.5 MB
+    // every 100–250 ms while the future was found, 5–8 MB the frame it was let go — measured as a visitor on production.)
+    const dirtyFind: number[] = [], dirtyGo: number[] = [];
     let near: Excavator | null = null, nearD = Infinity;
     // WHEN IT CAN BE FOUND (showWhen): always — no observer needed; at F — each press counts as an observer standing
     // across the visitor for pressHold seconds; else only while a real observer is near (below)
@@ -1414,6 +1479,7 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
       const SG = SM.geometry as THREE.InstancedBufferGeometry, I = (name: string) => SG.getAttribute(name) as THREE.InstancedBufferAttribute;
       const iOrig = I("aOrigin").array as Float32Array, iCol = I("aCol").array as Float32Array, iBloom = I("aBloom").array as Float32Array, iRel = I("aRel").array as Float32Array, iDir = I("aDir").array as Float32Array, iSeed = I("aSeed").array as Float32Array, iKind = I("aKind").array as Float32Array;
       let wrote = 0;
+      const head0 = s.streakHead;
       pool.parts.forEach((p) => {
         const ps = s.states.get(p.key);
         if (!ps || ps.found <= 0 || ps.rel > 0 || ps.died > 0) return;
@@ -1437,11 +1503,16 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
           s.streakFilled = Math.min(STREAK_CAP, s.streakFilled + 1);
           wrote++;
         }
-        dirty0 = Math.min(dirty0, p.i0);
-        dirty1 = Math.max(dirty1, p.i1);
+        dirtyGo.push(p.i0, p.i1);
       });
       if (wrote) {
-        for (const name of ["aOrigin", "aCol", "aBloom", "aRel", "aDir", "aSeed", "aKind"]) I(name).needsUpdate = true;
+        // (only the ribbons written now, a stretch of the ring — once all 40 000 of them went up, 2.2 MB)
+        const spans: [number, number][] = wrote >= STREAK_CAP ? [[0, STREAK_CAP]] : head0 + wrote <= STREAK_CAP ? [[head0, head0 + wrote]] : [[head0, STREAK_CAP], [0, head0 + wrote - STREAK_CAP]];
+        for (const name of ["aOrigin", "aCol", "aBloom", "aRel", "aDir", "aSeed", "aKind"]) {
+          const a = I(name);
+          for (const [j0, j1] of spans) a.addUpdateRange(j0 * a.itemSize, (j1 - j0) * a.itemSize);
+          a.needsUpdate = true;
+        }
         SG.instanceCount = s.streakFilled;
         // (when every smear of this release has run out, the ribbons are not drawn at all)
         s.streakUntil = now + L.stagger + longestFlight(L) * 1.25 + Math.max(L.kinds.part.smear, L.kinds.leaf.smear, L.kinds.stem.smear) + 0.5;
@@ -1566,8 +1637,12 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
       if (!bufs.current) bufs.current = [poolBuf(), poolBuf()];
       const B2 = bufs.current;
       const buf = s.pool && s.pool.pos === B2[0].pos ? B2[1] : B2[0];
-      s.job = { gen: buildPoolSteps(r, cfg.unit, L, buf), pool: null, keys: null, carried: false, partI: 0, snap: null, ready: false, frames: 0, spent: tFp - tRead, K, kMe, ms: r.ms, phases: { latest: tLatest - tRead, presence: tFp - tLatest, pool: 0, carry: 0, stage: 0, swap: 0, worstFrame: tFp - tRead } };
+      s.job = { gen: buildPoolSteps(r, cfg.unit, L, buf), pool: null, keys: null, carried: false, partI: 0, snap: null, ready: false, up: null, frames: 0, spent: tFp - tRead, K, kMe, ms: r.ms, phases: { latest: tLatest - tRead, presence: tFp - tLatest, pool: 0, carry: 0, stage: 0, swap: 0, worstFrame: tFp - tRead } };
     }
+    // (a new reading goes up only while the future is shown or an observer is near enough to bring it soon — twice the
+    // gaze's reach; otherwise the reading waits, and the one put up last is what an arrival shows at once. Readings came
+    // every 2–3 s, each the whole pool, ~4–5 MB/s to the GPU while nothing of it was seen.)
+    if (uploader.current) uploader.current.visible = on && (futureInk.active || L.showWhen !== "observer" || nearD <= 2 * Math.max(L.gateR, gazeR));
     const job = s.job;
     if (job) {
       const tj = performance.now();
@@ -1597,9 +1672,44 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
           ST.die[i] = ps.died;
         }
       };
-      if (job.ready && job.pool && job.snap && job.keys) {
-        // 4. THE SWAP, a frame of its own: what is shown now stays as an earlier layer; the states of parts long gone
-        // forgotten; what changed since its part was staged staged again; then the arrays copied in
+      const BG = back.current;
+      if (job.ready && job.pool && job.snap && job.keys && BG && !job.up?.done && !uploader.current?.visible) {
+        // (waits: nothing of the future near — see above)
+      } else if (job.ready && job.pool && job.snap && job.keys && BG && !job.up?.done) {
+        // 4a. THE NEW READING PUT UP BESIDE THE ONE SHOWN, a megabyte a frame (the uploader carries it: see `back`) —
+        // until 2026-12-01 all of it went up in the swap's one frame, 7–13 MB with her values (~200 000 points), every
+        // 4–7 s while the future was there (the artist's phone: "중간에 미래 잔류 떠날 때 또 생겨"). The states of the
+        // parts staged before go with it; what changes meanwhile is staged again at the swap.
+        const pool = job.pool, n = pool.n;
+        const up = (job.up ??= { k: 0, off: 0, done: false });
+        let budget = UP_FLOATS;
+        while (up.k < UP_ORDER.length && budget > 0) {
+          const [name, src] = UP_ORDER[up.k];
+          const a = BG.getAttribute(name) as THREE.BufferAttribute;
+          const total = n * a.itemSize;
+          const take = Math.min(total - up.off, Math.max(budget, 65_536));
+          if (take > 0) {
+            (a.array as Float32Array).set(src(pool, ST).subarray(up.off, up.off + take), up.off);
+            a.addUpdateRange(up.off, take);
+            a.needsUpdate = true;
+          }
+          up.off += Math.max(0, take);
+          budget -= Math.max(0, take);
+          if (up.off >= total) {
+            up.k++;
+            up.off = 0;
+          }
+        }
+        // (the last of it goes up with this frame's drawing; the swap is the next frame's)
+        if (up.k >= UP_ORDER.length) up.done = true;
+        const tEnd = performance.now();
+        job.phases.swap += tEnd - tj;
+        job.phases.worstFrame = Math.max(job.phases.worstFrame, tEnd - tj);
+        job.spent += tEnd - tj;
+      } else if (job.ready && job.pool && job.snap && job.keys && BG) {
+        // 4b. THE SWAP, a frame of its own: what is shown now stays as an earlier layer; the states of parts long gone
+        // forgotten; what changed since its part was staged staged again (into the new arrays, a part's range each);
+        // then the new geometry put under the points, and the old one under the uploader for the next reading
         const pool = job.pool, snap = job.snap, keys = job.keys;
         layGhost();
         s.layerT = 0;
@@ -1607,35 +1717,49 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
         for (const [k, ps] of s.states) {
           if (!keys.has(k) || (ps.rel > 0 && now - ps.rel > gone)) s.states.delete(k);
         }
+        const B = (name: string) => BG.getAttribute(name) as THREE.BufferAttribute;
+        const again: number[] = [];
         for (let pi = 0; pi < pool.parts.length; pi++) {
           const ps = s.states.get(pool.parts[pi].key);
-          if (snap[pi * 3] !== (ps?.found ?? 0) || snap[pi * 3 + 1] !== (ps?.rel ?? 0) || snap[pi * 3 + 2] !== (ps?.died ?? 0)) stageState(pool, pi, snap);
+          if (snap[pi * 3] !== (ps?.found ?? 0) || snap[pi * 3 + 1] !== (ps?.rel ?? 0) || snap[pi * 3 + 2] !== (ps?.died ?? 0)) {
+            stageState(pool, pi, snap);
+            const p = pool.parts[pi];
+            again.push(p.i0, p.i1);
+          }
+        }
+        if (again.length) {
+          const ranges = mergeRanges(again);
+          for (const [name, from] of [["aFound", ST.found], ["aDelay", ST.delay], ["aRel", ST.rel], ["aDir", ST.dir], ["aDie", ST.die]] as const) {
+            const a = B(name), arr = a.array as Float32Array, k = a.itemSize;
+            for (const [i0, i1] of ranges) {
+              arr.set(from.subarray(i0 * k, i1 * k), i0 * k);
+              a.addUpdateRange(i0 * k, (i1 - i0) * k);
+            }
+            a.needsUpdate = true;
+          }
         }
         const n = pool.n;
-        (A("position").array as Float32Array).set(ST.pos.subarray(0, n * 3));
-        (A("aCol").array as Float32Array).set(pool.col.subarray(0, n * 3));
-        (A("aBloom").array as Float32Array).set(pool.bloom.subarray(0, n * 3));
-        (A("aSeed").array as Float32Array).set(pool.seed.subarray(0, n));
-        (A("aKind").array as Float32Array).set(pool.kind.subarray(0, n));
-        (A("aFound").array as Float32Array).set(ST.found.subarray(0, n));
-        (A("aDelay").array as Float32Array).set(ST.delay.subarray(0, n));
-        (A("aRel").array as Float32Array).set(ST.rel.subarray(0, n));
-        (A("aDir").array as Float32Array).set(ST.dir.subarray(0, n * 2));
-        (A("aDie").array as Float32Array).set(ST.die.subarray(0, n));
+        BG.setDrawRange(0, n);
         // (the buckets were made from the new parts only; the carried ones cannot be found again)
         s.pool = pool;
-        for (const at of ["position", "aCol", "aBloom", "aSeed", "aKind", "aDie", "aFound", "aDelay", "aRel", "aDir"]) {
-          const a = A(at);
-          a.clearUpdateRanges();
-          a.addUpdateRange(0, n * a.itemSize);
-          a.needsUpdate = true;
-        }
-        dirty0 = Infinity;
-        dirty1 = -1;
-        g.setDrawRange(0, n);
+        const old = P.geometry;
+        P.geometry = BG;
+        for (const c of P.children) (c as THREE.Points).geometry = BG;
+        if (uploader.current) uploader.current.geometry = old;
+        old.setDrawRange(0, 0);
+        back.current = old;
+        // (what follows in this frame — the finds, the uploads — writes into the geometry shown now)
+        g = BG;
+        fFound = A("aFound").array as Float32Array;
+        fDelay = A("aDelay").array as Float32Array;
+        fRel = A("aRel").array as Float32Array;
+        fDir = A("aDir").array as Float32Array;
+        // (the old geometry's changes of this frame went with it: nothing of them needs a range here)
+        dirtyFind.length = 0;
+        dirtyGo.length = 0;
         s.job = null;
         const tEnd = performance.now();
-        job.phases.swap = tEnd - tj;
+        job.phases.swap += tEnd - tj;
         job.phases.worstFrame = Math.max(job.phases.worstFrame, tEnd - tj);
         job.spent += tEnd - tj;
         let k0 = 0, k1 = 0, k2 = 0;
@@ -1800,8 +1924,7 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
             fDelay[i] = Math.hypot(fPos[i * 3] - x, fPos[i * 3 + 1] - y, fPos[i * 3 + 2] - z) / Math.max(0.1, kindOf(L, pool.kind[i]).spread) + 0.08 * fSeed[i];
             fRel[i] = 0;
           }
-          dirty0 = Math.min(dirty0, p.i0);
-          dirty1 = Math.max(dirty1, p.i1);
+          dirtyFind.push(p.i0, p.i1);
         }
       };
       // …the lidar's own readings of this frame (walls, roofs, and the ground when its radar draws dots)…
@@ -1826,14 +1949,18 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
         findAt(cam.position.x + dx * t, 0.02, cam.position.z + dz * t);
       }
     }
-    if (dirty1 > dirty0) {
-      for (const at of ["aFound", "aDelay", "aRel", "aDir"]) {
+    // (added to what may still wait from a frame this layer was not drawn: three keeps the ranges until it uploads them)
+    const upload = (pairs: number[], names: string[]) => {
+      if (!pairs.length) return;
+      const ranges = mergeRanges(pairs);
+      for (const at of names) {
         const a = A(at);
-        a.clearUpdateRanges();
-        a.addUpdateRange(dirty0 * a.itemSize, (dirty1 - dirty0) * a.itemSize);
+        for (const [i0, i1] of ranges) a.addUpdateRange(i0 * a.itemSize, (i1 - i0) * a.itemSize);
         a.needsUpdate = true;
       }
-    }
+    };
+    upload(dirtyFind, ["aFound", "aDelay", "aRel"]);
+    upload(dirtyGo, ["aRel", "aDir"]);
 
     // the look
     const u = (P.material as THREE.ShaderMaterial).uniforms, su = (SM.material as THREE.ShaderMaterial).uniforms;
