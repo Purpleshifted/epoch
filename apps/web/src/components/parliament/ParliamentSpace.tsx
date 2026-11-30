@@ -5038,8 +5038,10 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           meTrialMid: { value: true, label: "나를 봇들 높이에 그림 (표시만)" },
           // (the artist, 2026-11-29: "'개인'에 해당하는 봇 30초 돌렸다 끄는 스위치 만들어줘, 개인화면이랑 랩탑에서 같이 열면
           // 랙이 심해서" → "매커니즘상 이건 '진짜 세션이 어디선가 돌아서' 생긴 대역이어야 함" — a phone's session run
-          // headless from this tab, to the bot server as a visitor, drawn as my "me" when it comes back: standIn.ts)
-          "개인 대역 30초 (진짜 방문자로 봇 서버에 · 그 세계에 남음 · 다시 누르면 30초 더)": button(() => startStandIn()),
+          // headless from this tab, to the bot server as a visitor, drawn as my "me" when it comes back: standIn.ts;
+          // 2026-11-30 "응답의 홀씨 테스트 유저 돌려서 좀 남게": when it stops it answers the bot nearest — a seed head,
+          // kept in this browser as a phone's answer is kept in its own; `log` is this tab's, which it is handed to)
+          "개인 대역 30초 (진짜 방문자로 봇 서버에 · 그 세계에 남음 · 멈추면 곁의 봇에 화답 → 응답의 홀씨 · 다시 누르면 30초 더)": button(() => startStandIn(log)),
           // (the thread joined for 8 s now, as if an observer had come — to see it without waiting for one)
           "실: 미래가 발견한 것처럼 (8 s)": button(() => void (meLinkTest.found = performance.now() + 8000)),
           "실: 미래가 응시한 것처럼 (4 s)": button(() => void (meLinkTest.gaze = performance.now())),
