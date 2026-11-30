@@ -256,7 +256,17 @@ the page's. Without a worker, or on a value it cannot take, it folds on the page
 - Checked on `next dev` (port 3031) as a visitor of the rehearsal world, phone size, 90 s: the page's fold span was
   0.6–0.9 ms mean against the worker's 6–12 ms, with no long task after the start. The ground was drawn (paths 32–745,
   slabs up to 38) and there were no errors.
-- Production will be checked after the push.
+- On production (257ef8a, 2026-12-01 03:14 deployment), with the same visitor run as before (a whole life, phone
+  size, the exhibition's world):
+
+  | | before (49e9666) | after (257ef8a) |
+  |---|---|---|
+  | long tasks after the life began | about 130 (50–140 ms, every 1–2 s) | 1 (82 ms, a shader compile at 24 s) |
+  | the page's fold, per pass | 10 → 46 ms mean | 0.7 → 1.3 ms mean (2.5 ms at most) |
+  | the worker's fold | — | 10 → 37 ms mean (51 ms at most) |
+
+  The worker's cost grew over the life as the page's had (tail up to 5,318 samples, 9 rebuilds), but off the page.
+  The frame held 60 fps, and the ground was drawn (slabs up to 56, paths up to 1,206).
 
 ## Files per asset (who edits what)
 
