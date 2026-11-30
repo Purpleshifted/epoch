@@ -53,6 +53,8 @@ const BLOCK_TILE = 14;
 /** THE EROSION'S TICK: a part that stands (its leaving time), and how long a part that has gone is still handed to
  *  the wall (s: longer than the wall's knob for how long a part takes to go). */
 const STANDS = 1e9;
+/** A part whose placing is not known (no block clock): the inner light reads it as long ago. */
+const NOT_PLACED = -1e9;
 /** SEEDED: a building's mass is not made again sooner than this after it was made (ms). */
 const UNIT_REST_MS = 12000;
 /** WHOLE STAGES BESIDE: how long a building waits for its pieces from the worker beside before it is begun again. */
@@ -373,6 +375,13 @@ export interface PartsResult {
   /** ARRIVAL (arrive.ts): 2 floats per instance, per kind — when the part was first there (s since `bornEpochMs`,
    *  ARRIVED = always) and where in its slot's order of building it starts (0 … 1). The wall's shader brings it in. */
   born: Record<PartKind, Float32Array>;
+  /**
+   * WHEN THE PART WAS PLACED (the inner light; the artist, 2026-11-30: "지어진 시기마다 부재에 속광 적용하는거, 이거는
+   * 순수하게 부재 놓인 시간으로부터 계산하도록 해"): 1 float per instance, per kind — s since `bornEpochMs`, read off the
+   * part's own clock (partClock: the age's clock — the top's way and what went on while the rise stood — from when the
+   * part was first there; nothing that is built or stood in near it later makes it younger). NOT_PLACED = unknown.
+   */
+  placed: Record<PartKind, Float32Array>;
   /** The wall clock (Date.now(), ms) the `born` times count from. */
   bornEpochMs: number;
   edges: Float32Array | null;
@@ -3762,6 +3771,11 @@ export class SpaceModel {
     const fill = Object.fromEntries(PART_KINDS.map((k) => [k, 0])) as Record<PartKind, number>;
     const born = Object.fromEntries(PART_KINDS.map((k) => [k, new Float32Array(counts[k] * 2)])) as Record<PartKind, Float32Array>;
     const gone = Object.fromEntries(PART_KINDS.map((k) => [k, new Float32Array(counts[k]).fill(STANDS)])) as Record<PartKind, Float32Array>;
+    // (the inner light: when each part was placed, in seconds on the arrival clock — its age on its own clock, in real
+    // seconds: one slot of the top's way is slotSec / shift)
+    const placed = Object.fromEntries(PART_KINDS.map((k) => [k, new Float32Array(counts[k]).fill(NOT_PLACED)])) as Record<PartKind, Float32Array>;
+    const perTopP = ec && (ec.shift ?? 0) > 0 ? Math.max(1, ec.slotSec ?? box.secPerUnit) / (ec.shift ?? 1) : 0;
+    const nowTopP = ec ? ec.topSlot + stoodE : 0;
     const arriving = this.arrivals.any(arriveNow);
     const edgeCount = input.edges ? Math.min(EDGE_CAP, all.length) : 0;
     const edges = input.edges ? new Float32Array(edgeCount * 72) : null;
@@ -3787,6 +3801,10 @@ export class SpaceModel {
       born[k][i * 2 + 1] = came ? came[1] : 0;
       const goes = leaveAt.get(b);
       if (goes !== undefined) gone[k][i] = Math.max(-1e9, goes);
+      if (perTopP > 0) {
+        const pc = this.partClock(b);
+        if (pc) placed[k][i] = arriveNow - Math.max(0, nowTopP - (pc.top + (pc.stood ?? 0))) * perTopP;
+      }
       minX = Math.min(minX, b.x - b.sx / 2);
       minZ = Math.min(minZ, b.z - b.sz / 2);
       top = Math.max(top, b.y + halfHeight(b));
@@ -3886,6 +3904,7 @@ export class SpaceModel {
       colors,
       born,
       gone,
+      placed,
       bornEpochMs: this.arriveEpoch,
       edges: edges ? edges.subarray(0, ei * 72) : null,
       seeds: seeds.length,
@@ -4567,6 +4586,7 @@ export function handleSpaceRequest(model: SpaceModel, m: SpaceRequest): { out: S
       for (const a of Object.values(out.parts.matrices)) transfer.add(a.buffer as ArrayBuffer);
       for (const a of Object.values(out.parts.colors)) transfer.add(a.buffer as ArrayBuffer);
       for (const a of Object.values(out.parts.born)) transfer.add(a.buffer as ArrayBuffer);
+      for (const a of Object.values(out.parts.placed)) transfer.add(a.buffer as ArrayBuffer);
       if (out.parts.edges) transfer.add(out.parts.edges.buffer as ArrayBuffer);
       if (out.parts.cells) transfer.add(out.parts.cells.buffer as ArrayBuffer);
       for (const m of [out.parts.pipes.live, out.parts.pipes.kept]) transfer.add(m.cylinders.buffer as ArrayBuffer).add(m.elbows.buffer as ArrayBuffer);
