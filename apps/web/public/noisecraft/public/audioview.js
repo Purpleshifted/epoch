@@ -171,23 +171,41 @@ export class AudioView
         if (outParent) {
             try { host = window.parent && window.parent !== window && window.parent.__ncHostContext ? window.parent.__ncHostContext() : null; } catch (e) { host = null; }
         }
-        this.sharedCtx = !!host && host.sampleRate === 44100 && host.state !== 'closed';
-        this.audioCtx = this.sharedCtx ? host : new AudioContext({
-            latencyHint: outParent ? 'playback' : 'interactive',
-            sampleRate: 44100
-        });
-
-        // This seems to be necessary for Safari
-        this.audioCtx.resume();
-
         // relative to this module, so the embed works wherever NoiseCraft is mounted (/noisecraft/public/… in epoch)
-        await this.audioCtx.audioWorklet.addModule(new URL('audioworklet.js', import.meta.url).href);
+        const moduleUrl = new URL('audioworklet.js', import.meta.url).href;
+        this.sharedCtx = false;
+        if (host && host.sampleRate === 44100 && host.state !== 'closed') {
+            // (held at once: a second play while this one waits returns above)
+            this.audioCtx = host;
+            try {
+                // (the same module URL in the same context is loaded once; the node is made with the page's context —
+                // if any of it is refused, e.g. by a browser's cross-frame checks, the patch takes its own context below)
+                await host.audioWorklet.addModule(moduleUrl);
+                this.audioWorklet = new AudioWorkletNode(host, 'sample-generator', { outputChannelCount: [2] });
+                this.sharedCtx = true;
+            } catch (e) {
+                console.warn('[NoiseCraft] the page\'s context refused, playing in its own', e);
+                this.audioWorklet = null;
+                this.audioCtx = null;
+            }
+        }
+        if (!this.sharedCtx) {
+            this.audioCtx = new AudioContext({
+                latencyHint: outParent ? 'playback' : 'interactive',
+                sampleRate: 44100
+            });
 
-        this.audioWorklet = new AudioWorkletNode(
-            this.audioCtx,
-            'sample-generator',
-            { outputChannelCount: [2] }
-        );
+            // This seems to be necessary for Safari
+            this.audioCtx.resume();
+
+            await this.audioCtx.audioWorklet.addModule(moduleUrl);
+
+            this.audioWorklet = new AudioWorkletNode(
+                this.audioCtx,
+                'sample-generator',
+                { outputChannelCount: [2] }
+            );
+        }
 
         // Callback to receive messages from the audioworklet
         this.audioWorklet.port.onmessage = this.onmessage.bind(this);
@@ -212,6 +230,8 @@ export class AudioView
         // 방어적으로 null 체크 후 정리
         if (this.audioWorklet)
         {
+            // (its processor is told to end: in a context that lives on — sharedCtx — it would otherwise keep computing)
+            try { this.audioWorklet.port.postMessage({ type: '__dispose' }); } catch (e) {}
             this.audioWorklet.disconnect();
             this.audioWorklet = null;
         }

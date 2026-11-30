@@ -311,6 +311,16 @@ side is late. The standalone patch, which has one context, never crackled on her
   - The engine's context ran at 44,100 Hz, with the patch "→ engine (one context)" and a signal from it (RMS 0.065).
   - A stop left the context running. A new play joined again, with signal (RMS 0.092).
   - Only one context was rendering (a second one present stayed unchanged).
+- **Life after life** (the coordinator's question): a life's end stops the patch and a new life plays it again, in the
+  same context. The first version only disconnected the stopped patch. Its processor returns true from `process`, so
+  it kept computing: after three lives the engine's context ran at 43 % render load.
+  - Now a stop tells the processor to end (`__dispose` → `process` returns false).
+  - If anything on the shared path throws (addModule, the AudioWorkletNode made across frames), the patch takes its
+    own context and stream as before, instead of going silent.
+- Three 25 s lives on `next dev`: each one "→ engine (one context)" with signal (RMS 0.047–0.089), the context running
+  at 44,100 Hz, no errors. The render load after the third life was 12.5–16.6 %.
+- Seen, not changed: after a life's end another context starts (the end screen's sounds). It was there before this
+  change too.
 - Not checked: how it sounds on her iPhone, and whether the crackle is gone.
 
 ## Files per asset (who edits what)
