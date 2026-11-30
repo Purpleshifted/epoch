@@ -21,13 +21,21 @@
  * `?botserver=0` wall has no server: there it does not start (the readout says why). After 30 s it ends by itself, its
  * socket closed; pressed again while it runs, 30 s more; pressed after, a new visitor (a phone's next life).
  *
- * Its words: a phone's answers leave a seed head in that phone's own log and storage — the bot server is never sent
- * them (useVisitorLink sends presence samples only, and the server keeps no word). So a visitor somewhere else, this
- * one too, says nothing on the wall.
+ * ITS WORDS (the artist, 2026-11-30: "응답의 홀씨 테스트 유저 돌려서 좀 남게 해야지 내가 레바로 뭘 조절을 해볼듯"): a phone's
+ * answer leaves a seed head (k = "s", RoleField's emit) in THAT PHONE'S OWN BROWSER — its log and its storage; the bot
+ * server is never sent one (useVisitorLink sends presence samples only, and the server keeps no word). This visitor's
+ * browser is this one, so its answers go where a personal view open in this browser would put them: this browser's
+ * storage (saveMerged), where the wall reads a personal-view tab's words — and, since a tab does not read back what it
+ * wrote itself (useWorld: eventsWrittenHere), handed to this tab's log as that read would have. Each time it stops
+ * (the walker's stand) with a bot near, it answers the nearest one, as a visitor answers the one who asked: the head
+ * stands where it stands, at its time, and carries the word (whom to, its seed) as a phone's does when its answer is
+ * heard as counterpoint. With no bot near when it stops, it says nothing (no one asked).
+ * Its presence still goes only through the server (above); only the words stay in this browser, as a phone's do.
  */
 
-import { DEFAULT_LIFE, sessionSeconds, wrapCoord, type PEvent } from "@/lib/parliament";
+import { DEFAULT_LIFE, currentEpochKey, saveMerged, sessionSeconds, wrapCoord, type EventLog, type PEvent } from "@/lib/parliament";
 import { LS_PARLIAMENT_ME_KEY } from "@/lib/parliament/log";
+import { wrapDist } from "@/lib/parliament/world";
 import { blockSeatOffset, herdSeatOffset, type BlockFrame } from "@/lib/parliament/rise";
 import { BOT_SERVER, BOT_WORLD, READ_ONLY_PREVIEW, botServerOn, watchExhibition } from "./useBotServer";
 
@@ -72,12 +80,22 @@ interface Session {
   until: number;
   lastSample: number;
   queue: PEvent[];
-  /** The bots near, as the server writes them (useVisitorLink's livingBotsNear), and when its first message came. */
-  near: Map<string, { s: number; at: number }>;
+  /** The bots near, as the server writes them (useVisitorLink's livingBotsNear: their latest time, where, and when it
+   *  came), and when its first message came. */
+  near: Map<string, { s: number; x: number; z: number; at: number }>;
   nearSince: number;
   sent: number;
   timer: number;
+  /** The wall's log in this tab (its words are handed to it), when to answer next (performance.now; 0 = not now — set
+   *  as it stops), and how many seed heads it has left. */
+  log: EventLog | null;
+  answerAt: number;
+  answered: number;
 }
+
+/** It answers this long after it stops (ms, and a spread on top): a visitor reads the ask, then taps. */
+const ANSWER_AFTER_MS = 900;
+const ANSWER_SPREAD_MS = 1400;
 
 let session: Session | null = null;
 /** Why the last press did not start one (shown in the readout for a while), and until when. */
@@ -102,7 +120,7 @@ export function standInStatus(): string | null {
   if (s && performance.now() < s.until) {
     const open = s.ws?.readyState === WebSocket.OPEN;
     const seat = s.seat === "herd" ? "봇 곁에 앉음" : s.seat === "random" ? "블록에 앉음 (봇 곁 찾는 중)" : "세계를 듣는 중";
-    return `"${BOT_WORLD}" 세계 · ${open ? seat : "봇 서버에 잇는 중"} · 보낸 샘플 ${s.sent}`;
+    return `"${BOT_WORLD}" 세계 · ${open ? seat : "봇 서버에 잇는 중"} · 보낸 샘플 ${s.sent} · 남긴 홀씨 ${s.answered}`;
   }
   if (note && performance.now() < note.until) return note.text;
   return null;
@@ -120,12 +138,14 @@ export function meId(): string | null {
   }
 }
 
-/** The button: 30 s from now — the same visitor on, while it runs; a new one (a phone's next life), if not. */
-export function startStandIn(): void {
+/** The button: 30 s from now — the same visitor on, while it runs; a new one (a phone's next life), if not. `log`: the
+ *  wall's log in this tab, which its words (seed heads) are handed to. */
+export function startStandIn(log?: EventLog): void {
   if (typeof window === "undefined") return;
   const now = performance.now();
   if (session && now < session.until) {
     session.until = now + STAND_IN_SEC * 1000;
+    if (log) session.log = log;
     return;
   }
   // (only where a phone could send: never a preview — it reads the exhibition's world and writes nothing — nor a
@@ -164,6 +184,9 @@ export function startStandIn(): void {
     nearSince: 0,
     sent: 0,
     timer: 0,
+    log: log ?? null,
+    answerAt: 0,
+    answered: 0,
   };
   session = s;
   connect(s);
@@ -197,14 +220,14 @@ function connect(s: Session): void {
       return;
     }
     if (d.t === "ev") {
-      // (the bots near, as they write — useVisitorLink's nearBots: their latest time and when it came)
+      // (the bots near, as they write — useVisitorLink's nearBots: their latest time, where, and when it came)
       const at = Date.now();
       const evs = d.events ?? [];
       if (!s.nearSince && evs.length) s.nearSince = at;
       for (const e of evs) {
         if (e.k !== "p" || !e.o.startsWith("bot")) continue;
         const b = s.near.get(e.o);
-        if (!b || e.s >= b.s) s.near.set(e.o, { s: e.s, at });
+        if (!b || e.s >= b.s) s.near.set(e.o, { s: e.s, x: e.x, z: e.z, at });
       }
       return;
     }
@@ -286,8 +309,38 @@ function tick(s: Session): void {
     s.queue.push(e);
     if (s.queue.length > 400) s.queue.splice(0, s.queue.length - 400);
   }
+  // AN ANSWER, A MOMENT INTO A STOP (its words: the header)
+  if (s.answerAt && now >= s.answerAt) {
+    s.answerAt = 0;
+    answer(s, sessionSeconds(w, s.epochMs, s.offset));
+  }
   const ws = s.ws;
   if (ws && ws.readyState === WebSocket.OPEN) flush(s, ws);
+}
+
+/** It answers the nearest living bot near (none near: no one asked, nothing said): a seed head where it stands, at its
+ *  time `sMe`, with the word, into this browser's storage and the wall's log here — never to the server. */
+function answer(s: Session, sMe: number): void {
+  const wall = Date.now();
+  let to: string | null = null;
+  let best = Infinity;
+  for (const [o, b] of s.near) {
+    if (wall - b.at > NEAR_LIVING_MS) continue;
+    const d = wrapDist(s.x, s.z, b.x, b.z);
+    if (d < best) {
+      best = d;
+      to = o;
+    }
+  }
+  if (!to) return;
+  // (RoleField's emit: role "tree", so the fold, the vegetation and the sound do not count it as presence)
+  // (stamped with when it was made, PEvent.w — the wall ages a head from then: Dandelions.tsx)
+  const e: PEvent = { id: `${s.id}:${s.tag}:${s.seq++}`, o: s.id, r: "tree", k: "s", x: wrapCoord(s.x), z: wrapCoord(s.z), s: sMe, w: Math.round(gone(s) * 100) / 100, to, seed: Math.floor(sMe) };
+  // (only into the world this browser is in: a wall on another world's epoch takes none)
+  if (currentEpochKey() !== String(s.epochMs)) return;
+  saveMerged([e], s.epochMs);
+  s.log?.add(e);
+  s.answered++;
 }
 
 function flush(s: Session, ws: WebSocket): void {
@@ -307,7 +360,12 @@ function walk(s: Session, now: number): void {
       s.heading += (Math.random() - 0.5) * Math.PI * 1.2;
       s.speed = 1.2 + Math.random() * 1.8;
       s.phaseUntil = now + 2000 + Math.random() * 4000;
-    } else s.phaseUntil = now + 2500 + Math.random() * 6000;
+      s.answerAt = 0;
+    } else {
+      s.phaseUntil = now + 2500 + Math.random() * 6000;
+      // (stopped: it answers in a moment — the stop is longer than the wait)
+      s.answerAt = now + ANSWER_AFTER_MS + Math.random() * ANSWER_SPREAD_MS;
+    }
   }
   if (!s.walking) return;
   s.heading += (Math.random() - 0.5) * 0.6 * dt;
