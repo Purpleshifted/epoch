@@ -503,6 +503,10 @@
         console.info = () => {};
         console.debug = () => {};
         model.views = model.views.filter((v) => v !== editor);
+        // and no undo history: every parameter the page sends is an undoable edit, and each one (unless it repeats the
+        // last) stored a deep copy of the whole patch for an undo nobody can ask for here (no editor, no keys) — up to
+        // 2.3 s of every 12 s of a phone's main thread (the perf pass, 2026-11-30, docs/mobile-view-lab.md § 성능)
+        model.addUndo = () => {};
         // the editor's ClockOut node was what forwarded the clock to the parent: a tiny view does it instead
         model.addView({
           update(state, action) {
