@@ -197,6 +197,39 @@ off it never happened, so every phone run here has the recording off. It is prob
 crash on that page means a dead screen until someone reloads it: worth one check on the gallery machine's Chrome
 (`?venue=gallery`).
 
+**Restored (2026-11-30 23:40).** The 16 visitor-page groups and the wall's 21 now have their right names on
+production. On defaults, a fresh browser ran no future at all (0 future frames in 60 s). With the restored values it
+found the observer and held the future in 422 of 900 samples.
+
+### On a phone, the sound first (2026-12-01)
+
+The artist, on her iPhone with 46493e2: "모바일 랙 다시 심해졌고(소리 먼저 멈추고 그다음 비주얼) 사일런트 모드에서
+소리 안 나기 시작".
+
+**Measured in headless Chrome, and what it could not show.** The page was production 46493e2 with her restored
+values: phone emulation (the phone pair in force: canvas 585 × 1266, 30 fps), the main thread slowed 4×, the sound
+muted, 3 and 5 minutes. Chrome's Web Audio domain gave each context's render load and its live nodes.
+- No stall in Chrome. 30 fps throughout, one long task (53 ms) in 3 minutes, audio clocks at 1.0.
+- The engine's context: 23 ms callbacks, 6–15 % render load. Live nodes rise and fall with the GC (100–900).
+- The NoiseCraft patch's own context ran at **5.8 ms** callbacks ("interactive") against the engine's 23 ms, at
+  9–17 % load. It is the context with the least headroom, so on a busy phone it is the first sound to break up.
+- What Chrome cannot show: an iPhone renders Web Audio and WebGL in the same GPU process, under one thermal budget.
+  The restore turned the future on for phones (before it, a fresh phone ran none), which adds GPU work.
+- Not reproduced here, so the order "sound, then picture" is not explained by a measurement.
+
+**Built (look-neutral, the sound's timbre unchanged).**
+- The hidden patch (out=parent) runs its context at "playback" latency, as the engine does: 23 ms callbacks, checked
+  on production by patching the served `audioview.js` in the test browser (the patch played into the engine). The
+  NoiseCraft editor keeps its low latency. The patch now comes out with the engine's latency, about 20 ms later than
+  before; it used to come out about that much ahead of the engine's voices.
+- `lib/sound/playbackSession.ts`, called from every gesture that starts the sound:
+  - `navigator.audioSession.type = "playback"` (Safari 17+), so the piece plays with the ringer switch on silent. The
+    personal view had no media element and no audio session, so an iPhone treated it as ambient sound.
+  - On older iOS, a silent looping `<audio playsinline>` does the same, paused while the page is hidden.
+  - The patch iframe's AudioContext is resumed in the same gesture. A new life loads the iframe again and its new
+    context stays suspended on an iPhone until a tap.
+- Not checkable here: Chrome has no audio session and no silent switch.
+
 ## Files per asset (who edits what)
 
 | asset | owns |

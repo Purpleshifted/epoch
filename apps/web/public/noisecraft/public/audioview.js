@@ -158,8 +158,13 @@ export class AudioView
         if (this.audioCtx)
             return;
 
+        // out=parent (the personal view's hidden patch): the parent's engine renders at "playback" latency; the patch at
+        // "interactive" had a quarter of its buffer (5.8 ms callbacks against 23 ms) and was the first sound to drop out
+        // on a busy phone (the artist, 2026-12-01: "소리 먼저 멈추고 그다음 비주얼") — and came out ~20 ms before
+        // the engine's own voices. The editor (no out=parent) keeps its low latency.
+        const outParent = new URL(location.href).searchParams.get('out') === 'parent';
         this.audioCtx = new AudioContext({
-            latencyHint: 'interactive',
+            latencyHint: outParent ? 'playback' : 'interactive',
             sampleRate: 44100
         });
 

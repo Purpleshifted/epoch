@@ -14,6 +14,7 @@ import { newLook } from "./mobileLab";
 import { onFutureCue } from "@/lib/sound/futureCue";
 import { playFutureGlance, playFuturePassing } from "./futureSound";
 import { DEFAULT_MOTIF_PRESET, DEFAULT_SIGNALS, DEFAULT_SOUND, MOTIF_PRESETS, MOTIF_PRESET_NAMES, SoundEngine, type SignalConfig, type SoundParams } from "@/lib/sound";
+import { claimPlayback } from "@/lib/sound/playbackSession";
 
 export interface SoundSetup {
   engine: SoundEngine;
@@ -223,7 +224,10 @@ export function useSound(opts: SoundOptions = {}): SoundSetup | null {
       muted.current = !muted.current;
       setMutedState(muted.current);
       if (muted.current) engine.stop();
-      else if (onRef.current) engine.start().catch(() => {});
+      else if (onRef.current) {
+        claimPlayback();
+        engine.start().catch(() => {});
+      }
     },
     [engine],
   );
@@ -231,7 +235,10 @@ export function useSound(opts: SoundOptions = {}): SoundSetup | null {
   useEffect(() => {
     if (!engine) return;
     const start = () => {
-      if (onRef.current && !muted.current) engine.start().catch(() => {});
+      if (!onRef.current || muted.current) return;
+      // (heard with an iPhone's ringer switch on silent: the page asks for media playback in the gesture — playbackSession.ts)
+      claimPlayback();
+      engine.start().catch(() => {});
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
