@@ -6000,7 +6000,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   // was turned on and off in one frame, every frame (the composer made again each time). Now one group of the wall's
   // decides it, apart from the future layer: whatever is brighter than its threshold spreads (the pit's light pillar,
   // the flowers drawn brighter while it is on — 꽃 — 블룸에서 꽃의 밝기 stays the layer's). Defaults: her flower values.
-  const blm = useControls(
+  // (declared with leva's own useLevaControls: the REDESIGN wrapper useControls hides its groups from the wall's panel —
+  // 759cc52, the same for 응답의 홀씨)
+  const blm = useLevaControls(
     "블룸 (화면 전체)",
     savable("블룸 (화면 전체)", {
       bloomOn: { value: true, label: "켜기 (문턱보다 밝은 것이 화면에 번짐 — 빛기둥 · 꽃 · 무엇이든 · 미래 층과 따로 · 화면 전체에 한 번 더 그리는 비용)" },
