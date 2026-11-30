@@ -256,7 +256,48 @@ the page's. Without a worker, or on a value it cannot take, it folds on the page
 - Checked on `next dev` (port 3031) as a visitor of the rehearsal world, phone size, 90 s: the page's fold span was
   0.6–0.9 ms mean against the worker's 6–12 ms, with no long task after the start. The ground was drawn (paths 32–745,
   slabs up to 38) and there were no errors.
-- Production will be checked after the push.
+- On production (257ef8a, 2026-12-01 03:14 deployment), with the same visitor run as before (a whole life, phone
+  size, the exhibition's world):
+
+  | | before (49e9666) | after (257ef8a) |
+  |---|---|---|
+  | long tasks after the life began | about 130 (50–140 ms, every 1–2 s) | 1 (82 ms, a shader compile at 24 s) |
+  | the page's fold, per pass | 10 → 46 ms mean | 0.7 → 1.3 ms mean (2.5 ms at most) |
+  | the worker's fold | — | 10 → 37 ms mean (51 ms at most) |
+
+  The worker's cost grew over the life as the page's had (tail up to 5,318 samples, 9 rebuilds), but off the page.
+  The frame held 60 fps, and the ground was drawn (slabs up to 56, paths up to 1,206).
+
+### On a phone, the start and the residue leaving (2026-12-01, after 257ef8a)
+
+The artist: "켜고 진짜 초반이랑, 중간에 미래 잔류 떠날 때 또 생겨". She added that the standalone NoiseCraft page,
+played by hand on the phone, never crackles.
+
+**Traced** on production as a visitor, logging every shader link, every upload over 400 KB (by buffer), NoiseCraft's
+message handlers (by type) and the residue's phases:
+- NoiseCraft's handlers on the page's thread are small: `setParams` 857× in 4 minutes for 38 ms in all (0.4 ms at
+  most), `setSequence` 546× for 26 ms. Nothing in them blocks.
+- **The residue's GPU uploads.** While the future was being found: 2–3.5 MB every 100–250 ms. Each find sent one span
+  from the first changed part to the last, with all four state arrays.
+  - At its letting go: 5–8 MB in one frame. This adds the 40,000-ribbon buffer, sent whole.
+  - At each new reading, every 4–7 s: 7–13 MB in one frame (~200,000 points with her values, 17 floats each).
+  - While nothing of the future showed, the readings waited and went up together the frame it came back.
+  - Chrome took these without a long task. On an iPhone, WebGL and the audio output share the GPU process.
+- The start: the first appearance of the future linked 5 programs (81 ms) and began the same uploads.
+
+**Built (FutureResidue.tsx):**
+- A find uploads its parts' ranges of aFound · aDelay · aRel. A letting go uploads aRel · aDir. Ranges are joined
+  across small gaps.
+- The ribbons upload only the ones written now.
+- A new reading goes up beside the one shown, in a second geometry, 1 MB a frame. An object that draws nothing (its
+  material not visible, its geometry still uploaded) carries it. Then the two geometries are swapped.
+- A reading goes up only while the future shows or an observer is within twice the gaze's reach. Otherwise it waits,
+  and an arrival shows the one put up last.
+- Checked on `next dev` against the file before the change, with the same conditions (her look, `futurepass=1`,
+  `botserver=0`): the same teal residue on screenshots taken while the future was drawn, and no errors. The largest
+  upload in one frame went from 9.4 MB to 2.2 MB. The total over 30 s went from 63 MB to 94 MB, because readings now
+  go up while an observer is near instead of in one frame at its arrival.
+- Not yet: the patch's sound crossing between two AudioContexts. That is next.
 
 ## Files per asset (who edits what)
 
