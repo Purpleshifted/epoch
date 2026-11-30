@@ -664,7 +664,7 @@ export class SpaceModel {
   private assetClock = new WeakMap<Box, { born: number; top: number; stood?: number }>();
   /** THE FOSSIL'S LIFE as computeFuse was last given it (FuseInput.dead, with the fusion's freshSpread): when a place's
    *  fossil is surely gone — its last parts go then, and the place is let go (computeParts). null = no life. */
-  private fossilLife: { at: number; after: number; deep: number; spread: number } | null = null;
+  private fossilLife: { at: number; after: number; deep: number; spread: number; whole?: boolean } | null = null;
   /** Since when (arrive seconds) each cell-slot's life has been over: let go once its last parts have shrunk. */
   private overSince = new Map<number, Map<number, number>>();
   /** Cell-slots let go so far, their life over (the readout). */
@@ -811,6 +811,13 @@ export class SpaceModel {
    * the world. `ageClock` only ever goes forward.
    */
   private bornT = new Map<number, Map<number, { born: number; level: number; top: number; stood?: number }>>();
+  /** EVERY PART ITS OWN CLOCK (computeParts): the cell-slot's clock as it was when the part was first seen — kept by
+   *  the part (SpaceModel.partKey) when the cell-slot's clock begins again. */
+  private partBorn = new Map<number, { born: number; top: number; stood?: number }>();
+  /** A part's clock: its asset's, else its own (partBorn), else its cell-slot's. */
+  private partClock(b: Box): { born: number; top: number; stood?: number } | undefined {
+    return this.assetClock.get(b) ?? this.partBorn.get(SpaceModel.partKey(b)) ?? this.slotClock(b);
+  }
   /** How far a part's plants have come since it was built (0 during its wait … 1): the gatherings read it. */
   private partSettled: ((b: Box) => number) | null = null;
   private ageClock = 0;
@@ -3285,7 +3292,35 @@ export class SpaceModel {
         }
         this.stages["cell-slots whose clock is the log's (n)"] = fromLog;
       }
-    }
+      // EVERY PART ITS OWN CLOCK (the artist, 2026-11-30, of a night's run that filled the wall: "같은 자리라도 새로 지어진
+      // 부재는 이전 건물이랑 다른 시드로 값을 받는 거 아냐? 그럼 이전에 그 자리에 있던 애들은 화석화 돼서 사라지고 있어야지,
+      // 게이팅하듯 들어오는 정도랑 나가는 정도가 있어서"). The clock was the cell-slot's, and it began again for all of
+      // it whenever the place was built more or stood in: with the top standing every new sample lands in the same
+      // window, and the busiest places never grew old — nothing there fossilised or left. Now a part keeps the clock
+      // its cell-slot had when the part was first seen: what is built later in the same place comes in on the new
+      // clock, what stood there goes on ageing, fossilises and leaves. In and out are each their own; the density is
+      // what is left between them.
+      const keep = new Map<number, { born: number; top: number; stood?: number }>();
+      const shared = new Map<string, { born: number; top: number; stood?: number }>();
+      let olderN = 0;
+      for (const b of built) {
+        const k = SpaceModel.partKey(b);
+        let c = this.partBorn.get(k);
+        if (!c) {
+          const sc = this.slotClock(b);
+          if (!sc) continue;
+          const sk = `${b.seed}:${b.slot}:${sc.born}:${sc.top}:${sc.stood ?? 0}`;
+          c = shared.get(sk);
+          if (!c) shared.set(sk, (c = { born: sc.born, top: sc.top, stood: sc.stood }));
+        } else {
+          const sc = this.slotClock(b);
+          if (sc && sc.born !== c.born) olderN++;
+        }
+        keep.set(k, c);
+      }
+      this.partBorn = keep;
+      this.stages["parts older than their place's clock (n)"] = olderN;
+    } else if (this.partBorn.size) this.partBorn = new Map();
     // SIMPLIFIED WITH TIME (the artist, 2026-11-16: "시간이 지나면 부재에 lod가 적용돼서 단순화되는 시기를 거치도록
     // 만들기 (boolean union이나): 이러면 거기 재방문해서 건물이 새로 생기더라도 이전 에셋 위에 생기는 거니까 커지는
     // 거랑 효과 비슷하게"). A cell-slot that has stood `lodSec` (each a little sooner or later) is no longer its many
@@ -3445,7 +3480,7 @@ export class SpaceModel {
       const m = this.bornT.get(b.seed);
       if (!m) return 0;
       // (an asset: the clock of what it was first made from)
-      let e: { born: number } | undefined = this.assetClock.get(b) ?? m.get(b.slot);
+      let e: { born: number } | undefined = this.assetClock.get(b) ?? this.partBorn.get(SpaceModel.partKey(b)) ?? m.get(b.slot);
       if (!e) {
         let lo = Infinity;
         for (const k of m.keys()) if (k < lo) lo = k;
@@ -3478,13 +3513,17 @@ export class SpaceModel {
       }
     }
     const sunkMemo = new Map<number, Map<number, [number, number]>>();
+    /** (a clock of its own — an asset's, a part's: kept by the clock, then by the place) */
+    const sunkByClock = new WeakMap<object, Map<string, [number, number]>>();
     /** [progress, how far past its wait the cell-slot is, in steps] of a cell-slot in the rising window. */
     const sunk = (seed: number, slot: number, clock?: { top: number; stood?: number }): [number, number] => {
       let ms = sunkMemo.get(seed);
       if (!ms) sunkMemo.set(seed, (ms = new Map()));
-      // (an asset goes by its own clock — the one of what it was first made from: kept beside the cell-slot's)
-      const mk = clock ? slot + 0.5 : slot;
-      const hit = ms.get(mk);
+      // (an asset or a part goes by its own clock — kept by that clock)
+      const ck = `${seed}:${slot}`;
+      let mc = clock ? sunkByClock.get(clock) : undefined;
+      if (clock && !mc) sunkByClock.set(clock, (mc = new Map()));
+      const hit = mc ? mc.get(ck) : ms.get(slot);
       if (hit) return hit;
       let out: [number, number] = [0, 0];
       const m = this.bornT.get(seed);
@@ -3516,7 +3555,8 @@ export class SpaceModel {
           out = [Math.min(1, ((sum / N) * (t1 - t0)) / lifeTop), (t1 - t0) / stepTop];
         }
       }
-      ms.set(mk, out);
+      if (mc) mc.set(ck, out);
+      else ms.set(slot, out);
       return out;
     };
     /** A part's progress, 0 … 1. Without a life time (lifeSec 0) the place alone, as before. */
@@ -3524,7 +3564,7 @@ export class SpaceModel {
     const progress = (b: Box): number => {
       let v = progMemo.get(b);
       if (v === undefined) {
-        if (shiftRate > 0) v = sunk(b.seed, b.slot, this.assetClock.get(b))[0];
+        if (shiftRate > 0) v = sunk(b.seed, b.slot, this.partClock(b))[0];
         else {
           const wgt = weight(b);
           v = lifeSec > 0 ? Math.min(1, (wgt * aged(b)) / lifeSec) : wgt;
@@ -3547,19 +3587,30 @@ export class SpaceModel {
     // and rotted leaves the block, and the place is let go once its last part has shrunk (below).
     const fl = ec ? this.fossilLife : null;
     const flH = ec ? Math.max(1, ec.height ?? ec.topSlot) : 1;
-    const lifeOver = (slot: number, clock: { top: number; stood?: number } | undefined, own: number): boolean => {
+    // (WHOLE STAGES: a part's life on the screen begins when its building's fossil was first shown — computeFuse's
+    // dieLag, its lateness on the life's ruler — so the part goes when its carved fossil has gone, not before. Capped
+    // at one life: a part whose fossil the machine never managed to show still goes, a life late at most.)
+    const lifeOver = (slot: number, clock: { top: number; stood?: number } | undefined, own: number, lag = 0): boolean => {
       if (!fl || !ec || !clock) return false;
       const depth = Math.max(0, Math.min(1, (ec.topSlot - (slot + 0.5)) / flH));
-      return (ec.topSlot + stoodE - (clock.top + (clock.stood ?? 0)) - fl.after) * Math.max(0.2, own) * (1 - fl.deep * (1 - depth)) >= fl.at;
+      return (ec.topSlot + stoodE - (clock.top + (clock.stood ?? 0)) - fl.after) * Math.max(0.2, own) * (1 - fl.deep * (1 - depth)) - Math.min(fl.at, Math.max(0, lag)) >= fl.at;
     };
     const overMemo = new Map<Box, boolean>();
+    /** (WHOLE STAGES: the latest lateness of a place's parts — seed → slot → lag — for letting the place go) */
+    const placeLag = new Map<number, Map<number, number>>();
     const partOver = (b: Box): boolean => {
       if (!fl || !ec) return false;
       let v = overMemo.get(b);
       if (v === undefined) {
         let th = this.erodeMemo.get(b);
         if (th === undefined) this.erodeMemo.set(b, (th = erodeThreshold(b, ec)));
-        overMemo.set(b, (v = lifeOver(b.slot, this.assetClock.get(b) ?? this.slotClock(b), fl.spread > 0 ? 1 + fl.spread * (1 - 2 * th) : 1)));
+        const lag = fl.whole ? (this.dieLag.get(SpaceModel.partKey(b)) ?? 0) : 0;
+        if (lag > 0) {
+          let pm = placeLag.get(b.seed);
+          if (!pm) placeLag.set(b.seed, (pm = new Map()));
+          pm.set(b.slot, Math.max(pm.get(b.slot) ?? 0, lag));
+        }
+        overMemo.set(b, (v = lifeOver(b.slot, this.partClock(b), fl.spread > 0 ? 1 + fl.spread * (1 - 2 * th) : 1, lag)));
       }
       return v;
     };
@@ -3578,7 +3629,7 @@ export class SpaceModel {
           }
         : null;
     // the plants come once the part is built: nothing during the wait, all of them a few steps on
-    this.partSettled = ec && lifeSec > 0 ? (shiftRate > 0 ? (b: Box) => Math.min(1, sunk(b.seed, b.slot, this.assetClock.get(b))[1] / 2) : (b: Box) => Math.min(1, aged(b) / (2 * step))) : null;
+    this.partSettled = ec && lifeSec > 0 ? (shiftRate > 0 ? (b: Box) => Math.min(1, sunk(b.seed, b.slot, this.partClock(b))[1] / 2) : (b: Box) => Math.min(1, aged(b) / (2 * step))) : null;
     this.blockClock = ec && ero ? { top: ec.topSlot, decay: (b) => Math.max(0, Math.min(1, progress(b) * own(b))), layer: (k) => erosionAt(k, 0, ec) * old(k), old, erode: ec } : null;
     const pipeErode = ec && ec.pipes !== false ? (p: PipeRun) => pipeErosion((p.ax + p.bx) / 2, (p.az + p.bz) / 2, Math.floor(p.k - input.water.pipeDepth), ec) : null;
     this.eroded = life && ec ? { ...life, feed: ec.feed } : null;
@@ -3636,7 +3687,7 @@ export class SpaceModel {
         const states = this.assets.get(id);
         for (const [k, e] of m) {
           const clock = (states?.get(k)?.clock as { top: number; stood?: number } | undefined) ?? e;
-          if (!lifeOver(k, clock, ownMin)) continue;
+          if (!lifeOver(k, clock, ownMin, placeLag.get(id)?.get(k) ?? 0)) continue;
           const since = this.overSince.get(id)?.get(k) ?? arriveNow;
           if (arriveNow - since >= wait) out.push([id, k]);
           else {
@@ -3889,7 +3940,11 @@ export class SpaceModel {
     // (the fossil's life, for the parts and the places — computeParts: kept also when nothing else is to be made)
     {
       const d = input.dead, f = input.fuse;
-      this.fossilLife = d && d.at > 0 && f.enabled && f.seeded && !f.crust && (this.blockClock?.erode.shift ?? 0) > 0 ? { ...d, spread: Math.max(0, Math.min(1, f.freshSpread ?? 0)) } : null;
+      // (WHOLE STAGES TOO — the artist, 2026-11-30, after a night's run: "계속 깎이게 바꿔". Whole stages are not
+      // `seeded` (their mass is made from the parts' progress, building by building), and the life was kept for the
+      // seeded mass alone: with the top standing, nothing past the erosion's `amount` ever left — the wall filled up.
+      // Their fossil is carved away in steps on the same ruler; its parts and places now go with it.)
+      this.fossilLife = d && d.at > 0 && f.enabled && (f.seeded || f.wholeStages) && !f.crust && (this.blockClock?.erode.shift ?? 0) > 0 ? { ...d, spread: Math.max(0, Math.min(1, f.freshSpread ?? 0)), whole: !!f.wholeStages && !f.seeded } : null;
     }
     const { box } = input;
     // THE BLOCK: its clock is a place — the "present" the layers are read against is the block's top, which stands
@@ -4028,7 +4083,7 @@ export class SpaceModel {
         const nEff = freshS > 0 ? freshS * (spreadS > 0 ? 1 + spreadS * (placeNoise(sx, sz, b.slot, bc.erode.grain * 2) * 2 - 1) : 1) : 0;
         // (an asset: the clock of what it was first made from; any other part: its cell-slot's — when it was built, as
         // the asset would have been made from it — so its fossil keeps its time without the simplification)
-        const ac = this.assetClock.get(b) ?? (assetsOnly ? undefined : this.slotClock(b));
+        const ac = this.assetClock.get(b) ?? (assetsOnly ? undefined : this.partClock(b));
         const bornTop = ac?.top ?? bc.top;
         // (what the shader reads the fossil's age off: the age's clock at its building — erode.ts stood)
         const bornAge = bornTop + Math.max(0, ac ? (ac.stood ?? 0) : (bc.erode.stood ?? 0));
