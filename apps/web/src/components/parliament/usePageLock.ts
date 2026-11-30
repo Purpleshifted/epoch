@@ -28,8 +28,13 @@ export function usePageLock(on: boolean) {
     const stop = (e: Event) => {
       if (!exempt(e.target) && e.cancelable) e.preventDefault();
     };
-    // a selection that got started anyway is dropped at once
+    // a selection that got started anyway is dropped at once — but never the caret of a text field being typed in: the
+    // document's selection of an <input> is anchored on the element round it, not the input, so outside Leva (the named
+    // presets' panel, levaPresets.ts) every keystroke's caret was dropped and almost nothing typed went in (the artist,
+    // 2026-11-30: "프리셋 이름을 쳐도 입력이 안 돼")
     const clearSelection = () => {
+      const active = document.activeElement as HTMLElement | null;
+      if (exempt(active) || active?.isContentEditable) return;
       const sel = document.getSelection();
       if (sel && sel.rangeCount > 0 && !exempt(sel.anchorNode?.parentElement ?? null)) sel.removeAllRanges();
     };

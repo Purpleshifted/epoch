@@ -37,9 +37,15 @@ export function useBaseKnobs(isV2: boolean) {
       // the drawing's resolution (the paper look draws at the device's density, at least 1.5 — every full-frame pass of
       // InkPaper and the long exposure scales with it) and how many frames a second are drawn at most. The defaults
       // change nothing; only the lab's look reads them (ParliamentScene, behind newLook()).
+      // A PHONE HAS ITS OWN (the artist, 2026-11-30: "폰만 따로 만들어"): a touch device (coarse pointer, no fine one —
+      // isCoarsePointer, as the tilt reads it) takes the phone pair, every other machine (the show's Mac, a laptop) the
+      // first pair. The phone pair's defaults are the performance pass's proposal (docs/mobile-view-lab.md § 성능 ›
+      // On a phone, rows 3 and 10): 1.5 (GPU 9.5 → 4.4–5.5 ms a phone-size frame) and 30 (every second frame drawn).
       "성능 · 상한": folder({
-        maxDpr: { value: 2, min: 0.5, max: 2, step: 0.05, label: "해상도 상한 (1 = 화면 1배 · 2 = 레티나)", render: v2 },
-        maxFps: { value: 60, min: 15, max: 60, step: 1, label: "프레임 상한 (fps · 60 = 상한 없음)", render: v2 },
+        maxDpr: { value: 2, min: 0.5, max: 2, step: 0.05, label: "해상도 상한 — 폰 밖의 기기 (1 = 화면 1배 · 2 = 레티나)", render: v2 },
+        maxFps: { value: 60, min: 15, max: 60, step: 1, label: "프레임 상한 — 폰 밖의 기기 (fps · 60 = 상한 없음)", render: v2 },
+        phoneMaxDpr: { value: 1.5, min: 0.5, max: 2, step: 0.05, label: "폰 해상도 상한 (터치 화면 기기만)", render: v2 },
+        phoneMaxFps: { value: 30, min: 15, max: 60, step: 1, label: "폰 프레임 상한 (터치 화면 기기만 · 60 = 상한 없음)", render: v2 },
       }),
     }),
     { collapsed: false, order: 0.5, render: () => isV2 && labLists("base") },
