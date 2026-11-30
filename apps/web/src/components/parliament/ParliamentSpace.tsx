@@ -1518,16 +1518,21 @@ function SpaceWorld({
   // inside, and the light goes out over `fadeMin` minutes of depth below it — what went dark sinks and turns to fossil.
   // White only (the part's own grey, times the light: nothing achromatic takes a colour); a little stronger face-on than
   // at the edges, as a lit paper box, not a flat lightbox. One term added to the emissive: no pass, no buffer.
-  const innerU = useMemo(() => ({ uInnerOn: { value: 0 }, uInnerStrength: { value: 0.35 }, uInnerTop: { value: 0 }, uInnerDepth: { value: 60 } }), []);
+  // ON THE PART'S OWN TIME (the artist, 2026-11-30: "지어진 시기마다 부재에 속광 적용하는거, 이거는 순수하게 부재 놓인
+  // 시간으로부터 계산하도록 해"): no longer by height below the present (the newest part's or the clock's — with the top
+  // standing, everything new lands in the same slots, and the light lit whatever stood at that height, old or new).
+  // Each part carries when it was placed (PartsResult.placed, on the arrival clock: its own clock — nothing built or
+  // stood in near it later makes it younger), and the light goes out over `fadeMin` minutes from then.
+  const innerU = useMemo(() => ({ uInnerOn: { value: 0 }, uInnerStrength: { value: 0.35 }, uInnerFade: { value: 600 } }), []);
   const partShader = useMemo(
     () => (shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }) => {
       arriveShader(shader);
       Object.assign(shader.uniforms, innerU);
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nuniform float uInnerOn, uInnerTop, uInnerDepth;\nvarying float vInnerGlow;")
+        .replace("#include <common>", "#include <common>\nuniform float uInnerOn, uInnerFade;\nattribute float aPlaced;\nvarying float vInnerGlow;")
         .replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat innerY = ( instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).y;\n#else\nfloat innerY = 0.0;\n#endif\nvInnerGlow = uInnerOn * ( 1.0 - smoothstep( 0.0, max( uInnerDepth, 1e-3 ), uInnerTop - innerY ) );",
+          "#include <begin_vertex>\n#ifdef USE_INSTANCING\nvInnerGlow = uInnerOn * ( 1.0 - smoothstep( 0.0, max( uInnerFade, 1e-3 ), uArriveNow - aPlaced ) );\n#else\nvInnerGlow = 0.0;\n#endif",
         );
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", "#include <common>\nuniform float uInnerStrength;\nvarying float vInnerGlow;")
@@ -1541,9 +1546,9 @@ function SpaceWorld({
   useEffect(() => {
     innerU.uInnerOn.value = inner?.on ? 1 : 0;
     innerU.uInnerStrength.value = inner?.strength ?? 0;
-    // (minutes of depth below the present, in the column's height: one slot of `unit` per `secPerUnit` seconds)
-    innerU.uInnerDepth.value = (Math.max(0.1, inner?.fadeMin ?? 10) * 60 * boxCfg.unit) / Math.max(1e-3, boxCfg.secPerUnit);
-  }, [innerU, inner?.on, inner?.strength, inner?.fadeMin, boxCfg.unit, boxCfg.secPerUnit]);
+    // (real seconds since the part was placed)
+    innerU.uInnerFade.value = Math.max(0.1, inner?.fadeMin ?? 10) * 60;
+  }, [innerU, inner?.on, inner?.strength, inner?.fadeMin]);
   const arriveDepth = useMemo(() => arriveDepthMaterial(arriveU), [arriveU]);
   const arriveEpoch = useRef(0);
   useEffect(() => () => arriveDepth.dispose(), [arriveDepth]);
@@ -2038,11 +2043,14 @@ function SpaceWorld({
         if (!goneAt) mesh.geometry.setAttribute("aGone", (goneAt = new THREE.InstancedBufferAttribute(new Float32Array(PART_CAPACITY[kind]).fill(1e9), 1)));
         (goneAt.array as Float32Array).set(p.gone[kind]);
         uploadFirst(goneAt, n);
+        // …and when it was placed (the inner light: its own time)
+        let placedAt = mesh.geometry.getAttribute("aPlaced") as THREE.InstancedBufferAttribute | undefined;
+        if (!placedAt) mesh.geometry.setAttribute("aPlaced", (placedAt = new THREE.InstancedBufferAttribute(new Float32Array(PART_CAPACITY[kind]).fill(-1e9), 1)));
+        (placedAt.array as Float32Array).set(p.placed[kind]);
+        uploadFirst(placedAt, n);
         mesh.count = n;
       }
       arriveEpoch.current = p.bornEpochMs;
-      // (the present's height, for the inner light: the newest part, or the clock's own slot when nothing is newer)
-      innerU.uInnerTop.value = Math.max(p.top, (p.t / cfg.secPerUnit) * cfg.unit);
       const eg = edges.current;
       if (eg) {
         const g = new THREE.BufferGeometry();
@@ -5312,9 +5320,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
       partPile: { value: KIND_COLOR.pile, label: "말뚝 (pile)" },
       "속광 (사는 동안 · 시험)": folder(
         {
-          innerOn: { value: false, label: "켜기 (지금 사람이 머무는 높이의 부재가 안에서 희미하게 밝음 · 아래로 갈수록 꺼짐)" },
+          innerOn: { value: false, label: "켜기 (막 놓인 부재가 안에서 희미하게 밝음 · 놓인 뒤 시간이 지날수록 꺼짐 — 부재마다 제 시간)" },
           innerStrength: { value: 0.35, min: 0, max: 2, step: 0.01, label: "세기 (부재 제 색에 곱함 · 흰빛만)" },
-          innerFadeMin: { value: 10, min: 0.5, max: 120, step: 0.5, label: "꺼지는 데 걸리는 시간 (분 · 지금 높이에서 이만큼 아래면 다 꺼짐)" },
+          innerFadeMin: { value: 10, min: 0.5, max: 120, step: 0.5, label: "꺼지는 데 걸리는 시간 (분 · 부재가 놓인 뒤 이만큼 지나면 다 꺼짐)" },
         },
         { collapsed: false },
       ),
