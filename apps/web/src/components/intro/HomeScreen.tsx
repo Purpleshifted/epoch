@@ -12,7 +12,8 @@ import { EntryGroup } from "./EntryGroup";
  * LAB (the artist, 2026-11-23): what is not a run-through of the real screens leaves REHEARSAL — the wall's visual lab,
  * the mobile view lab (the personal view's assets one page each, then an action preview) and management.
  * EXPERIMENT (2026-11-27): the redesigned personal view — the mobile view lab's look — as a run-through of its own in
- * REHEARSAL, in the same world as Personal, so the two can be compared (mobileLab.ts newLook).
+ * REHEARSAL, in the same world as Personal, so the two can be compared (mobileLab.ts newLook) — and in EXHIBITION with
+ * no panel, and on the gallery machine (2026-11-30: "experiment 버전도 전시버전/전시 갤러리 버전 만들어줘").
  */
 export default function HomeScreen() {
   return (
@@ -26,6 +27,8 @@ export default function HomeScreen() {
             { href: "/exhibition/global", name: "Global", sub: "the wall · opens in its own window", main: true, window: true },
             { href: "/exhibition/personal", name: "Personal", sub: "the visitor's screen", main: true },
             { href: "/exhibition/personal?venue=gallery", name: "Personal · gallery", sub: "the gallery machine · 출력하기 prints the card", main: true },
+            { href: "/exhibition/experiment", name: "Experiment", sub: "the redesigned personal view · no panel", main: true },
+            { href: "/exhibition/experiment?venue=gallery", name: "Experiment · gallery", sub: "the redesigned view on the gallery machine · 출력하기", main: true },
           ]}
         />
         <EntryGroup
