@@ -68,6 +68,19 @@ const subscribe = (fn: () => void) => {
 };
 const read = () => current;
 const readServer = () => IDLE;
+/**
+ * THE STATE WITHOUT ITS TICKING (the perf pass, 2026-11-30, docs/mobile-view-lab.md § 성능): while recording, the store
+ * publishes the seconds and the bytes once a second, and the scene that runs the recording (ParliamentScene) was drawn
+ * again for each — every one of the view's knob groups rebuilt for a counter nobody there reads (on the visitor's page
+ * the corner's line is not even shown). This object changes only when the phase, the life, the address, the local copy
+ * or the note does; its seconds, bytes and line are as of that change — the running ones are useLifeRecordingState's.
+ */
+let settled: LifeRecordingState = IDLE;
+const readSettled = () => {
+  const c = current;
+  if (c.phase !== settled.phase || c.id !== settled.id || c.url !== settled.url || c.localUrl !== settled.localUrl || c.ext !== settled.ext || c.uploaded !== settled.uploaded || c.note !== settled.note) settled = c;
+  return settled;
+};
 
 /** The recording's state from anywhere (the end screen's card): the same object the hook returns. */
 export function useLifeRecordingState(): LifeRecordingState {
@@ -308,5 +321,6 @@ export function useLifeRecording(session: LifeSession | null, sound: SoundSetup 
     };
   }, [visitorRef]);
 
-  return useLifeRecordingState();
+  // (the state without its ticking: the scene that records needs only the phase, the life and its address)
+  return useSyncExternalStore(subscribe, readSettled, readServer);
 }

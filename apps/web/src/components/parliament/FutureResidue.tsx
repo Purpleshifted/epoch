@@ -1209,6 +1209,8 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
   // (the pool's two sets of arrays, and the staged GPU arrays: made the first time a reading runs)
   const bufs = useRef<[PoolBuf, PoolBuf] | null>(null);
   const stage = useRef<Staged | null>(null);
+  /** Until when (clock s) the future's frame is made: a second past the last moment anything of it could show. */
+  const inkKeep = useRef(0);
   // F counts as an observer crossing the visitor (showWhen "press"; pressResidue checks the mode)
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -1895,6 +1897,30 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
       per(L, (k) => k.thin, gu.uThin3.value as THREE.Vector3);
       setFlow(gu, L, now, pal.leaves, pal.flowers);
     });
+    // THE FUTURE'S FRAME ONLY WHILE SOMETHING OF IT CAN SHOW (the perf pass, 2026-11-30, docs/mobile-view-lab.md § 성능):
+    // a part found and held, flying off or fading out, a ribbon, an earlier layer within its life. Otherwise every point
+    // is drawn at size 0, and InkPaper's frame of the future — a full-size frame, six softening passes, a composite
+    // that discards every pixel — was half a phone's GPU frame for nothing. A second's margin past the last of it, for
+    // what the GPU's arrays are still catching up with. (Decided here, after this frame's finds and releases; InkPaper
+    // runs after every scene frame.)
+    if (s.streakFilled > 0) inkKeep.current = now + 1;
+    else {
+      const gone = longestFlight(L) * 1.25 + L.stagger + 0.5;
+      let shows = false;
+      for (const ps of s.states.values()) {
+        if (!(ps.found > 0)) continue;
+        if (ps.rel > 0 ? now - ps.rel < gone : ps.died > 0 ? now - ps.died < 1.5 : true) {
+          shows = true;
+          break;
+        }
+      }
+      if (!shows && anyGhost && kill > 0) {
+        const life = Math.max(L.kinds.part.ghostLife, L.kinds.leaf.ghostLife, L.kinds.stem.ghostLife);
+        shows = s.ghostBorn.some((b) => now - b < life);
+      }
+      if (shows) inkKeep.current = now + 1;
+    }
+    futureInk.active = now < inkKeep.current;
     markSpan("residue", performance.now() - t0);
   });
 

@@ -35,7 +35,7 @@ import AfterglowSound from "@/components/sound/AfterglowSound";
 import { usePerfMeter } from "./usePerfMeter";
 import { useParliamentVersion } from "./version";
 import { useLifeSession, type LifeSignal } from "./useLifeSession";
-import { uploadLifeRecording, useLifeRecording } from "./useLifeRecording";
+import { uploadLifeRecording, useLifeRecording, useLifeRecordingState } from "./useLifeRecording";
 import { useTilt, type TiltState } from "./useTilt";
 import { usePageLock } from "./usePageLock";
 import { usePersonalVisuals } from "./usePersonalVisuals";
@@ -392,8 +392,10 @@ function FrameCap({ fps }: { fps: number }) {
  * (Leva's schemas, levaSave inject) — most of the main thread's work outside the frame itself. The same lines in the
  * same place.
  */
-function SceneReadout({ withSession, phase, locked, recordingPhase, recordingLine }: { withSession: boolean; phase: string; locked: boolean; recordingPhase: string; recordingLine: string }) {
+function SceneReadout({ withSession, phase, locked }: { withSession: boolean; phase: string; locked: boolean }) {
   const [debug, setDebug] = useState<ParliamentDebug | null>(null);
+  // (the recording's running line — its seconds and bytes tick here, not in the scene: useLifeRecording readSettled)
+  const recording = useLifeRecordingState();
   useEffect(() => {
     const id = setInterval(() => {
       const d = (window as unknown as { __parliament?: ParliamentDebug }).__parliament;
@@ -416,7 +418,7 @@ function SceneReadout({ withSession, phase, locked, recordingPhase, recordingLin
         </div>
       )}
       {debug?.sound && <div>♪ {debug.sound}</div>}
-      {recordingPhase !== "idle" && <div>● {recordingLine}</div>}
+      {recording.phase !== "idle" && <div>● {recording.line}</div>}
       {perf && (
         <div>
           ⏱ {perf.fps} fps · 가장 느린 프레임 {perf.p95Ms} ms · 50 ms 넘는 프레임 {perf.slowPerMin}/분{perf.heapMb ? ` · heap ${perf.heapMb} MB` : ""}
@@ -743,7 +745,7 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
           <p className="font-mono text-[11px] tracking-[0.35em] text-white/15">click to enter</p>
         </div>
       )}
-      {!hideChrome && <SceneReadout withSession={withSession} phase={session.phase} locked={locked} recordingPhase={recording.phase} recordingLine={recording.line} />}
+      {!hideChrome && <SceneReadout withSession={withSession} phase={session.phase} locked={locked} />}
     </div>
   );
 }
