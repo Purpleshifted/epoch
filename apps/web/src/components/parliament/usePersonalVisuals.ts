@@ -14,9 +14,9 @@
  *               (PointPeople.tsx), the eye at a person's height, a depth fog in the brutal look — off = the look as it was
  */
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { folder, useControls } from "leva";
-import type { PlateOrient, PlateTheme } from "@/lib/parliament";
+import { isCoarsePointer, type PlateOrient, type PlateTheme } from "@/lib/parliament";
 import type { GrassMode } from "./NatureCloud";
 import { DEFAULT_PEOPLE, type PeopleLook } from "./PointPeople";
 import { setStreetGround } from "./streetLook";
@@ -343,6 +343,11 @@ export function usePersonalVisuals(): PersonalVisuals {
   useEffect(() => {
     setStreetGround({ on: c.streetOn, wear: c.groundOn ? c.groundWear : 0, wearGrey: c.groundGrey, seam: c.groundSeam, grain: c.groundGrain, wind: c.windDepth, windSpeed: c.windSpeed, sway: c.grassSway, viewFog: c.streetOn && c.viewOn, paper: c.streetOn && c.paperOn, groundOnPaper: c.groundOnPaper, ink: c.paperInk, blur: c.paperBlur, fadeDist: c.paperFade, labelDist: c.paperLabel, blotDist: c.viewOn ? c.viewRadius : c.paperBlot });
   }, [c.streetOn, c.groundOn, c.groundWear, c.groundGrey, c.groundSeam, c.groundGrain, c.windDepth, c.windSpeed, c.grassSway, c.viewOn, c.viewRadius, c.paperOn, c.groundOnPaper, c.paperInk, c.paperBlur, c.paperFade, c.paperLabel, c.paperBlot]);
-  const frame = useMemo<FrameCeiling>(() => ({ maxDpr: c.maxDpr, maxFps: c.maxFps }), [c.maxDpr, c.maxFps]);
+  // (a touch device takes the phone pair — 바탕 › 성능 · 상한, the artist 2026-11-30: "폰만 따로 만들어")
+  const [phone] = useState(() => isCoarsePointer());
+  const frame = useMemo<FrameCeiling>(
+    () => (phone ? { maxDpr: c.phoneMaxDpr, maxFps: c.phoneMaxFps } : { maxDpr: c.maxDpr, maxFps: c.maxFps }),
+    [phone, c.maxDpr, c.maxFps, c.phoneMaxDpr, c.phoneMaxFps],
+  );
   return { look: c.look, footprint: c.footprint, card, grass, marks, street, frame };
 }
