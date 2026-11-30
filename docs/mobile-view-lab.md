@@ -148,8 +148,13 @@ at 60 Hz. That is an estimate; no real phone was measured.
      ribbon, an earlier layer within its life, plus a second's margin (FutureResidue, end of its frame). Before, it was
      made every frame the residue mode was on — with "관찰자가 있을 때" that is most of the time — over an empty frame
      whose composite discards every pixel. While nothing of it shows, a frame now costs about what "residue off"
-     measured (≈ 9.5 → 4 ms); while it shows, nothing changes. Look: none. Not measured live: the build is not on
-     production yet.
+     measured (≈ 9.5 → 4 ms); while it shows, nothing changes. Look: none.
+   - Checked on production after the merge (d9492e3, 60 s runs at phone size, her look):
+     - A visitor walking: the frame was made for the first 14 s (the opening arrival) and not for the remaining 46 s:
+       74 % of frames without it, 17.5 draws a frame on average against 30.
+     - With the test observer (`?futurepass=1`, one pass every 32 s, standing still): off only 9 % of the time. The
+       residue lingers ~18 s after each pass (10 s 남는 시간, then the flight and the earlier layers).
+     - The frame came back on the same frame the observer arrived.
    - Hers: softening 0 / 0 makes the residue's frame go for good (9.5 → 5.1 ms), with the residue a fraction of a pixel
      crisper near and ~1 px far.
 2. **The NoiseCraft patch's undo history.** Every parameter the page sends to the hidden instrument is an undoable edit,
