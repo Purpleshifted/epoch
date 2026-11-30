@@ -445,10 +445,11 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
     const cam = state.camera.position;
     // (the layer alone — /rehearsal/future, lib/parliament/futureOnly.ts: no pit and none of its light, whatever the knob)
     // THE LIGHT STANDS WITH THE LAYER OFF (the artist, 2026-11-30: "미래 모습은 디폴트로 꺼져있게, 빛기둥은 늘 켜져있게"):
-    // seen from under the layer's ground, the bright square and the light under it are drawn whether the layer is or
-    // not; from above, with the layer off, nothing of the pit (no box without what it holds)
+    // the bright square and the light under it are drawn whether the layer is or not — with the layer off, from every
+    // angle ("각도 따라 위에서 내려다보면 또 다시 꺼져"): the square as the background, the pillar under it; the versions
+    // for looking down (위에서 볼 때) are the layer's, with it on
     const layerShown = k.on || futureOnly();
-    const style: PitStyle = !k.pit || futureOnly() ? "none" : cam.y >= groundY ? (layerShown ? k.pitAbove : "none") : "beam";
+    const style: PitStyle = !k.pit || futureOnly() ? "none" : cam.y >= groundY && layerShown ? k.pitAbove : "beam";
     const deep = Math.max(1, k.pitDepth) * unit;
     const up = style === "shaft" ? Math.max(1, k.pitShaft) * unit : 0;
     if (plate) plate.visible = k.ground && k.groundOpacity > 0.001 && style === "none";
