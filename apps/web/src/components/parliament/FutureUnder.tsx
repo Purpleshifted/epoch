@@ -31,7 +31,7 @@ import { plantTone, tone as plantColor } from "@/lib/parliament/plantTone";
 import { CELL_SIZE } from "@/lib/stratum/field";
 import { futureLink } from "./FutureVillage";
 import { edgeFade, futureEdgeU, futureLifeU, futureTicker, recSum, setFutureRender, lifeDissolve, lifePoints, liveAndFading, newKeyedLife, placeKey, setLifeAttr } from "./futureLife";
-import { newPlantLife, plantBaseGeometry, plantMaterial, setFlowerBloom, setPlantClouds } from "./plantCloudsGpu";
+import { flowerBloomNow, newPlantLife, plantBaseGeometry, plantMaterial, setPlantClouds } from "./plantCloudsGpu";
 import { savable } from "./levaSave";
 
 /** What the wall's ticker adds to the layer's knobs when it asks for the layer (FutureConfig.under). */
@@ -376,11 +376,11 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
           flowerGlow: { value: 0.3, min: 0, max: 3, step: 0.02, label: "꽃 — 빛 번짐의 세기 (0 = 없음 · 꽃에만)" },
           flowerGlowSize: { value: 6, min: 1, max: 24, step: 0.5, label: "꽃 — 빛 번짐의 크기 (꽃 점의 배수)" },
           // (a real bloom pass: "아직도 블룸패스... 빛나는 느낌이 잘 안 느껴짐")
-          flowerBloom: { value: 0.5, min: 0, max: 5, step: 0.05, label: "꽃 — 블룸의 세기 (화면에 번지는 빛 · 0 = 끔 · 꽃만 밝게 그려 꽃만 번짐)" },
+          flowerBloom: { value: 0.5, min: 0, max: 5, step: 0.05, label: "꽃 — 블룸의 세기 (화면에 번지는 빛 · 0 = 끔 · 꽃만 밝게 그려 꽃만 번짐)", render: () => false },
           flowerBloomBright: { value: 1.8, min: 1, max: 10, step: 0.1, label: "꽃 — 블룸에서 꽃의 밝기 (흰색의 몇 배 · 문턱을 넘는 만큼 번짐)" },
-          flowerBloomThreshold: { value: 1.1, min: 0.3, max: 4, step: 0.05, label: "꽃 — 블룸의 문턱 (이보다 밝은 것만 번짐 · 낮추면 건물 등도 번짐)" },
-          flowerBloomRadius: { value: 0.65, min: 0, max: 1, step: 0.05, label: "꽃 — 블룸이 퍼지는 넓이" },
-          flowerBloomWall: { value: false, label: "꽃 — 블룸을 전시 벽에서도 (끄면 미래 뷰에서만 · 화면 전체에 한 번 더 그리는 비용)" },
+          flowerBloomThreshold: { value: 1.1, min: 0.3, max: 4, step: 0.05, label: "꽃 — 블룸의 문턱 (이보다 밝은 것만 번짐 · 낮추면 건물 등도 번짐)", render: () => false },
+          flowerBloomRadius: { value: 0.65, min: 0, max: 1, step: 0.05, label: "꽃 — 블룸이 퍼지는 넓이", render: () => false },
+          flowerBloomWall: { value: false, label: "꽃 — 블룸을 전시 벽에서도 (끄면 미래 뷰에서만 · 화면 전체에 한 번 더 그리는 비용)", render: () => false },
           flowerGlowFall: { value: 2, min: 0.2, max: 8, step: 0.1, label: "꽃 — 빛 번짐이 가장자리로 옅어지는 정도 (클수록 가운데만)" },
         },
         { collapsed: true },
@@ -1205,21 +1205,16 @@ export function FutureUnder({ unit, top }: { unit: number; top: THREE.IUniform<n
         setFutureRender({ ao: k.renderAo, shadows: k.renderShadows });
         lodU.value.set(k.lodNear, Math.max(k.lodNear + 1, k.lodFar), k.lod);
         (U.uHalo.value as THREE.Vector3).set(k.flowerGlow, k.flowerGlowSize, k.flowerGlowFall);
-        const bloomOn = k.flowerBloom > 0 && k.flowerAmount > 0 && (futureOnly() || k.flowerBloomWall);
+        // (the pass is the wall's own group now — 블룸 (화면 전체): the flowers are drawn brighter only while it is on)
+        const bloomOn = flowerBloomNow().on && k.flowerAmount > 0;
         (U.uBright.value as THREE.Vector2).set(bloomOn ? k.flowerBloomBright : 1, bloomOn ? k.flowerBloomBright : 1);
       }
     }
-    // THE BLOOM PASS STANDS WITH THE LAYER OFF (the artist, 2026-11-30: "미래 마을에 혹시 bloom 효과 아래까지 적용되는
-    // 거면, 그것도 미래 꺼도 생기게 해줘"): it was set only while the layer was drawn — off with it, and what shines below
-    // it (the pit's light pillar, which stands with the layer off) lost its glow. Its own knobs alone decide it now.
-    setFlowerBloom({ on: k.flowerBloom > 0 && (futureOnly() || k.flowerBloomWall), intensity: k.flowerBloom, threshold: k.flowerBloomThreshold, radius: k.flowerBloomRadius });
     const gw = glowPts.current;
     if (gw) {
       gw.visible = !!pp?.visible && k.flowerGlow > 0 && k.flowerAmount > 0;
       if (pp) gw.position.y = pp.position.y;
     }
-    // (no layer drawn, no bloom pass)
-    if (!(pp && r && layerOn)) setFlowerBloom({ on: false, intensity: 1, threshold: 1, radius: 0.6 });
     const gp = grassPts.current, sp2 = scrubPts.current;
     if (gp && sp2) {
       gp.visible = sp2.visible = layerOn;
