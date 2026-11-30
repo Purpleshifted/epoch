@@ -169,6 +169,8 @@ export function useSound(opts: SoundOptions = {}): SoundSetup | null {
         },
         { collapsed: true, render: v2 },
       ),
+      // (the artist, 2026-11-30: "개인뷰 노이즈크래프트 볼륨 조절 슬라이더" — the patch alone, before the master)
+      ncLevel: { value: DEFAULT_SOUND.ncLevel, min: 0, max: 2, step: 0.05, label: "노이즈크래프트 패치 음량 (1 = 그대로, 0 = 끔)", render: v2 },
       ncDull: { value: DEFAULT_SOUND.ncDull, min: 0, max: 1, step: 0.05, label: "패치도 건물에서 먹먹해지는 정도 (0 = 안 먹먹)", render: v2 },
       ncMap: { value: DEFAULT_SOUND.ncMap, label: "패치 노브 실시간 매핑 (사람·존·콘크리트·속도·함께 → 패치의 노브 아홉 개)", render: v2 },
       ncMapDepth: { value: DEFAULT_SOUND.ncMapDepth, min: 0, max: 1, step: 0.05, label: "패치 노브가 움직이는 깊이 (0 = 작가가 저장한 값 그대로)", render: v2 },
@@ -266,14 +268,14 @@ export function useSound(opts: SoundOptions = {}): SoundSetup | null {
   }, [engine]);
 
   const {
-    master, barSec, speedMax, reverbMax, jitterMax, lpOpen, lpSealed, noiseMax, hearRadius, othersLevel, botBlur, bassLevel, padLevel, magenta, sealRadius, instrument, clockPull, motifEvery, microtone, motifEcho, ncDull, ncMap, ncMapDepth, ncReact, reactTension, reactChange, reactAsk, reactAnswer, reactEnsemble, reactBloom, reactPath, reactFound, bassSpread, bassDub, bassDuck, bassDrop,
+    master, barSec, speedMax, reverbMax, jitterMax, lpOpen, lpSealed, noiseMax, hearRadius, othersLevel, botBlur, bassLevel, padLevel, magenta, sealRadius, instrument, clockPull, motifEvery, microtone, motifEcho, ncLevel, ncDull, ncMap, ncMapDepth, ncReact, reactTension, reactChange, reactAsk, reactAnswer, reactEnsemble, reactBloom, reactPath, reactFound, bassSpread, bassDub, bassDuck, bassDrop,
     motifWave, motifTranspose, motifLevel, motifAttackMs, motifDecayMs, motifSustain, motifRelease, motifCutoff, motifQ, motifFilterEnv, motifOctaveLevel, motifFifthLevel, motifDetune, motifVibrato, motifVibratoHz, motifBreath, motifTremolo, motifVerb,
     motifSynth, fmRatio, fmIndex, fmDecayMs, motifOctaveEvery, motifOctaveRange, zoneTonality, zoneRing, zoneMargin, bandCells, arrival, arrivalHall, arrivalWave, arrivalGapMs, waveVerb, waveHit, grassVerb,
     bassFrom, pathRadius, afterlifeTail, afterglow, foundLevel, askCounterpoint, ensembleCounterpoint, ensembleSwell, apartness, harmonyTurns, turnAmount, colourAmount, tension, crowdFull, buildBars, bondSec, patienceBars, askDuck, futureSound, futureLevel, futureDur, futureHaze, futureRadio, futureWhistle, futureEcho, futureGlitter, futureBloom,
   } = c;
   const params = useMemo<SoundParams>(
     () => ({
-      master, barSec, speedMax, reverbMax, jitterMax, lpOpen, lpSealed, noiseMax, hearRadius, othersLevel, botBlur, bassLevel, padLevel, magenta, instrument, clockPull, motifEvery, microtone, motifEcho, ncDull, ncMap, ncMapDepth, ncReact: ncReact && newLook(), reactTension, reactChange, reactAsk, reactAnswer, reactEnsemble, reactBloom, reactPath, reactFound, bassSpread, bassDub, bassDuck, bassDrop,
+      master, barSec, speedMax, reverbMax, jitterMax, lpOpen, lpSealed, noiseMax, hearRadius, othersLevel, botBlur, bassLevel, padLevel, magenta, instrument, clockPull, motifEvery, microtone, motifEcho, ncLevel, ncDull, ncMap, ncMapDepth, ncReact: ncReact && newLook(), reactTension, reactChange, reactAsk, reactAnswer, reactEnsemble, reactBloom, reactPath, reactFound, bassSpread, bassDub, bassDuck, bassDrop,
       motifWave, motifTranspose, motifLevel, motifAttackMs, motifDecayMs, motifSustain, motifRelease, motifCutoff, motifQ, motifFilterEnv, motifOctaveLevel, motifFifthLevel, motifDetune, motifVibrato, motifVibratoHz, motifBreath, motifTremolo, motifVerb,
       motifSynth, fmRatio, fmIndex, fmDecayMs, motifOctaveEvery, motifOctaveRange, zoneTonality, zoneRing, zoneMargin, bandCells, arrival, arrivalHall, arrivalWave, arrivalGapMs, waveVerb, waveHit, grassVerb,
       bassFrom, afterlifeTail, afterglow, foundLevel, dead: false,
@@ -301,7 +303,7 @@ export function useSound(opts: SoundOptions = {}): SoundSetup | null {
       futureGlitter,
       futureBloom,
     }),
-    [master, barSec, speedMax, reverbMax, jitterMax, lpOpen, lpSealed, noiseMax, hearRadius, othersLevel, botBlur, bassLevel, padLevel, magenta, instrument, clockPull, motifEvery, microtone, motifEcho, ncDull, ncMap, ncMapDepth, ncReact, reactTension, reactChange, reactAsk, reactAnswer, reactEnsemble, reactBloom, reactPath, reactFound, bassSpread, bassDub, bassDuck, bassDrop, motifWave, motifTranspose, motifLevel, motifAttackMs, motifDecayMs, motifSustain, motifRelease, motifCutoff, motifQ, motifFilterEnv, motifOctaveLevel, motifFifthLevel, motifDetune, motifVibrato, motifVibratoHz, motifBreath, motifTremolo, motifVerb, motifSynth, fmRatio, fmIndex, fmDecayMs, motifOctaveEvery, motifOctaveRange, zoneTonality, zoneRing, zoneMargin, bandCells, arrival, arrivalHall, arrivalWave, arrivalGapMs, waveVerb, waveHit, grassVerb, bassFrom, afterlifeTail, afterglow, foundLevel, askCounterpoint, ensembleCounterpoint, ensembleSwell, apartness, harmonyTurns, turnAmount, colourAmount, tension, crowdFull, buildBars, bondSec, patienceBars, askDuck, futureSound, futureLevel, futureDur, futureHaze, futureRadio, futureWhistle, futureEcho, futureGlitter, futureBloom],
+    [master, barSec, speedMax, reverbMax, jitterMax, lpOpen, lpSealed, noiseMax, hearRadius, othersLevel, botBlur, bassLevel, padLevel, magenta, instrument, clockPull, motifEvery, microtone, motifEcho, ncLevel, ncDull, ncMap, ncMapDepth, ncReact, reactTension, reactChange, reactAsk, reactAnswer, reactEnsemble, reactBloom, reactPath, reactFound, bassSpread, bassDub, bassDuck, bassDrop, motifWave, motifTranspose, motifLevel, motifAttackMs, motifDecayMs, motifSustain, motifRelease, motifCutoff, motifQ, motifFilterEnv, motifOctaveLevel, motifFifthLevel, motifDetune, motifVibrato, motifVibratoHz, motifBreath, motifTremolo, motifVerb, motifSynth, fmRatio, fmIndex, fmDecayMs, motifOctaveEvery, motifOctaveRange, zoneTonality, zoneRing, zoneMargin, bandCells, arrival, arrivalHall, arrivalWave, arrivalGapMs, waveVerb, waveHit, grassVerb, bassFrom, afterlifeTail, afterglow, foundLevel, askCounterpoint, ensembleCounterpoint, ensembleSwell, apartness, harmonyTurns, turnAmount, colourAmount, tension, crowdFull, buildBars, bondSec, patienceBars, askDuck, futureSound, futureLevel, futureDur, futureHaze, futureRadio, futureWhistle, futureEcho, futureGlitter, futureBloom],
   );
   const sigCfg = useMemo<SignalConfig>(() => ({ ...DEFAULT_SIGNALS, hearRadius, sealRadius, pathRadius }), [hearRadius, sealRadius, pathRadius]);
   const { record: recordOn, recordKbps } = c;

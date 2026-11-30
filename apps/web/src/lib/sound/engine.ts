@@ -199,6 +199,9 @@ export interface SoundParams {
   motifVerb: number;
   /** How much of the building's dullness the patch gets (0 = none, 1 = as everything else). */
   ncDull: number;
+  /** The NoiseCraft patch's own loudness before it meets the rest (×; 1 = as it plays, 0 = silent) — the artist,
+   *  2026-11-30: "개인뷰 노이즈크래프트 볼륨 조절 슬라이더". Its afterlife tail goes with it. */
+  ncLevel: number;
   /** The patch's real-time knobs follow the interaction (noisecraftKnobs.ts, v4 A5a) and how far they depart from the artist's saved values (0..1). */
   ncMap: boolean;
   ncMapDepth: number;
@@ -328,6 +331,7 @@ export const DEFAULT_SOUND: SoundParams = {
   bondSec: 60,
   patienceBars: 32,
   ncDull: 0.7,
+  ncLevel: 1,
   ncMap: true,
   ncMapDepth: 0.8,
   ncReact: true,
@@ -439,6 +443,9 @@ export interface SoundDebug {
   tensionLine: string;
 }
 
+/** The patch's level as the slider says (a value saved before the slider came is read as 1). */
+const ncLevelOf = (p: Pick<SoundParams, "ncLevel">): number => (Number.isFinite(p.ncLevel) ? Math.max(0, p.ncLevel) : 1);
+
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -459,8 +466,9 @@ export class SoundEngine {
   private echo!: { send: GainNode; delay: DelayNode; feedback: GainNode };
   /** The long open space my motif is sent into (motifVerb). */
   private space!: GainNode;
-  /** The NoiseCraft patch's stream (out=parent) through its own dullness into the master. */
-  private nc: { source: MediaStreamAudioSourceNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
+  /** The NoiseCraft patch's stream (out=parent) through its own level (ncLevel) and dullness into the master; `gain` is
+   *  the afterlife's fade. */
+  private nc: { source: MediaStreamAudioSourceNode; level: GainNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
   /** The patch's stream as last attached: a context made again (start after dispose) joins it again. */
   private ncStream: MediaStream | null = null;
   /** The path's heartbeat: a soft clip for weight, then dry, and the hall's room darkened by bassSpread. */
@@ -829,6 +837,7 @@ export class SoundEngine {
     if (this.nc) {
       try {
         this.nc.source.disconnect();
+        this.nc.level.disconnect();
         this.nc.filter.disconnect();
         this.nc.gain.disconnect();
       } catch {
@@ -839,14 +848,17 @@ export class SoundEngine {
     this.ncStream = stream;
     if (!stream || !ctx) return;
     const source = ctx.createMediaStreamSource(stream);
+    // (its own level first: the afterlife's room, fed from the filter, hears the patch as loud as the slider says)
+    const level = ctx.createGain();
+    level.gain.value = ncLevelOf(this.params);
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
     filter.frequency.value = this.params.lpOpen;
     filter.Q.value = 0.5;
     const gain = ctx.createGain();
     gain.gain.value = 1;
-    source.connect(filter).connect(gain).connect(this.ncDuck ?? this.master);
-    this.nc = { source, filter, gain };
+    source.connect(level).connect(filter).connect(gain).connect(this.ncDuck ?? this.master);
+    this.nc = { source, level, filter, gain };
   }
 
   get noiseCraftAttached(): boolean {
@@ -1188,6 +1200,7 @@ export class SoundEngine {
     if (this.nc) {
       try {
         this.nc.source.disconnect();
+        this.nc.level.disconnect();
         this.nc.filter.disconnect();
         this.nc.gain.disconnect();
       } catch {
@@ -1620,6 +1633,7 @@ export class SoundEngine {
     this.wasDead = params.dead;
     if (this.afterlife && t > this.afterlife.until) this.afterlife = null;
     if (!this.afterlife && !params.dead) this.master.gain.setTargetAtTime(params.master, t, 0.3);
+    this.nc?.level.gain.setTargetAtTime(ncLevelOf(params), t, 0.1);
     this.echo.feedback.gain.setTargetAtTime(0.3, t, 0.5);
 
     if (!this.me || this.me.motif.id !== myId) {
