@@ -3178,7 +3178,7 @@ function MeMark({ m, y, look, topRef, label }: { m: Mark; y: number; look: MeLoo
     mats.column.uniforms.uAlpha.value = (m.stale ? 0.3 : 0.65) * f;
     mats.column.uniforms.uY.value = y;
     // the block's top as the view knows it: the line up and the light column reach it — my future, what is stacked
-    // above me — and on, up to the future layer's ground while that layer is shown (FutureVillage futureGround)
+    // above me — and on, up to where the future layer's ground stands, shown or not (FutureVillage futureGround)
     const top = Math.max(topRef.current, y + 1, futureGround.y ?? -Infinity);
     // THE LIGHT COLUMN JOINS ME TO MY FUTURE (the artist, 2026-11-22: "내 미래랑 빛기둥으로 잇는 게 낫지 않나"): from my
     // height up to the top, full at me and still about a third of it where it meets the layer above

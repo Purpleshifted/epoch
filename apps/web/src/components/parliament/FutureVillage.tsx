@@ -28,8 +28,9 @@ import { savable } from "./levaSave";
 
 /** Between the wall's ticker (which asks for it with these knobs) and its answer (which is drawn here). */
 export const futureLink: { cfg: FutureConfig | null; result: FutureResult | null; version: number } = { cfg: null, result: null, version: 0 };
-/** Where the future layer's ground is drawn (world y) while the layer is shown; null = not shown. The wall's "me" light
- *  column reaches up to it (ParliamentSpace MeMark — the artist, 2026-11-27: "시범용 '나' 빛기둥 … 미래까지 안 이어져"). */
+/** Where the future layer's ground stands (world y), drawn or not (2026-11-30: the light column stands with the layer
+ *  off too); null = no village mounted. The wall's "me" light column reaches up to it (ParliamentSpace MeMark — the
+ *  artist, 2026-11-27: "시범용 '나' 빛기둥 … 미래까지 안 이어져"). */
 export const futureGround: { y: number | null } = { y: null };
 
 const GROUP = "미래 마을 층";
@@ -437,7 +438,10 @@ export function FutureVillage({ unit, top, kindColor }: { unit: number; top: THR
       held.current = { at: holdAt, since: holdNow, on: !!k.partHold, kinds: {} };
       seen.current = Number.NaN;
     }
-    futureGround.y = k.on || futureOnly() ? groundY : null;
+    // (where the layer's ground stands, whether the layer is drawn or not — the artist, 2026-11-30: "미래 마을 꺼놔도
+    // 빛기둥은 켜져있도록 해줘": the "me" light column reaches it either way; with the layer off and nothing made for it,
+    // that is the window's top and the gap above it)
+    futureGround.y = groundY;
     const cam = state.camera.position;
     // (the layer alone — /rehearsal/future, lib/parliament/futureOnly.ts: no pit and none of its light, whatever the knob)
     const style: PitStyle = !k.pit || futureOnly() ? "none" : cam.y >= groundY ? k.pitAbove : "beam";
