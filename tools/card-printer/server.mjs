@@ -8,11 +8,17 @@
  *   node tools/card-printer/server.mjs
  *
  *   GET  /status              200 { ok, printer, state } (the page asks first; `lpstat -p`'s line for the printer)
- *   POST /print?w=54&h=86     the PNG as the body → lp -d $PRINTER -o media=Custom.<w>x<h>mm -o ppi=300 → 200 { job }
+ *   POST /print?w=54&h=86     the PNG as the body → lp -d $PRINTER -o media=Custom.50x90mm -o ppi=316 (no margins,
+ *                             centred) → 200 { job }
+ *
+ * THE PAPER AND THE SCALE (the artist, 2026-11-30, after trying them in the print dialog: "50*90 에 노 마진, 95퍼로 하니깐
+ * 제일 잘 나오네"): the card (54 × 86 mm) is printed at 95 % on the 50 × 90 mm label, with no margins, centred — the
+ * same on any machine that runs this, no dialog and no Chrome settings to keep.
  *
  * The printer: the NIIMBOT B2 Pro, always (the artist, 2026-11-22: moved from the B21 Pro, "앞으로 그냥 B21은 쓰질 마").
  * env: PRINTER (a queue name: always that one), PORT (default 7313), VOFF (driver steps, -20…20: the print up or down on the
- * label), MEDIA ("54x86": the paper's size in mm when it is not the card's). Listens on 127.0.0.1 only. The page is on
+ * label), MEDIA (the label's size in mm, default "50x90"; MEDIA= with nothing: the card's own size, as the page asks),
+ * SCALE (the card's size on it, default 0.95: printed at 300 / SCALE ppi). Listens on 127.0.0.1 only. The page is on
  * another origin (Vercel), so it answers CORS and Chrome's local-network preflight; Chrome may ask once whether the
  * page may reach this machine — allow it.
  * If the printer says "in use" and nothing comes out: an earlier job's usb backend still holds it — replug the printer
@@ -33,7 +39,11 @@ async function printer() {
 }
 const PORT = Number(process.env.PORT || 7313);
 const VOFF = String(Number(process.env.VOFF || 0));
-const MEDIA = process.env.MEDIA || "";
+/** The label: 50 × 90 mm (the artist's pick, 2026-11-30); `MEDIA=` with nothing prints on the card's own size. */
+const MEDIA = process.env.MEDIA ?? "50x90";
+/** The card's size on the label: 95 % (her pick). The PNG is 300 dpi at the card's size, so it prints at 300 / SCALE ppi. */
+const SCALE = Math.min(2, Math.max(0.3, Number(process.env.SCALE || 0.95)));
+const PPI = Math.round(300 / SCALE);
 const MAX = 8 * 1024 * 1024;
 
 const run = (cmd, args) =>
@@ -78,8 +88,10 @@ const server = createServer(async (req, res) => {
     try {
       writeFileSync(file, png);
       const p = await printer();
-      const r = await run("lp", ["-d", p, "-o", `media=Custom.${mw}x${mh}mm`, "-o", `VerticalOffset=${VOFF}`, "-o", "ppi=300", file]);
-      console.log(new Date().toISOString(), p, `${mw}x${mh}mm`, r.err ? `failed: ${r.errOut}` : r.out);
+      // (no margins, the picture in the middle of the label)
+      const margins = ["page-left", "page-right", "page-top", "page-bottom"].flatMap((m) => ["-o", `${m}=0`]);
+      const r = await run("lp", ["-d", p, "-o", `media=Custom.${mw}x${mh}mm`, ...margins, "-o", "position=center", "-o", `VerticalOffset=${VOFF}`, "-o", `ppi=${PPI}`, file]);
+      console.log(new Date().toISOString(), p, `${mw}x${mh}mm`, `${Math.round(SCALE * 100)}%`, r.err ? `failed: ${r.errOut}` : r.out);
       return r.err ? send(res, 502, { error: r.errOut || String(r.err) }) : send(res, 200, { job: r.out });
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -108,5 +120,5 @@ server.on("error", async (err) => {
   }
   setTimeout(() => server.listen(PORT, "127.0.0.1"), 800);
 });
-server.on("listening", async () => console.log(`card printer helper on http://127.0.0.1:${PORT} → ${await printer()}`));
+server.on("listening", async () => console.log(`card printer helper on http://127.0.0.1:${PORT} → ${await printer()} · ${MEDIA ? `${MEDIA} mm` : "the card's size"} · ${Math.round(SCALE * 100)}% · no margins`));
 server.listen(PORT, "127.0.0.1");
