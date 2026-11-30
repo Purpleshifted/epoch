@@ -171,6 +171,109 @@ export function useFoldState(log: EventLog, cfg: FoldConfig, opts?: FoldStateOpt
   );
 }
 
+/** A GrowingFold whose folding runs in a worker (fold.worker.ts): `at` asks for a snapshot and returns the latest one
+ *  that has come back (empty before the first); `onSnapshot` hears each as it arrives. */
+export interface WorkerFold extends GrowingFold {
+  onSnapshot(fn: ((key: string, snap: Snapshot) => void) | null): void;
+  /** The worker's last fold (ms) — for the caller's pacing, as its own pass time was. */
+  lastMs(): number;
+}
+
+const EMPTY_SNAPSHOT: Snapshot = { slabs: [], paths: [] };
+
+/**
+ * THE SAME FOLD, OFF THE PAGE'S THREAD (fold.worker.ts says why: in the shared world a snapshot replays thousands of
+ * samples, 10 → 55 ms on an M2 over a life, every second or two — the frame and the sound stalled with it). The log is
+ * fed as useFoldState feeds it (what arrived since, the log's forgetting followed); a snapshot is asked for and the one
+ * that came back is used — one fold late, a fraction of a second. Each kind of reading (`key`: a region or the whole
+ * world, with the tail or settled only) has one request in flight at most. Without a worker (or if it fails) it is
+ * useFoldState itself.
+ */
+export function useFoldWorker(log: EventLog, cfg: FoldConfig, opts?: FoldStateOptions): WorkerFold {
+  const sync = useFoldState(log, cfg, opts);
+  const ref = useRef<{
+    worker: Worker;
+    cfg: FoldConfig;
+    fed: number;
+    drops: number;
+    seq: number;
+    latest: Map<string, Snapshot>;
+    pending: Set<string>;
+    stats: FoldStateStats | null;
+    ms: number;
+  } | null>(null);
+  const failed = useRef(typeof Worker === "undefined");
+  const listener = useRef<((key: string, snap: Snapshot) => void) | null>(null);
+  useEffect(
+    () => () => {
+      ref.current?.worker.terminate();
+      ref.current = null;
+    },
+    [],
+  );
+  return useMemo(() => {
+    const fail = () => {
+      failed.current = true;
+      ref.current?.worker.terminate();
+      ref.current = null;
+    };
+    const ensure = () => {
+      let h = ref.current;
+      if (h && h.cfg === cfg) return h;
+      h?.worker.terminate();
+      const worker = new Worker(new URL("./fold.worker.ts", import.meta.url), { type: "module" });
+      // (a knob of the fold moved: a new state, folded from the whole log — the ground already shown stays meanwhile)
+      h = ref.current = { worker, cfg, fed: 0, drops: log.drops, seq: 0, latest: h?.latest ?? new Map(), pending: new Set(), stats: h?.stats ?? null, ms: h?.ms ?? 0 };
+      const mine = h;
+      worker.onmessage = (e: MessageEvent<{ t: "snap"; key: string; snap: Snapshot; stats: FoldStateStats; ms: number }>) => {
+        if (ref.current !== mine || e.data.t !== "snap") return;
+        mine.pending.delete(e.data.key);
+        mine.latest.set(e.data.key, e.data.snap);
+        mine.stats = e.data.stats;
+        mine.ms = e.data.ms;
+        markSpan("fold-worker", e.data.ms);
+        listener.current?.(e.data.key, e.data.snap);
+      };
+      worker.onerror = fail;
+      worker.postMessage({ t: "init", cfg, opts });
+      return h;
+    };
+    return {
+      at(sView: number, region?: Region, snapOpts?: SnapshotOptions) {
+        if (failed.current) return sync.at(sView, region, snapOpts);
+        try {
+          const h = ensure();
+          if (h.drops !== log.drops) {
+            h.drops = log.drops;
+            h.worker.postMessage(log.droppedBefore === Infinity ? { t: "clear" } : { t: "drop", cut: log.droppedBefore });
+            h.fed = 0; // (the array shrank: everything again — ids the state knows are ignored)
+          }
+          const all = log.all();
+          if (all.length > h.fed) {
+            h.worker.postMessage({ t: "add", events: all.slice(h.fed) });
+            h.fed = all.length;
+          }
+          const key = `${region ? "region" : "world"}:${snapOpts?.tail === false ? "settled" : "tail"}`;
+          if (!h.pending.has(key)) {
+            h.pending.add(key);
+            h.worker.postMessage({ t: "snap", id: ++h.seq, key, sView, region: region ? { ...region } : undefined, opts: snapOpts });
+          }
+          return h.latest.get(key) ?? EMPTY_SNAPSHOT;
+        } catch {
+          // (a value that cannot be sent to a worker: the fold on this thread, as before)
+          fail();
+          return sync.at(sView, region, snapOpts);
+        }
+      },
+      stats: () => (failed.current ? sync.stats() : (ref.current?.stats ?? null)),
+      onSnapshot(fn) {
+        listener.current = fn;
+      },
+      lastMs: () => ref.current?.ms ?? 0,
+    };
+  }, [log, cfg, opts, sync]);
+}
+
 /** The vegetation stress of this tab's log as a growing state (foldState.ts StressState); same as stressMap. */
 export function useStressState(log: EventLog, cfg: NatureConfig): (sView: number, region?: Region) => Map<string, number> {
   const ref = useRef<(Fed<StressState> & { cfg: NatureConfig }) | null>(null);
