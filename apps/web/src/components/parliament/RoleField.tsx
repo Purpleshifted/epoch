@@ -77,7 +77,7 @@ import { onSolo } from "./daydreamSolo";
 import { learnWords, newWordMotifOf } from "@/lib/parliament/glyph";
 import { blockSeatOffset, herdSeatOffset } from "@/lib/parliament/rise";
 import type { SoundSetup } from "./useSound";
-import { useFoldState, useStressState, useWorld } from "./useWorld";
+import { useFoldWorker, useStressState, useWorld } from "./useWorld";
 import { muffleSound, type LifeSignal } from "./useLifeSession";
 import { markSpan } from "./usePerfMeter";
 import type { GrassVisual, MarksVisual } from "./usePersonalVisuals";
@@ -220,8 +220,10 @@ export function RoleField({
   // the visitor where they stand, to the bot server: the walls see them and the bots go to them; and what is written
   // round them (the bots, the others) comes back into this log (useBotServer.ts)
   const toServer = useVisitorLink(typeof window !== "undefined" && botServerOn(), log);
-  // the ground, folded as it grows (foldState.ts): the whole world is folded, the region only chooses what is read
-  const fold = useFoldState(log, cfg, PLAYER_FOLD_OPTS);
+  // the ground, folded as it grows (foldState.ts): the whole world is folded, the region only chooses what is read —
+  // in a worker (fold.worker.ts, 2026-12-01: in the shared world a fold replays thousands of samples, 10 → 55 ms on an
+  // M2 over a life, every second or two, and the frame and the sound stalled with it)
+  const fold = useFoldWorker(log, cfg, PLAYER_FOLD_OPTS);
   const stressAt = useStressState(log, natureCfg);
   /** `rand`: where in the block's window this life is seated; `seatEpoch`: the world it was seated in (0 = not yet). */
   const me = useRef({ id: "v_anon", offset: 0, tag: "t", rand: 0.5, seatEpoch: 0, rand2: 0.5, herdEpoch: 0, seat: "clock" as "clock" | "random" | "herd" });
@@ -257,6 +259,13 @@ export function RoleField({
     live.current = { role, botCount, botRole, botFlock, sampleSec: cfg.sampleSec, cfg, fold, lifeSec };
   }, [role, botCount, botRole, botFlock, cfg, fold, lifeSec]);
   const snap = useRef<Snapshot | null>(null);
+  // (the walker's region, folded in the worker, drawn from the moment it comes back — not a pass later)
+  useEffect(() => {
+    fold.onSnapshot((key, s) => {
+      if (key === "region:tail") snap.current = s;
+    });
+    return () => fold.onSnapshot(null);
+  }, [fold]);
   const stress = useRef<Map<string, number> | null>(null);
   // the grass reaction (NatureCloud): the walker's own recent trail as a second, visual-only stress state, fed from
   // the player's position every `nearEvery` seconds (not from the sampled events), and the walker's own folded
@@ -566,12 +575,14 @@ export function RoleField({
       learnWords(events);
       const alive = aliveOwners(events, me.current.id, seenOwners.current, performance.now(), ALIVE_HOLD_MS, sMe, Math.max(offsetWindow, DEFAULT_WITNESS.recentSec));
       aliveN.current = alive.size;
+      // (asked of the worker; what came back is used — and the next one is taken as it arrives: onSnapshot below)
       snap.current = fold.at(sMe, { x: p.x, z: p.z, r: readR });
       stress.current = stressAt(sMe, { x: p.x, z: p.z, r: VIEW_RADIUS });
       const foldMs = performance.now() - tFold;
       markSpan("fold", foldMs);
-      // (only on the lab's pages and the experiment: the exhibition's personal view reads at its old fixed pace)
-      if (newLook()) foldEvery.current = Math.min(3, Math.max(FOLD_EVERY, foldMs / 1000 / 0.06));
+      // (only on the lab's pages and the experiment: the exhibition's personal view reads at its old fixed pace — paced
+      // by the fold's own time, now the worker's, as it was by this thread's)
+      if (newLook()) foldEvery.current = Math.min(3, Math.max(FOLD_EVERY, Math.max(foldMs, fold.lastMs()) / 1000 / 0.06));
       if (witnessRef) {
         witnessRef.current = observe({
           me: { id: me.current.id, x: p.x, z: p.z, vx: p.vx ?? 0, vz: p.vz ?? 0 },

@@ -230,6 +230,34 @@ muted, 3 and 5 minutes. Chrome's Web Audio domain gave each context's render loa
     context stays suspended on an iPhone until a tap.
 - Not checkable here: Chrome has no audio session and no silent switch.
 
+### On a phone, what accumulates (2026-12-01, after 49e9666)
+
+The artist, iPhone 16 Pro, Safari: "이제 소리는 나는데, 갑자기 뚜두두두둑 버퍼링 걸리면서 소리/비주얼 둘 다 밀릴 때가
+있어. 뭔가 쌓이나?" It happens at the very start and suddenly mid-life, whether or not the future is on screen.
+
+**Measured.** Headless Chrome, production 49e9666, phone size, CPU unthrottled (an A18 Pro is about an M2), joined as a
+real visitor of the exhibition's world (`?as=visitor`, the recording off), a whole life. Long frames were attributed by
+LoAF and a CPU profile from the page's start.
+- The page itself (before 살아가기): 505 ms making an AudioContext and its rooms at mount, 281/178/122 ms of shader
+  compiles. These land in the opening screens, before any sound plays.
+- **The ground's fold, every 1–2 s, growing over a life.** The `fold` span (RoleField) took 10 ms a pass at the
+  start, a 46 ms mean (55 ms at most) after four minutes. In an earlier run its frames reached 140 ms. The CPU profile
+  inside those frames is FoldState (`splat`, `applySplat`, `cell`, `levelAt`, `snapshot`).
+- Why it grows: in the shared world, visitors and bots live at different times of the block. The settled frontier
+  stays behind the latest of them, and every late sample rebuilds the state (6 rebuilds in 4 minutes). Each snapshot
+  then replays a tail of 1,600 to 4,700 samples near the walker. The tail was a few dozen while one was alone.
+- Allocation: 10 MB/s, 129 GC drops in 4 minutes. Most of it comes from the lidar's per-frame rays and the residue's
+  readings. Not changed here.
+
+**Built: the fold in a worker** (`fold.worker.ts`, `useWorld.ts useFoldWorker`, RoleField). It is the same FoldState
+with the same rules and the same snapshot. The log is fed as before, a snapshot is asked for, and the walker's region
+is drawn as soon as it comes back, a fraction of a second later. The pace adapts to the worker's time as it did to
+the page's. Without a worker, or on a value it cannot take, it folds on the page as before.
+- Checked on `next dev` (port 3031) as a visitor of the rehearsal world, phone size, 90 s: the page's fold span was
+  0.6–0.9 ms mean against the worker's 6–12 ms, with no long task after the start. The ground was drawn (paths 32–745,
+  slabs up to 38) and there were no errors.
+- Production will be checked after the push.
+
 ## Files per asset (who edits what)
 
 | asset | owns |
