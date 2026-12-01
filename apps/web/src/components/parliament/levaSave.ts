@@ -479,6 +479,17 @@ export function applyValues(top: string, values: Record<string, unknown>): numbe
 export function reloadSaved(top: string): void {
   for (const r of groupOf(top)) reloaders.get(r)?.();
 }
+/** …and its save from code, as if its save row were pressed (a button that sets the knobs and saves in one press —
+ *  the wall's 현재 시점 저장하기): this browser and the server. */
+export function saveGroup(top: string): void {
+  const get = (path: string) => levaStore.get(path);
+  for (const r of groupOf(top)) savers.get(r)?.(get);
+}
+/** The storage key a group's saved values live under on this page (another tab of the same browser hears a save on
+ *  it as a `storage` event). */
+export function savedKeyOf(root: string): string {
+  return storageKey(root);
+}
 
 // ── THE SERVER (the artist, 2026-10-30): "save in Leva should send the value to the DB, and the exhibition should use
 // the latest save". Every save also goes to /api/presets (same deployment, Neon Postgres — lib/presets/db.ts), and

@@ -114,7 +114,7 @@ import { futureOnly } from "@/lib/parliament/futureOnly";
 import { DEFAULT_ERODE, erosionAt, fossilWaitSec, type ErodeConfig } from "@/lib/parliament/erode";
 import { useTicker } from "./useTicker";
 import { LEVA_THEME, useFoldControls, useNatureControls, useWorld, useKeepWindowControl } from "./useWorld";
-import { applyValues, presetSource, reloadSaved, savable, showNote } from "./levaSave";
+import { applyValues, presetSource, reloadSaved, savable, saveGroup, savedKeyOf, showNote } from "./levaSave";
 import { LevelsPass, RenderLights, RenderTuning, StillNoise, TonePass, useRenderOptions } from "./useRenderOptions";
 import { HeroCapture, HeroFrame, useHeroShot } from "./HeroShot";
 import { HeroRecordLine, HeroRecordTap, useHeroRecord } from "./HeroRecord";
@@ -2702,6 +2702,8 @@ interface StagePose {
   azimuth: number;
   /** Where it looks, x and z (y is the time axis, followed). */
   look: [number, number];
+  /** …and how far above the present it looks (world; negative = below) — 초점 높이. */
+  lift: number;
 }
 
 /** The parts of OrbitControls' event API the stage camera listens to (a drag on the rehearsal wall pauses the turn). */
@@ -2712,6 +2714,10 @@ interface OrbitEvents {
 
 /** The farthest the wall's camera may stand from what it looks at (전시 카메라 › 거리, and 현재 시점 가져오기). */
 const CAM_DIST_MAX = 2000;
+/** How far from the column the point looked at may be (x · z), and how far above the present (the 초점 높이; below it
+ *  goes as deep as CAM_DIST_MAX) — what 현재 시점 저장하기 keeps (it was ±100 and −60 … 30). */
+const CAM_LOOK_MAX = 1000;
+const CAM_LIFT_MAX = 500;
 
 /**
  * THE CAMERA'S REACH FOLLOWS ITS DISTANCE (the artist, 2026-12-01: "거리 훨씬 멀리 설정 가능해야 해"). The canvas's camera
@@ -2801,11 +2807,15 @@ function StageCamera({
     const r = Math.max(1, pose.dist);
     o.target.x = lookX;
     o.target.z = lookZ;
+    // (and its height against the present, once the present is known — before that, SpaceWorld's first focus puts it
+    // there; a view saved while this wall is open comes back whole: 2026-12-01, 현재 시점 저장하기)
+    const fy = link.current.focusY;
+    if (fy !== null) o.target.y = Math.max(0, fy + pose.lift);
     o.object.position.x = o.target.x + r * Math.sin(polar) * Math.sin(az);
     o.object.position.y = o.target.y + r * Math.cos(polar);
     o.object.position.z = o.target.z + r * Math.sin(polar) * Math.cos(az);
     o.update();
-  }, [active, autoOn, controls, pose.dist, pose.polar, pose.azimuth, lookX, lookZ, maxPolarDeg]);
+  }, [active, autoOn, controls, pose.dist, pose.polar, pose.azimuth, lookX, lookZ, pose.lift, maxPolarDeg, link]);
   // THE AUTO RUN: the driver (lib/parliament/cameraShots.ts) says where the camera is this frame — the clock's shot,
   // blended, plus whatever difference is still settling after a drag or a stall — and it is put on its sphere around
   // the followed target (SpaceWorld moves target.y underneath and reads the lift back through `link`). Nothing is
@@ -4395,23 +4405,32 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   // land on /v2/global/space, so a save here (this browser and the server) is what the exhibition wall opens with.
   // What the redesign does not read stays hidden with its saved values: the turn and its direction, the auto run (both
   // forced off below), whom to follow, and the sun's day.
+  // ONE BUTTON (the artist, the same day: "그냥 이렇게 복잡하게 하지 말고, 어차피 도는 거나 이런 거 안 할 예정이니까
+  // 리허설에서 커서로 내가 알아서 장면 위치 조정해놓고 현재 시점 저장하기 누르면, 그게 전시 화면에서 디폴트로 뜨도록
+  // 해줘. 지금은 그런 식으로 동작 안 해"): in the redesign the group shows that button alone. It takes the view as the
+  // cursor left it — distance, angle, direction, the point looked at, its height against the present — and saves it at
+  // once (this browser and the server); no sliders, no separate save. The exhibition wall opens with it (same page key,
+  // or the server on another machine), and one already open in this browser (the home page's second window) takes it
+  // the moment it is saved (the `storage` listener below) — before, it kept the view it had opened with until reloaded,
+  // and the point looked at and its height were clamped to ±100 and −60…30, so a view down the column came back elsewhere.
   const camHidden = () => !REDESIGN;
   const capturePose = useRef(() => {});
   const cam = useLevaControls(
     "전시 카메라",
-    savable("전시 카메라", {
+    (() => {
+      const s = savable("전시 카메라", {
       camTurnSec: { value: 180, min: 0, max: 900, step: 5, label: "한 바퀴 (초 · 0 = 멈춤)", render: camHidden },
       camDir: { options: { "한쪽": 1, "반대쪽": -1 }, value: 1, label: "도는 방향", render: camHidden },
       // DEFAULT FRAMING (the fusion session, 2026-10-30): the fused mass, resin and fossils begin 45–54 slots below the
       // present (45+ world down); aimed at the present from 28.5 away the 40° view showed ±10 world and the fossil band
       // never. Target 25 below the present, 75 away at 58°: the present near the top edge, the band near the bottom.
       // (up to CAM_DIST_MAX — the artist, 2026-12-01: "거리 훨씬 멀리 설정 가능해야 해"; CameraReach keeps the far plane past it)
-      camDist: { value: 75, min: 4, max: CAM_DIST_MAX, step: 0.5, label: "거리" },
-      camPolar: { value: 58, min: 1, max: 179, step: 1, label: "높이 각 (0 = 바로 위 · 90 = 지평선)" },
-      camAzimuth: { value: 36, min: 0, max: 360, step: 1, label: "시작 방향 (도)" },
-      camLook: { value: [0, 0] as [number, number], min: -100, max: 100, step: 0.5, label: "바라보는 자리 (x · z)" },
-      camLift: { value: -25, min: -60, max: 30, step: 0.5, label: "초점 높이 (시간축 위에 더함 · 음수 = 아래)" },
-      "현재 시점 가져오기 (그다음 save)": button(() => capturePose.current()),
+      camDist: { value: 75, min: 4, max: CAM_DIST_MAX, step: 0.01, label: "거리", render: camHidden },
+      camPolar: { value: 58, min: 1, max: 179, step: 0.01, label: "높이 각 (0 = 바로 위 · 90 = 지평선)", render: camHidden },
+      camAzimuth: { value: 36, min: 0, max: 360, step: 0.01, label: "시작 방향 (도)", render: camHidden },
+      camLook: { value: [0, 0] as [number, number], min: -CAM_LOOK_MAX, max: CAM_LOOK_MAX, step: 0.01, label: "바라보는 자리 (x · z)", render: camHidden },
+      camLift: { value: -25, min: -CAM_DIST_MAX, max: CAM_LIFT_MAX, step: 0.01, label: "초점 높이 (시간축 위에 더함 · 음수 = 아래)", render: camHidden },
+      "현재 시점 저장하기 (전시 화면 기본 시점)": button(() => capturePose.current()),
       // THE AUTO RUN (the artist, 2026-10-31: not one fixed angle — the whole fossil, the view from above…): the pose
       // above is the base shot; these are the others, cycled by the clock — docs/camera-motion.md. Off by default: the
       // wall starts to move only once this is switched on and saved on the rehearsal wall.
@@ -4494,10 +4513,15 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
         },
         { render: camHidden },
       ),
-    }),
+      });
+      // (the redesign's one button saves by itself: no save / reload / presets row)
+      if (REDESIGN) delete (s as Record<string, unknown>)["__save"];
+      return s;
+    })(),
     { order: 1, collapsed: lab },
   );
-  // the button: the view as it is now (after dragging / zooming on the rehearsal wall) put into the values above
+  // the button: the view as it is now (after dragging / zooming on the rehearsal wall) put into the values above —
+  // to a hundredth (a degree's rounding moved a view 2000 away by 17), and in the redesign saved at once
   useEffect(() => {
     capturePose.current = () => {
       const o = controls.current;
@@ -4507,7 +4531,7 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
       const dz = o.object.position.z - o.target.z;
       const r = Math.hypot(dx, dy, dz);
       if (r < 1e-3) return;
-      const half = (x: number) => Math.round(x * 2) / 2;
+      const fine = (x: number) => Math.round(x * 100) / 100;
       const set = (k: string, val: unknown) => {
         try {
           levaStore.setValueAtPath(`전시 카메라.${k}`, val, true);
@@ -4515,12 +4539,30 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
           /* the group is not mounted */
         }
       };
-      set("camDist", THREE.MathUtils.clamp(half(r), 4, CAM_DIST_MAX));
-      set("camPolar", Math.round(THREE.MathUtils.clamp(Math.acos(dy / r) / DEG, 1, 179)));
-      set("camAzimuth", Math.round((((Math.atan2(dx, dz) / DEG) % 360) + 360) % 360) % 360);
-      set("camLook", [THREE.MathUtils.clamp(half(o.target.x), -100, 100), THREE.MathUtils.clamp(half(o.target.z), -100, 100)]);
-      set("camLift", THREE.MathUtils.clamp(half(o.target.y - focusRef.current), -60, 30));
+      set("camDist", THREE.MathUtils.clamp(fine(r), 4, CAM_DIST_MAX));
+      set("camPolar", fine(THREE.MathUtils.clamp(Math.acos(dy / r) / DEG, 1, 179)));
+      set("camAzimuth", fine((((Math.atan2(dx, dz) / DEG) % 360) + 360) % 360) % 360);
+      set("camLook", [THREE.MathUtils.clamp(fine(o.target.x), -CAM_LOOK_MAX, CAM_LOOK_MAX), THREE.MathUtils.clamp(fine(o.target.z), -CAM_LOOK_MAX, CAM_LOOK_MAX)]);
+      // (against the same present StageCamera and the first focus place it on — the follow's own, this frame's)
+      set("camLift", THREE.MathUtils.clamp(fine(o.target.y - (camLink.current.focusY ?? focusRef.current)), -CAM_DIST_MAX, CAM_LIFT_MAX));
+      if (REDESIGN) {
+        // (after the store has the values: the save reads them back from it; the save's own note says where it went —
+        // "저장됨 · 서버에도 (전시가 이 값을 씀)")
+        setTimeout(() => saveGroup("전시 카메라"), 0);
+      }
     };
+  }, []);
+  // AN EXHIBITION WALL ALREADY OPEN IN THIS BROWSER takes a view saved in another tab at once (the rehearsal wall and
+  // the exhibition wall share the page key; a `storage` event reaches every other tab): the group's knobs are put back
+  // on what is saved, and StageCamera places the camera on them.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const key = savedKeyOf("전시 카메라");
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === key) reloadSaved("전시 카메라");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
   // the shot sequence the auto run plays (docs/camera-motion.md §1): the pose above as the base, then the enabled shots
   // MEASUREMENT SWITCH `?cam=band` (2026-11-01, the reset): a fixed framing that shows the fusion band whatever the
@@ -6357,7 +6399,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         <OrbitControls ref={controls as never} makeDefault enableDamping={!hero.shot} dampingFactor={0.12} target={[0, 4, 0]} maxPolarAngle={isV2 ? Math.PI : Math.PI * 0.499} enableRotate={!wall} enableZoom={!wall} enablePan={!wall} />
         <StageCamera
           controls={controls}
-          pose={{ dist: camView.camDist, polar: camView.camPolar, azimuth: camView.camAzimuth, look: camView.camLook }}
+          pose={{ dist: camView.camDist, polar: camView.camPolar, azimuth: camView.camAzimuth, look: camView.camLook, lift: camView.camLift }}
           turnSec={camView.camTurnSec}
           dir={cam.camDir as 1 | -1}
           maxPolarDeg={isV2 ? 179.5 : 89.8}
