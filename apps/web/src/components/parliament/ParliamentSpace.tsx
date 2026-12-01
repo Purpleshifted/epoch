@@ -2710,6 +2710,34 @@ interface OrbitEvents {
   removeEventListener?: (type: string, fn: () => void) => void;
 }
 
+/** The farthest the wall's camera may stand from what it looks at (전시 카메라 › 거리, and 현재 시점 가져오기). */
+const CAM_DIST_MAX = 2000;
+
+/**
+ * THE CAMERA'S REACH FOLLOWS ITS DISTANCE (the artist, 2026-12-01: "거리 훨씬 멀리 설정 가능해야 해"). The canvas's camera
+ * draws 0.1 … 800 from itself; a camera put 1000+ away would cut the strata off at its far plane. Here the far plane is
+ * kept well past what the camera looks at (twice the distance and more), and the near plane grows with it so the
+ * depth's precision stays what it was at 800 (far / near ≈ 8000–9000). Changed only when it moves by 5 %; at the
+ * distances the wall used before (≤ 300) it is the canvas's own 0.1 … 800.
+ */
+function CameraReach({ controls }: { controls: React.MutableRefObject<Orbit | null> }) {
+  useFrame(() => {
+    const o = controls.current;
+    if (!o) return;
+    const cam = o.object as THREE.PerspectiveCamera;
+    if (!cam.isPerspectiveCamera) return;
+    const d = cam.position.distanceTo(o.target);
+    const far = Math.max(800, d * 2 + 600);
+    const near = THREE.MathUtils.clamp(far / 8000, 0.1, 1);
+    if (Math.abs(far - cam.far) > cam.far * 0.05 || Math.abs(near - cam.near) > cam.near * 0.05) {
+      cam.far = far;
+      cam.near = near;
+      cam.updateProjectionMatrix();
+    }
+  });
+  return null;
+}
+
 /**
  * THE EXHIBITION CAMERA. The wall is a landscape: nobody steers it, it turns slowly around the strata (the artist,
  * 2026-10-30). The pose comes from the "전시 카메라" Leva group — set on the rehearsal wall (same page, so the same saved
@@ -4377,7 +4405,8 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
       // DEFAULT FRAMING (the fusion session, 2026-10-30): the fused mass, resin and fossils begin 45–54 slots below the
       // present (45+ world down); aimed at the present from 28.5 away the 40° view showed ±10 world and the fossil band
       // never. Target 25 below the present, 75 away at 58°: the present near the top edge, the band near the bottom.
-      camDist: { value: 75, min: 4, max: 200, step: 0.5, label: "거리" },
+      // (up to CAM_DIST_MAX — the artist, 2026-12-01: "거리 훨씬 멀리 설정 가능해야 해"; CameraReach keeps the far plane past it)
+      camDist: { value: 75, min: 4, max: CAM_DIST_MAX, step: 0.5, label: "거리" },
       camPolar: { value: 58, min: 1, max: 179, step: 1, label: "높이 각 (0 = 바로 위 · 90 = 지평선)" },
       camAzimuth: { value: 36, min: 0, max: 360, step: 1, label: "시작 방향 (도)" },
       camLook: { value: [0, 0] as [number, number], min: -100, max: 100, step: 0.5, label: "바라보는 자리 (x · z)" },
@@ -4486,7 +4515,7 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
           /* the group is not mounted */
         }
       };
-      set("camDist", THREE.MathUtils.clamp(half(r), 4, 200));
+      set("camDist", THREE.MathUtils.clamp(half(r), 4, CAM_DIST_MAX));
       set("camPolar", Math.round(THREE.MathUtils.clamp(Math.acos(dy / r) / DEG, 1, 179)));
       set("camAzimuth", Math.round((((Math.atan2(dx, dz) / DEG) % 360) + 360) % 360) % 360);
       set("camLook", [THREE.MathUtils.clamp(half(o.target.x), -100, 100), THREE.MathUtils.clamp(half(o.target.z), -100, 100)]);
@@ -6337,6 +6366,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           link={camLink}
           status={shotLine}
         />
+        <CameraReach controls={controls} />
         {composerOn && (
           <EffectComposer key={`${aoOn}:${ro.grain > 0}:${ro.grainStill}:${ro.dof}:${ro.composerMsaa}:${flowerBloom.on}:${ro.tonePass}:${ro.tonePass ? ro.look.toneMap : ""}:${ro.levelsPass}`} multisampling={ro.composerMsaa}>
             {/* (what these measure in pixels — the blur, the denoising, the bloom's reach — is in look pixels at any pixel
