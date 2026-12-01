@@ -4360,12 +4360,20 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   // ── 전시 카메라: the wall is a landscape nobody steers; it turns slowly (the artist, 2026-10-30) — see StageCamera.
   // Saved on the rehearsal wall, read by the exhibition wall (same page → same storage key). Keys are stable on purpose:
   // the planned server presets (MacBook → iMac) carry these same names. ──
+  // BROUGHT OVER INTO THE REDESIGN (the artist, 2026-12-01: "redesign 이전버전처럼 카메라 포지션 글로벌/리허설에서 저장하면
+  // 전시화면에 적용되도록 해줘"): the group was declared with the REDESIGN wrapper, so the wall's panel hid it and the
+  // pose could no longer be taken and saved. Now shown with leva's own useLevaControls — the pose (거리 · 높이 각 · 시작
+  // 방향 · 바라보는 자리 · 초점 높이), 현재 시점 가져오기 and the save row. /rehearsal/global and /exhibition/global both
+  // land on /v2/global/space, so a save here (this browser and the server) is what the exhibition wall opens with.
+  // What the redesign does not read stays hidden with its saved values: the turn and its direction, the auto run (both
+  // forced off below), whom to follow, and the sun's day.
+  const camHidden = () => !REDESIGN;
   const capturePose = useRef(() => {});
-  const cam = useControls(
+  const cam = useLevaControls(
     "전시 카메라",
     savable("전시 카메라", {
-      camTurnSec: { value: 180, min: 0, max: 900, step: 5, label: "한 바퀴 (초 · 0 = 멈춤)" },
-      camDir: { options: { "한쪽": 1, "반대쪽": -1 }, value: 1, label: "도는 방향" },
+      camTurnSec: { value: 180, min: 0, max: 900, step: 5, label: "한 바퀴 (초 · 0 = 멈춤)", render: camHidden },
+      camDir: { options: { "한쪽": 1, "반대쪽": -1 }, value: 1, label: "도는 방향", render: camHidden },
       // DEFAULT FRAMING (the fusion session, 2026-10-30): the fused mass, resin and fossils begin 45–54 slots below the
       // present (45+ world down); aimed at the present from 28.5 away the 40° view showed ±10 world and the fossil band
       // never. Target 25 below the present, 75 away at 58°: the present near the top edge, the band near the bottom.
@@ -4444,16 +4452,19 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
             { collapsed: true },
           ),
         },
-        { collapsed: true },
+        { collapsed: true, render: camHidden },
       ),
-      camFollow: { options: { "자동 (내가 조용하면 최신)": "auto", "나 (개인 탭)": "me", "최신 (봇 포함)": "latest" }, value: "auto" as FollowWho, label: "따라갈 대상" },
-      camQuietSec: { value: 30, min: 5, max: 600, step: 5, label: "자동: 내가 이만큼 조용하면 최신으로 (초)" },
-      "해 (자동 운행)": folder({
-        sunTurnMin: { value: 90, min: 0, max: 480, step: 1, label: "해 방위 한 바퀴 (분 · 0 = 고정)" },
-        sunDir: { options: { "한쪽": 1, "반대쪽": -1 }, value: 1, label: "해 도는 방향" },
-        sunSwing: { value: 10, min: 0, max: 60, step: 1, label: "해 고도 흔들림 (± ° · 0 = 고정)" },
-        sunSwingMin: { value: 30, min: 1, max: 480, step: 1, label: "해 고도 한 주기 (분)" },
-      }),
+      camFollow: { options: { "자동 (내가 조용하면 최신)": "auto", "나 (개인 탭)": "me", "최신 (봇 포함)": "latest" }, value: "auto" as FollowWho, label: "따라갈 대상", render: camHidden },
+      camQuietSec: { value: 30, min: 5, max: 600, step: 5, label: "자동: 내가 이만큼 조용하면 최신으로 (초)", render: camHidden },
+      "해 (자동 운행)": folder(
+        {
+          sunTurnMin: { value: 90, min: 0, max: 480, step: 1, label: "해 방위 한 바퀴 (분 · 0 = 고정)" },
+          sunDir: { options: { "한쪽": 1, "반대쪽": -1 }, value: 1, label: "해 도는 방향" },
+          sunSwing: { value: 10, min: 0, max: 60, step: 1, label: "해 고도 흔들림 (± ° · 0 = 고정)" },
+          sunSwingMin: { value: 30, min: 1, max: 480, step: 1, label: "해 고도 한 주기 (분)" },
+        },
+        { render: camHidden },
+      ),
     }),
     { order: 1, collapsed: lab },
   );
