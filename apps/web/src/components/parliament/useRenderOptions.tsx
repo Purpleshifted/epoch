@@ -393,7 +393,7 @@ export function useRenderOptions(inp: RenderInputs): RenderOptions {
               value: "follow" as "follow" | "dist",
               label: "초점의 자리",
             },
-            dofDist: { value: 120, min: 1, max: 800, step: 1, label: "초점 거리 (카메라에서 · 월드 · '거리로 정함'일 때)" },
+            dofDist: { value: 120, min: 1, max: 4000, step: 1, label: "초점 거리 (카메라에서 · 월드 · '거리로 정함'일 때)" },
             dofRange: { value: saved.dofRange, min: 0.5, max: 400, step: 0.5, label: "초점 폭 (초점 앞뒤로 이만큼이 또렷 · 월드 · 작을수록 얕은 심도)" },
             dofBokeh: { value: saved.dofBokeh, min: 0, max: 15, step: 0.5, label: "흐림 정도 (초점 밖이 얼마나 번지나)" },
           },
