@@ -2972,6 +2972,10 @@ function Sun({
   );
 }
 
+/** How long a person's marker (light column) stays after the last place heard — through a phone's freeze or a
+ *  reconnect (2026-12-02, "중간에 사라지는데?"); bots keep 보기 › 마커 유지. */
+const VISITOR_HOLD_SEC = 30;
+
 interface Mark {
   id: string;
   kind: "me" | "bot" | "visitor";
@@ -4094,7 +4098,12 @@ function Markers({
       // owners that were already stored when this view opened count as stale until they send a newer sample
       if (!prev || e.s > prev.s) seen.current.set(id, { s: e.s, at: firstScan && !prev ? -1e12 : now });
       const at = seen.current.get(id)!.at;
-      const stale = now - at > holdSec * 1000;
+      // A VISITOR HOLDS THROUGH A GAP (the artist, 2026-12-02, at the show: "중간에 사라지는데?"). A personal view sends
+      // its place once a second through the bot server; the wall dropped it after `holdSec` (her 6 s) without a new one,
+      // so a phone's freeze, a Wi-Fi hiccup or a reconnect took the light column away mid-life. A person stays at
+      // least VISITOR_HOLD_SEC after the last place heard (a bot keeps `holdSec`); a life that ended stops sending and
+      // goes after that.
+      const stale = now - at > (id.startsWith("bot") ? holdSec : Math.max(holdSec, VISITOR_HOLD_SEC)) * 1000;
       if (stale && id !== me) continue;
       // EVERY LIVE VISITOR IS A "ME" ON THE WALL (the artist, 2026-12-02, at the show: the gallery laptop and the phones
       // got no light column on the Mac mini's wall — "서버 연결 redesign 전에는 그런 식으로 안 했잖아"). Before, "me" was
