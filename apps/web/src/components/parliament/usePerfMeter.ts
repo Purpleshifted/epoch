@@ -12,7 +12,14 @@ import { useEffect, useState } from "react";
 const spans = new Map<string, { at: number; ms: number }[]>();
 
 /** Record how long a chunk of main-thread work took (RoleField times the fold, the mirror, the sound). */
+/** The diagnostics' tap (?diag=1, diag.ts): told every span as it is marked; null otherwise. */
+let spanTap: ((name: string, ms: number) => void) | null = null;
+export function setSpanTap(fn: ((name: string, ms: number) => void) | null): void {
+  spanTap = fn;
+}
+
 export function markSpan(name: string, ms: number): void {
+  spanTap?.(name, ms);
   let list = spans.get(name);
   if (!list) {
     list = [];

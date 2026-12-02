@@ -829,6 +829,14 @@ export class SoundEngine {
     this.anchor = { bar, wallMs };
   }
 
+  /** Scheduling health for the diagnostics (?diag=1, diag.ts): bars that passed unscheduled, bars scheduled late. */
+  missedBars = 0;
+  lateBars = 0;
+  /** Whether the NoiseCraft patch is joined, and how (one context / its stream). */
+  get ncPath(): "one context" | "stream" | "none" {
+    return this.nc ? (this.nc.shared ? "one context" : "stream") : "none";
+  }
+
   /** This engine's AudioContext (null before start): the NoiseCraft patch plays inside it when it can (NoiseCraftHost). */
   get audioContext(): AudioContext | null {
     return this.ctx;
@@ -2207,6 +2215,8 @@ export class SoundEngine {
     const now = ctx.currentTime;
     const barSec = this.musicBarSec();
     const { bar, start } = barClock(this.gridEpochMs(barSec), Date.now(), now, barSec);
+    // (?diag=1 reads these — diag.ts: bars passed with nothing scheduled, and bars scheduled after they began)
+    if (this.planned > 0 && this.planned < bar - 1) this.missedBars += bar - 1 - this.planned;
     if (this.planned < bar) this.planned = bar; // never schedule a bar already under way (or a burst after a hidden tab)
     if (this.planned > bar + 1) {
       // the grid moved back (the patch's clock took over from the epoch grid, or the other way round): the bars
@@ -2217,6 +2227,7 @@ export class SoundEngine {
     const next = this.planned + 1;
     const nextStart = start + (next - bar) * barSec;
     if (nextStart > now + LOOKAHEAD) return;
+    if (nextStart < now) this.lateBars++;
     this.planned = next;
 
     // §13d: the new word an answer gave is my motif from the bar after the answer on (before this bar is planned)

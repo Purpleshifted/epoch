@@ -15,6 +15,7 @@ import { PULSES_PER_BAR, PULSES_PER_STEP } from "@/lib/sound/noisecraftMap";
 import { DEFAULT_PATCH, loadPatchChoice } from "@/lib/sound/patchChoice";
 import { shareNoiseCraftContext } from "@/lib/sound/playbackSession";
 import type { SoundSetup } from "./useSound";
+import { diagOn, diagShared } from "./diag";
 
 /** The default patch; the bench's choice (patchChoice.ts) overrides it. */
 export const NC_PATCH = DEFAULT_PATCH;
@@ -51,6 +52,7 @@ export default function NoiseCraftHost({ sound, live }: { sound: SoundSetup; liv
       const s = driver.status;
       const clock = s.clocked ? `${(s.pulseHz / PULSES_PER_STEP).toFixed(1)} steps/s · bar ${s.pulseHz > 0 ? (PULSES_PER_BAR / s.pulseHz).toFixed(2) : "–"} s (sent ${s.barSecSent.toFixed(2)})` : "no ClockOut: wall-clock bars";
       engine.ncStatus = `nc ${s.audio} (${s.patch.replace(/\.ncft$/, "")}) · ${clock} · bar ${s.bar} · ${s.mode}${s.knobs ? ` · 노브 ${s.knobs}` : ""}`;
+      if (diagOn()) diagShared.ncDriver = { pulseHz: s.pulseHz, barSecSent: s.barSecSent, audio: String(s.audio), clocked: s.clocked };
     }, 500);
     return () => {
       clearInterval(id);

@@ -346,6 +346,62 @@ Her decision, the laptop being the show's machine from 12/03: "랩탑은 … 안
   "→ engine (one context)".
 - Not known: whether one context also loads an iPhone's audio more. The bridge's crackle was the reason to try it there.
 
+### The future on a phone, lighter (2026-12-02, the show's day)
+
+The artist: "폰 버전에서 예전에 … 폰은 엄청 잘 돌아갔거든?" That was the state before the restore, when phones ran
+defaults and had no future at all. She chose option 3: "3번으로 하는 게 나을 것 같음, 전시 중인 랩탑이랑 글로벌담당
+맥미니 화면만 안 건드리면". The future stays on phones, lighter.
+
+- **Built:** 바탕 › 성능 · 상한 › **폰 미래 점 수 ×** (`phoneFutureDots`, 0.1–1, default 0.5).
+  - It applies on a touch device only (`isCoarsePointer`, as the phone frame ceiling).
+  - A reading keeps that share of the residue's points. Every point passes through `add()` in `buildPoolSteps`, which
+    keeps or drops it by the point's own seed, scrambled. So the same points stay in every reading and none of their
+    looks is favoured.
+  - Elsewhere the share is 1: the path as it was. It is a module value (`futureLayer.ts futurePhone`) set by
+    usePersonalVisuals.
+  - The residue is mounted only in the personal view (RoleField). The wall and ParliamentSpace never reach it.
+- **Checked** on `next dev`, phone size, her look, the future always on (`resShowWhen` always), each setting twice:
+
+  | | share 1 (as before) | share 0.5 |
+  |---|---|---|
+  | residue points | 113,000–120,000 | 56,000–82,000 |
+  | GPU per frame, median | 2.2–2.3 ms | 1.5–1.7 ms |
+  | the residue's draw | 1.2–1.3 ms | 0.8 ms |
+
+  - The readings and their uploads shrink with the points.
+  - A screenshot at share 0.5 still shows the residue's tree and ground band.
+  - At laptop size the reading kept every point (108,852, the same count as production's).
+- Not measured: an iPhone. The future's own frame at half size (row 1b) was left out today: its points would draw at
+  twice their size.
+- `?phonelite=1` / `?phonelite=0` forces the phone mode on any device (the frame ceiling and 폰 미래 점 수 together),
+  decided once per page (`futureLayer.ts phoneLite`). `?ncshare` stays the audio path's own switch.
+
+### Remote diagnostics from her phone: `?diag=1` (2026-12-02)
+
+The artist: "음 그래도 멈추는 거 발생하는데, 내 폰 인식해서 뭐가 문제인지 알아볼 수 있나?" Her iPhone stalls where no test
+browser does, so the phone reports itself.
+
+- **How:** open `/exhibition/experiment?diag=1` (the redirect keeps the query). A tag "diag · <id>" shows top right.
+  Every 10 s, and once on pagehide (sendBeacon), the page POSTs a JSON batch to `/api/diag`, which writes it as one
+  log line `[diag] <id> <json>`. A batch over 3,500 characters goes as parts `[diag] <id> k/n …`. Read them in Vercel's
+  runtime logs (query "[diag]"). Nothing is stored. A batch over 20 KB sheds the stalls' spans, then the per-second
+  rows, and is dropped if still too big.
+- **A batch** (`components/parliament/diag.ts`):
+  - `sec`: [t, p50, p95, max frame ms, frames] per second.
+  - `stalls`: frame gaps over 150 ms, with the spans of the 5 s before each.
+  - `spans`: markSpan's names (fold, fold-worker, residue, lidar, sound, …) as [count, sum ms, max ms].
+  - `nc`: the patch's path (one context / stream / none), its iframe context's state, messages out by type
+    [count, bytes] and in by type, and its clock (pulse Hz, the bar sent).
+  - `audio`: state, rate, base and output latency (ms), drift of its clock against the wall (ms in the batch), seconds
+    that advanced under 0.9 s, and bars missed / scheduled late (SoundEngine.missedBars / lateBars).
+  - `fut`: the future's frame on or off and its points.
+  - `ev`: visibility changes, WebGL lost/restored, the future's arrivals, gazes, finds and leavings, its frame on/off.
+  - `dev` (the first batch): UA, dpr, screen, window, phoneLite, ncshare, the frame ceiling in force and the canvases'
+    real sizes.
+- Without `?diag=1` nothing runs: the span and NoiseCraft taps stay null, no tag, no request.
+- Checked on `next dev` at phone size: batches of 2–4 KB every 10 s with every field (patch path "one context", the
+  future's events), the tag shown. Without the switch: no tag and no line.
+
 ## Files per asset (who edits what)
 
 | asset | owns |
