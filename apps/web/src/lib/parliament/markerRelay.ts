@@ -70,6 +70,42 @@ let phone: { sock: () => WebSocket | null } | null = null;
 let lastSent = 0;
 let lastX = NaN;
 let lastZ = NaN;
+/** Seed heads waiting for an open socket (a few at most; sent on the next tick). */
+const seedQueue: string[] = [];
+const EVENT_ID = /^v_[a-z0-9]{1,12}:[a-z0-9]{1,12}:\d{1,12}$/;
+
+function flushSeeds(w: WebSocket): void {
+  while (seedQueue.length && w.readyState === WebSocket.OPEN && w.bufferedAmount <= MAX_BUFFERED) {
+    try {
+      w.send(seedQueue.shift()!);
+    } catch {
+      return;
+    }
+  }
+}
+
+/**
+ * AN ANSWER'S SEED HEAD TO THE WALLS (the artist, 2026-12-02, at the show: "홀씨 안 터지잖아!!!!!!!!"). A seed head
+ * stays in the answering browser's own log — the bot server keeps no words — so a wall on another machine never saw
+ * one. Before the redesign the relay carried them; now it does again: the walls add it to their log and Dandelions
+ * bursts it.
+ */
+export function relaySeed(e: { id: string; o: string; r: string; x: number; z: number; s: number; w?: number; to?: string; seed?: number }, epochMs: number): void {
+  if (!EVENT_ID.test(e.id) || !VISITOR_ID.test(e.o) || !(epochMs > 0)) return;
+  if (!phone) {
+    if (!relayOn()) return;
+    phone = open("phone");
+  }
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const line = (to: string | undefined) => JSON.stringify({ t: "s", id: e.id, o: e.o, r: e.r, x: r2(e.x), z: r2(e.z), s: Math.round(e.s * 100) / 100, ...(e.w !== undefined ? { w: e.w } : {}), ...(to ? { to } : {}), ...(e.seed !== undefined ? { seed: e.seed } : {}), e: epochMs });
+  let text = line(e.to);
+  if (text.length > 200) text = line(undefined);
+  if (text.length > 200) return;
+  seedQueue.push(text);
+  if (seedQueue.length > 8) seedQueue.shift();
+  const w = phone.sock();
+  if (w) flushSeeds(w);
+}
 
 /** Called from the personal view's tick: where I stand now (`s` my session seconds, `epochMs` my world). */
 export function relaySend(o: string, x: number, z: number, s: number, epochMs: number): void {
@@ -83,6 +119,7 @@ export function relaySend(o: string, x: number, z: number, s: number, epochMs: n
   if (now - lastSent < (moved ? RELAY_SEND_MS : KEEP_SENDING_MS)) return;
   const w = phone.sock();
   if (!w || w.readyState !== WebSocket.OPEN || w.bufferedAmount > MAX_BUFFERED) return;
+  if (seedQueue.length) flushSeeds(w);
   const r2 = (v: number) => Math.round(v * 100) / 100;
   try {
     w.send(JSON.stringify({ o, x: r2(x), z: r2(z), s: Math.round(s * 10) / 10, e: epochMs, t: Date.now() }));
@@ -107,15 +144,60 @@ export interface HeardPlace {
 export const heardPlaces = new Map<string, HeardPlace>();
 let wall: { sock: () => WebSocket | null } | null = null;
 
+/** A seed head heard from the relay, as the wall's log takes it. */
+export interface HeardSeed {
+  id: string;
+  o: string;
+  r: string;
+  k: "s";
+  x: number;
+  z: number;
+  s: number;
+  w?: number;
+  to?: string;
+  seed?: number;
+  /** Its world's epoch. */
+  e: number;
+}
+let onSeed: ((e: HeardSeed) => void) | null = null;
+/** The wall's log takes the seed heads heard (one listener; null to stop). */
+export function relayOnSeed(fn: ((e: HeardSeed) => void) | null): void {
+  onSeed = fn;
+}
+
+function heardSeed(d: Record<string, unknown>): void {
+  const { id, o, r, x, z, s, w, to, seed, e } = d;
+  if (typeof id !== "string" || !EVENT_ID.test(id) || typeof o !== "string" || !VISITOR_ID.test(o) || !id.startsWith(`${o}:`)) return;
+  if (typeof x !== "number" || typeof z !== "number" || typeof s !== "number" || typeof e !== "number") return;
+  if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(s)) return;
+  onSeed?.({
+    id,
+    o,
+    r: typeof r === "string" ? r : "tree",
+    k: "s",
+    x,
+    z,
+    s,
+    ...(typeof w === "number" && Number.isFinite(w) ? { w } : {}),
+    ...(typeof to === "string" && to.length <= 40 ? { to } : {}),
+    ...(typeof seed === "number" && Number.isFinite(seed) ? { seed } : {}),
+    e,
+  });
+}
+
 /** Start listening (once per page; a second call does nothing). */
 export function relayListen(): void {
   if (wall || !relayOn()) return;
   wall = open("wall", (text) => {
     if (text.length > 200) return;
-    let d: { o?: unknown; x?: unknown; z?: unknown; s?: unknown; e?: unknown };
+    let d: { t?: unknown; o?: unknown; x?: unknown; z?: unknown; s?: unknown; e?: unknown };
     try {
       d = JSON.parse(text);
     } catch {
+      return;
+    }
+    if (d && d.t === "s") {
+      heardSeed(d as Record<string, unknown>);
       return;
     }
     const { o, x, z, s, e } = d;

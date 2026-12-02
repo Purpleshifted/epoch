@@ -105,7 +105,7 @@ import { WALL_BUILD } from "@/lib/parliament/build";
 import { FutureVillage, futureGround, futureLink } from "./FutureVillage";
 import { FutureUnder, futureUnder } from "./FutureUnder";
 import { FutureExcavatorsWall, wallMeetSkip } from "./FutureExcavatorsWall";
-import { heardPlaces, relayListen } from "@/lib/parliament/markerRelay";
+import { heardPlaces, relayListen, relayOnSeed } from "@/lib/parliament/markerRelay";
 import { PointFrame, PointLod, floorOf } from "./PointLod";
 import { meId, standInLeft, standInStatus, startStandIn } from "./standIn";
 import { excavatorsAt } from "@/lib/parliament/excavators";
@@ -4079,6 +4079,17 @@ function Markers({
   const standIn = useRef<string | null>(null);
   // (the people's places from the marker relay — markerRelay.ts; once per page)
   useEffect(() => relayListen(), []);
+  // (and the answers' seed heads from other machines, into this wall's log, where Dandelions bursts them — the bot
+  // server keeps no words; the artist 2026-12-02 at the show: "홀씨 안 터지잖아!!!!!!!!")
+  useEffect(() => {
+    relayOnSeed((h) => {
+      if (String(h.e) !== currentEpochKey()) return;
+      const { e: _epoch, ...ev } = h;
+      void _epoch;
+      log.add(ev as PEvent);
+    });
+    return () => relayOnSeed(null);
+  }, [log]);
 
   useFrame((_, dt) => {
     timer.current += dt;
