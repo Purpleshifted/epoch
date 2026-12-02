@@ -15,6 +15,7 @@ import { onFutureCue } from "@/lib/sound/futureCue";
 import { playFutureGlance, playFuturePassing } from "./futureSound";
 import { DEFAULT_MOTIF_PRESET, DEFAULT_SIGNALS, DEFAULT_SOUND, MOTIF_PRESETS, MOTIF_PRESET_NAMES, SoundEngine, type SignalConfig, type SoundParams } from "@/lib/sound";
 import { claimPlayback } from "@/lib/sound/playbackSession";
+import { phoneLite } from "./futureLayer";
 
 export interface SoundSetup {
   engine: SoundEngine;
@@ -257,6 +258,32 @@ export function useSound(opts: SoundOptions = {}): SoundSetup | null {
       engine.dispose();
     };
   }, [engine, toggleMute]);
+
+  // (a phone only — futureLayer.ts phoneLite: after the page hung over 2.5 s, or while the clock crawls under half the
+  // wall's pace two seconds running, the output is woken again — SoundEngine.recoverOutput; a laptop is left as it was)
+  useEffect(() => {
+    if (!engine || !phoneLite()) return;
+    let lastW = performance.now(), lastA = -1, slow = 0;
+    const id = setInterval(() => {
+      const ctx = engine.audioContext;
+      const w = performance.now(), gap = w - lastW;
+      lastW = w;
+      if (!ctx || ctx.state !== "running" || document.hidden) {
+        lastA = -1;
+        slow = 0;
+        return;
+      }
+      const a = ctx.currentTime, adv = lastA >= 0 ? (a - lastA) / (gap / 1000) : 1;
+      lastA = a;
+      slow = adv < 0.5 ? slow + 1 : 0;
+      if (gap > 2500 || slow >= 2) {
+        slow = 0;
+        lastA = -1;
+        engine.recoverOutput();
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [engine]);
 
   useEffect(() => {
     if (!engine) return;

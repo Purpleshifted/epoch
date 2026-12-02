@@ -832,6 +832,19 @@ export class SoundEngine {
   /** Scheduling health for the diagnostics (?diag=1, diag.ts): bars that passed unscheduled, bars scheduled late. */
   missedBars = 0;
   lateBars = 0;
+  /** Times the output was woken again after a stall (recoverOutput). */
+  recoveries = 0;
+
+  /**
+   * THE OUTPUT WOKEN AGAIN (a phone — the artist, 2026-12-02: "중간부터는 아예 소리가 안 났어"): after a long hang an
+   * iPhone's context can say "running" while nothing comes out; suspended and resumed, it plays again.
+   */
+  recoverOutput(): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state === "closed") return;
+    this.recoveries++;
+    void ctx.suspend().then(() => ctx.resume()).catch(() => {});
+  }
   /** Whether the NoiseCraft patch is joined, and how (one context / its stream). */
   get ncPath(): "one context" | "stream" | "none" {
     return this.nc ? (this.nc.shared ? "one context" : "stream") : "none";

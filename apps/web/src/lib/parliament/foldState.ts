@@ -207,6 +207,14 @@ export interface FoldStateOptions {
   inactiveTicks?: number;
   /** The settled frontier is held this many seconds further back (a new owner up to this far behind is not late). */
   lateMarginSec?: number;
+  /**
+   * SETTLED BY THE VIEWER'S OWN TIME (the personal view only — the artist, 2026-12-02: "근데 애초에 내 시간대에 있지
+   * 않은 꼬리를 왜 이 화면에서 계산하는 건데?"): the frontier follows the viewer, this many seconds behind it past the
+   * stay look-ahead, whoever else is still arriving; a sample arriving behind it is folded into the settled ground as
+   * it comes, out of order — never a rebuild. The tail is only the viewer's last seconds. Absent: the frontier waits
+   * for every owner, as the wall's.
+   */
+  viewFrontierSec?: number;
 }
 
 /** How a snapshot is read. */
@@ -228,6 +236,8 @@ export interface FoldStateStats {
   /** Samples replayed at the last snapshot. */
   tail: number;
   rebuilds: number;
+  /** Samples folded in late, as they came, for arriving behind the frontier (viewFrontierSec only). */
+  late: number;
 }
 
 export class FoldState {
@@ -241,7 +251,8 @@ export class FoldState {
   private tick = 0;
   private readonly inactiveTicks: number;
   private readonly lateMargin: number;
-  readonly stats: FoldStateStats = { cells: 0, owners: 0, samples: 0, frontier: -Infinity, tail: 0, rebuilds: 0 };
+  readonly stats: FoldStateStats = { cells: 0, owners: 0, samples: 0, frontier: -Infinity, tail: 0, rebuilds: 0, late: 0 };
+  private readonly viewFrontier: number | null;
   /** Latest assigned time among the samples added (0 when empty), like fold.ts latestS. */
   latestS = 0;
 
@@ -251,6 +262,7 @@ export class FoldState {
   ) {
     this.inactiveTicks = opts.inactiveTicks ?? 20;
     this.lateMargin = Math.max(0, opts.lateMarginSec ?? 0);
+    this.viewFrontier = Number.isFinite(opts.viewFrontierSec) ? Math.max(0, opts.viewFrontierSec as number) : null;
   }
 
   private get flow(): FlowConfig | null {
@@ -283,6 +295,7 @@ export class FoldState {
       if (L.s[mid] < e.s || (L.s[mid] === e.s && L.id[mid] < e.id)) lo = mid + 1;
       else hi = mid;
     }
+    const lateHere = this.viewFrontier !== null && (e.s <= this.F || lo < L.settled);
     L.s.splice(lo, 0, e.s);
     L.x.splice(lo, 0, x);
     L.z.splice(lo, 0, z);
@@ -290,6 +303,16 @@ export class FoldState {
     L.stay.splice(lo, 0, NaN);
     L.lastTick = this.tick;
     this.stats.samples++;
+    if (lateHere) {
+      // (settled by the viewer's time: folded into the settled ground now, out of order, the rest as it stands —
+      // viewFrontierSec; it is part of the settled prefix of its timeline from here)
+      L.settled++;
+      const flow = this.flow;
+      if (flow) L.stay[lo] = this.stayOf(L, lo, Infinity, flow);
+      this.process([{ L, i: lo, s: e.s, id: e.id }], flow);
+      this.stats.late++;
+      return true;
+    }
     if (e.s <= this.F || lo < L.settled) this.late = true;
     return true;
   }
@@ -600,7 +623,7 @@ export class FoldState {
       const last = L.s[L.s.length - 1];
       if (last < minLast) minLast = last;
     }
-    const F = Math.max(this.F, minLast - look - this.lateMargin);
+    const F = this.viewFrontier !== null ? Math.max(this.F, sView - look - this.viewFrontier) : Math.max(this.F, minLast - look - this.lateMargin);
     if (F <= this.F && this.F !== -Infinity) return;
     const refs: Ref[] = [];
     for (const L of this.lines.values()) {

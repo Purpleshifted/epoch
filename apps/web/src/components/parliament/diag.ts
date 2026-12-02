@@ -45,6 +45,7 @@ type Engine = {
   audioContext: AudioContext | null;
   missedBars: number;
   lateBars: number;
+  recoveries: number;
   ncPath: string;
 };
 
@@ -146,7 +147,7 @@ export function startDiag(): () => void {
   let audioPrev: { a: number; w: number } | null = null;
   let drift = 0;
   const slowAudio: [number, number][] = [];
-  let barsPrev: { m: number; l: number } | null = null;
+  let barsPrev: { m: number; l: number; r: number } | null = null;
   let futPrev: { present: boolean | null; meet: string | null; on: boolean | null } = { present: null, meet: null, on: null };
   const second = () => {
     const now = performance.now();
@@ -192,7 +193,7 @@ export function startDiag(): () => void {
     } catch {
       ifrState = "?";
     }
-    const bars = e ? { m: e.missedBars, l: e.lateBars } : null;
+    const bars = e ? { m: e.missedBars, l: e.lateBars, r: e.recoveries } : null;
     const nc = diagShared.ncDriver;
     const res = (window as unknown as { __residue?: { points?: number } }).__residue;
     const canv = Array.from(document.querySelectorAll("canvas")).map((c) => [c.width, c.height, c.clientWidth, c.clientHeight]);
@@ -221,6 +222,7 @@ export function startDiag(): () => void {
             slow: slowAudio.splice(0),
             missed: bars && barsPrev ? bars.m - barsPrev.m : 0,
             late: bars && barsPrev ? bars.l - barsPrev.l : 0,
+            recovered: bars && barsPrev ? bars.r - barsPrev.r : 0,
           }
         : null,
       fut: { frame: futureInk.active, pts: res?.points ?? null },
