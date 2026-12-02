@@ -838,6 +838,11 @@ function makePoints(): THREE.Points {
   return pts;
 }
 
+/** An object's geometry swapped (a plain function on the object: the swap below). */
+function putGeometry(o: THREE.Object3D, g: THREE.BufferGeometry): void {
+  (o as THREE.Points).geometry = g;
+}
+
 /** A second set of the points' arrays (the same names and sizes): the reading being put up beside the one shown. */
 function makeBackGeometry(like: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
@@ -1748,7 +1753,7 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
         s.pool = pool;
         const old = P.geometry;
         P.geometry = BG;
-        for (const c of P.children) (c as THREE.Points).geometry = BG;
+        for (const c of P.children) putGeometry(c, BG);
         if (uploader.current) uploader.current.geometry = old;
         old.setDrawRange(0, 0);
         back.current = old;

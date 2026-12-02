@@ -32,9 +32,9 @@ export const presentDepth = {
  *  1 everywhere else, which is the path as it was. */
 export const futurePhone = { dots: 1 };
 
-/** Whether this page takes the phone's lighter future: a touch device (isCoarsePointer, as the phone frame ceiling) —
- *  or `?phonelite=1` on any device, to see it on a laptop, and `?phonelite=0` to see a phone without it. Decided once
- *  per page. */
+/** Whether this page is treated as a phone — its frame ceiling (바탕 › 성능 · 상한 › 폰 …) and its lighter future
+ *  (폰 미래 점 수): a touch device (isCoarsePointer), or `?phonelite=1` on any device to see it on a laptop, and
+ *  `?phonelite=0` to see a phone without it. Decided once per page. (The audio path keeps its own: ?ncshare.) */
 let liteDecided: boolean | null = null;
 export function phoneLite(): boolean {
   if (liteDecided !== null) return liteDecided;
