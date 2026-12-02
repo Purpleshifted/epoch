@@ -47,7 +47,7 @@ export function useBaseKnobs(isV2: boolean) {
         phoneMaxDpr: { value: 1.5, min: 0.5, max: 2, step: 0.05, label: "폰 해상도 상한 (터치 화면 기기만)", render: v2 },
         phoneMaxFps: { value: 30, min: 15, max: 60, step: 1, label: "폰 프레임 상한 (터치 화면 기기만 · 60 = 상한 없음)", render: v2 },
         // (the artist, 2026-12-02: the future on phones, lighter — futureLayer.ts futurePhone; laptops and the wall untouched)
-        phoneFutureDots: { value: 0.5, min: 0.1, max: 1, step: 0.05, label: "폰 미래 점 수 × (터치 화면 기기만 · 1 = 그대로)", render: v2 },
+        phoneFutureDots: { value: 0.5, min: 0.1, max: 1, step: 0.05, label: "폰 미래 점 수 × (터치 화면 기기만, ?phonelite=1이면 어디서나 · 1 = 그대로)", render: v2 },
       }),
     }),
     { collapsed: false, order: 0.5, render: () => isV2 && labLists("base") },

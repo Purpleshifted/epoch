@@ -8,6 +8,7 @@
  */
 
 import * as THREE from "three";
+import { isCoarsePointer } from "@/lib/parliament/tilt";
 
 /** (2 is InkPaper's EXPOSURE_LAYER, 5 the pictograms' PICTO_LAYER) */
 export const FUTURE_LAYER = 6;
@@ -30,6 +31,18 @@ export const presentDepth = {
  *  (FutureResidue buildPoolSteps). Set by usePersonalVisuals from 바탕 › 성능 · 상한 › 폰 미래 점 수 on a touch device;
  *  1 everywhere else, which is the path as it was. */
 export const futurePhone = { dots: 1 };
+
+/** Whether this page takes the phone's lighter future: a touch device (isCoarsePointer, as the phone frame ceiling) —
+ *  or `?phonelite=1` on any device, to see it on a laptop, and `?phonelite=0` to see a phone without it. Decided once
+ *  per page. */
+let liteDecided: boolean | null = null;
+export function phoneLite(): boolean {
+  if (liteDecided !== null) return liteDecided;
+  if (typeof window === "undefined") return false;
+  const q = new URLSearchParams(window.location.search).get("phonelite");
+  liteDecided = q === "1" ? true : q === "0" ? false : isCoarsePointer();
+  return liteDecided;
+}
 
 export const futureInk = { active: false, narrow: 1.2, wide: 6 };
 
