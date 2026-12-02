@@ -137,9 +137,10 @@ export class AudioGraph
      * 티디딕 튀는 정도 … nc 쪽에 지금 노브로 넘기거나, 화성 띠 넘어갈 때 뭔 문제 있나?"). A Knob compiles to
      * `nodes[id].params.value`, read every sample, and nothing here smoothed it: the personal view sends its nine mapped
      * knobs four times a second (noisecraftKnobs.ts), so every update was a step in a filter or a level — a tick, most
-     * often while walking or turning, when the sources move. Now a Knob's new value is reached in a straight line over
-     * GLIDE_SAMPLES (0.2 s, under the 0.25 s between updates, so the mapped knobs move continuously); a value arriving
-     * mid-glide starts a new glide from where it stands. Only a Knob's numeric `value`; everything else as before.
+     * often while walking or turning, when the sources move. Now a Knob's new value is reached in a straight line — a
+     * linear interpolation, sample by sample — over GLIDE_SAMPLES (0.05 s: the artist chose it between 0.02, which still
+     * leaves short steps, and 0.2, which lags the walk); a value arriving mid-glide starts a new glide from where it
+     * stands. Only a Knob's numeric `value`; everything else as before.
      * Returns whether it took the change.
      */
     glideKnob(node, paramName, value)
@@ -203,8 +204,8 @@ export class AudioGraph
     }
 }
 
-/** How long a Knob takes to reach a new value (samples at 44.1 kHz): 0.2 s. */
-const GLIDE_SAMPLES = 8820;
+/** How long a Knob takes to reach a new value (samples at 44.1 kHz): 0.05 s (the artist, 2026-12-02: "0.05초로 한 번 해봐"). */
+const GLIDE_SAMPLES = 2205;
 
 /**
  * Base class for stateful audio processing nodes
