@@ -105,6 +105,7 @@ import { WALL_BUILD } from "@/lib/parliament/build";
 import { FutureVillage, futureGround, futureLink } from "./FutureVillage";
 import { FutureUnder, futureUnder } from "./FutureUnder";
 import { FutureExcavatorsWall, wallMeetSkip } from "./FutureExcavatorsWall";
+import { heardPlaces, relayListen } from "@/lib/parliament/markerRelay";
 import { PointFrame, PointLod, floorOf } from "./PointLod";
 import { meId, standInLeft, standInStatus, startStandIn } from "./standIn";
 import { excavatorsAt } from "@/lib/parliament/excavators";
@@ -4076,6 +4077,8 @@ function Markers({
   const meSig = useRef("");
   /** The trial's stand-in bot (kept while it lives). */
   const standIn = useRef<string | null>(null);
+  // (the people's places from the marker relay — markerRelay.ts; once per page)
+  useEffect(() => relayListen(), []);
 
   useFrame((_, dt) => {
     timer.current += dt;
@@ -4087,6 +4090,18 @@ function Markers({
       if (e.k !== "p") continue;
       const p = latest.get(e.o);
       if (!p || e.s >= p.s) latest.set(e.o, e);
+    }
+    // THE RELAY (markerRelay.ts, 2026-12-02 — "중계 당장 받아와"): a place heard from a person in the last 2 s, in
+    // this world, is their newest — 8 times a second while they walk, so the column follows them and never waits on
+    // the record's one sample a second
+    {
+      const epochNow = Number(currentEpochKey());
+      const tNow = performance.now();
+      for (const [o, h] of heardPlaces) {
+        if (tNow - h.at > 2000 || h.e !== epochNow) continue;
+        const p = latest.get(o);
+        if (!p || h.s >= p.s) latest.set(o, { id: `relay:${o}`, o, r: p?.r ?? "worker", k: "p", x: h.x, z: h.z, s: h.s });
+      }
     }
     const now = performance.now();
     const firstScan = seen.current.size === 0;
