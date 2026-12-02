@@ -39,7 +39,7 @@ import { mobileLab, runsEveryAsset } from "./mobileLab";
 import { visitorWorld } from "./useBotServer";
 import { markSpan } from "./usePerfMeter";
 import type { FuturePresenceVisual } from "./FuturePresence";
-import { FUTURE_LAYER, PRESENT_DEPTH_GLSL, futureInk, presentDepth } from "./futureLayer";
+import { FUTURE_LAYER, PRESENT_DEPTH_GLSL, futureInk, presentDepth, futurePhone } from "./futureLayer";
 import { futureFrame, futureGlance, noteFind } from "@/lib/sound/futureCue";
 
 /** (futureCue: where I look, reused each frame) */
@@ -1017,6 +1017,8 @@ const staged = (): Staged => ({ pos: new Float32Array(CAP * 3), found: new Float
  *  made into `buf`, READ_STEP points at a time (it yields between: the frame runs it within its budget). */
 function* buildPoolSteps(r: PresenceResult, unit: number, look: ResidueLook, buf: PoolBuf): Generator<void, Pool, void> {
   const { pos, col, bloom, seed, kind } = buf;
+  // (a phone keeps this share of the points — futureLayer.ts futurePhone; 1 elsewhere: every point, as before)
+  const keep = Math.min(1, Math.max(0.05, Number.isFinite(futurePhone.dots) ? futurePhone.dots : 1));
   // (a slice done: back to the frame)
   let mark = 0;
   const parts: Pool["parts"] = [];
@@ -1050,6 +1052,8 @@ function* buildPoolSteps(r: PresenceResult, unit: number, look: ResidueLook, buf
   };
   const add = (x: number, y: number, z: number, c: THREE.Color, k: number, s: number, bc: THREE.Color, light: number): boolean => {
     if (n >= CAP || !part) return false;
+    // (by the point's own seed, scrambled: the same points stay in every reading, none of its looks favoured)
+    if (keep < 1 && (s * 9301.13 + 0.4973) % 1 >= keep) return false;
     const p = part as Pool["parts"][number];
     pos[n * 3] = x;
     pos[n * 3 + 1] = y;

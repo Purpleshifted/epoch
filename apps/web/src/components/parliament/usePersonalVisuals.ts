@@ -28,6 +28,7 @@ import { detailKnobsListed, newLook } from "./mobileLab";
 import { useBaseKnobs } from "./labKnobsBase";
 import { useBotPresentKnobs } from "./labKnobsBotPresent";
 import { useScanPresentKnobs, type LogLeftStyle } from "./labKnobsScanPresent";
+import { futurePhone } from "./futureLayer";
 
 export type Look = "brutal" | "soft";
 export type GrassStyle = "field" | "dither" | "squares" | "dots";
@@ -345,6 +346,8 @@ export function usePersonalVisuals(): PersonalVisuals {
   }, [c.streetOn, c.groundOn, c.groundWear, c.groundGrey, c.groundSeam, c.groundGrain, c.windDepth, c.windSpeed, c.grassSway, c.viewOn, c.viewRadius, c.paperOn, c.groundOnPaper, c.paperInk, c.paperBlur, c.paperFade, c.paperLabel, c.paperBlot]);
   // (a touch device takes the phone pair — 바탕 › 성능 · 상한, the artist 2026-11-30: "폰만 따로 만들어")
   const [phone] = useState(() => isCoarsePointer());
+  // (the future lighter on a phone: a plain module value its readings take — futureLayer.ts futurePhone; 1 elsewhere)
+  futurePhone.dots = phone ? c.phoneFutureDots : 1;
   const frame = useMemo<FrameCeiling>(
     () => (phone ? { maxDpr: c.phoneMaxDpr, maxFps: c.phoneMaxFps } : { maxDpr: c.maxDpr, maxFps: c.maxFps }),
     [phone, c.maxDpr, c.maxFps, c.phoneMaxDpr, c.phoneMaxFps],

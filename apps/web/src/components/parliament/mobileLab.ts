@@ -162,6 +162,7 @@ const PREVIEW_KNOBS: readonly string[] = [
   `${LAB_GROUP.base}.성능 · 상한.maxFps`,
   `${LAB_GROUP.base}.성능 · 상한.phoneMaxDpr`,
   `${LAB_GROUP.base}.성능 · 상한.phoneMaxFps`,
+  `${LAB_GROUP.base}.성능 · 상한.phoneFutureDots`,
   `${LAB_GROUP.base}.__save`,
 ];
 /** The asset groups the preview lists at all (cut to PREVIEW_KNOBS by the panel filter). */

@@ -346,6 +346,34 @@ Her decision, the laptop being the show's machine from 12/03: "랩탑은 … 안
   "→ engine (one context)".
 - Not known: whether one context also loads an iPhone's audio more. The bridge's crackle was the reason to try it there.
 
+### The future on a phone, lighter (2026-12-02, the show's day)
+
+The artist: "폰 버전에서 예전에 … 폰은 엄청 잘 돌아갔거든?" That was the state before the restore, when phones ran
+defaults and had no future at all. She chose option 3: "3번으로 하는 게 나을 것 같음, 전시 중인 랩탑이랑 글로벌담당
+맥미니 화면만 안 건드리면". The future stays on phones, lighter.
+
+- **Built:** 바탕 › 성능 · 상한 › **폰 미래 점 수 ×** (`phoneFutureDots`, 0.1–1, default 0.5).
+  - It applies on a touch device only (`isCoarsePointer`, as the phone frame ceiling).
+  - A reading keeps that share of the residue's points. Every point passes through `add()` in `buildPoolSteps`, which
+    keeps or drops it by the point's own seed, scrambled. So the same points stay in every reading and none of their
+    looks is favoured.
+  - Elsewhere the share is 1: the path as it was. It is a module value (`futureLayer.ts futurePhone`) set by
+    usePersonalVisuals.
+  - The residue is mounted only in the personal view (RoleField). The wall and ParliamentSpace never reach it.
+- **Checked** on `next dev`, phone size, her look, the future always on (`resShowWhen` always), each setting twice:
+
+  | | share 1 (as before) | share 0.5 |
+  |---|---|---|
+  | residue points | 113,000–120,000 | 56,000–82,000 |
+  | GPU per frame, median | 2.2–2.3 ms | 1.5–1.7 ms |
+  | the residue's draw | 1.2–1.3 ms | 0.8 ms |
+
+  - The readings and their uploads shrink with the points.
+  - A screenshot at share 0.5 still shows the residue's tree and ground band.
+  - At laptop size the reading kept every point (108,852, the same count as production's).
+- Not measured: an iPhone. The future's own frame at half size (row 1b) was left out today: its points would draw at
+  twice their size.
+
 ## Files per asset (who edits what)
 
 | asset | owns |

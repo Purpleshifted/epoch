@@ -25,6 +25,12 @@ export const presentDepth = {
  *  같아서", "이것봐, 너무 또렷하잖아"): InkPaper draws the layer into a frame of its own and softens it by its own depth
  *  with the photograph's rule — a narrow blur everywhere, a wide one by distance — at the future's own radii (px; 0 and
  *  0 = drawn straight over the frame, sharp). Set each frame by FutureResidue while it runs (`active`). */
+/** THE FUTURE ON A PHONE, LIGHTER (the artist, 2026-12-02, the show's day: "3번으로 하는 게 나을 것 같음, 전시 중인
+ *  랩탑이랑 글로벌담당 맥미니 화면만 안 건드리면"): the share of the scan's residue points a reading keeps
+ *  (FutureResidue buildPoolSteps). Set by usePersonalVisuals from 바탕 › 성능 · 상한 › 폰 미래 점 수 on a touch device;
+ *  1 everywhere else, which is the path as it was. */
+export const futurePhone = { dots: 1 };
+
 export const futureInk = { active: false, narrow: 1.2, wide: 6 };
 
 /** The GLSL half of it (a fragment shader's): the uniforms, and the test, first thing in main(). */
