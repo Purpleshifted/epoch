@@ -190,8 +190,14 @@ export class AudioView
             }
         }
         if (!this.sharedCtx) {
+            // ITS OWN CONTEXT AT "interactive" AGAIN, the stream path included (the artist, 2026-12-02, on the laptop:
+            // a crackle "며칠전까진 없던 일" — her A/B of old deployments: clean up to 46493e2, crackling from 49e9666,
+            // which set "playback" here for out=parent). With "playback" the patch hands the MediaStream into the engine's
+            // context in large chunks (about 4× the buffer), and that bridge underruns whenever either side is late; at
+            // "interactive", as before, it is fed in small chunks. The phone plays inside the engine's one context
+            // (shareNoiseCraftContext) and does not reach this line unless that is refused.
             this.audioCtx = new AudioContext({
-                latencyHint: outParent ? 'playback' : 'interactive',
+                latencyHint: 'interactive',
                 sampleRate: 44100
             });
 
