@@ -8,6 +8,7 @@
 
 import { glyphOf, individualNo, type Lang } from "@/lib/parliament";
 import { Glyph } from "./Glyph";
+import { PlayHomeButton } from "./PlayHome";
 
 /** The web poster (the motion poster site, poster-motion/). */
 export const WEB_POSTER = "https://homo-inventus.vercel.app";
@@ -70,10 +71,11 @@ export function sheetDate(ms: number): string {
 }
 
 /** The page itself: white paper, the card's face, one column. */
-export function Sheet({ children }: { children: React.ReactNode }) {
+export function Sheet({ children, lang }: { children: React.ReactNode; lang?: Lang }) {
   return (
     <main className="min-h-[100dvh] bg-white text-[#111111]" style={{ fontFamily: "GalmuriMono11, monospace" }}>
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-[34rem] flex-col gap-6 px-6 py-7 text-[13px] leading-[1.5]">{children}</div>
+      <PlayHomeButton lang={lang} />
     </main>
   );
 }

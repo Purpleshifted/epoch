@@ -124,7 +124,7 @@ export default function RecPlayer({ id }: { id: string }) {
   const line = shown >= 0 && events[shown] ? events[shown] : null;
 
   return (
-    <Sheet>
+    <Sheet lang={lang}>
       <SheetHead lang={lang} me={RECORDING_ID.test(id) ? id : ""} at={startedAt} />
       {state === "loading" && <div className="text-[#6b6b66]">{W.loading}</div>}
       {state === "waiting" && <div className="text-[#6b6b66]">{W.waiting}</div>}

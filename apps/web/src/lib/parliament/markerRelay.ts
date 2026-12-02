@@ -13,6 +13,8 @@
  * (the walls then go on with the samples, as before).
  */
 
+import { watchExhibition } from "@/components/parliament/useBotServer";
+
 const RELAY = "wss://anthropocene-marker-relay.anthropocene-hesse.workers.dev";
 const ROOM = "dev-redesign";
 /** Walking: a line this often. Standing still: KEEP_SENDING_MS, so the wall knows they are still there. */
@@ -21,7 +23,7 @@ const KEEP_SENDING_MS = 1000;
 const MOVED = 0.01;
 /** Not sent while this much waits in the socket: a place that arrives late is of no use. */
 const MAX_BUFFERED = 1024;
-const RETRY_MS = [1000, 2000, 5000, 10_000, 30_000];
+const RETRY_MS = [1000, 2000, 5000];
 const VISITOR_ID = /^v_[a-z0-9]{1,12}$/;
 
 export function relayOn(): boolean {
@@ -33,22 +35,87 @@ export function relayOn(): boolean {
   }
 }
 
-function open(as: "phone" | "wall", onLine?: (text: string) => void): { sock: () => WebSocket | null } {
+/**
+ * WHETHER THIS PAGE MAY SEND (2026-12-02). A preview and a ?watch=1 page join the exhibition's world to look only
+ * (useBotServer READ_ONLY_PREVIEW / watchExhibition) and have its epoch, so the walls took what they sent here: the
+ * relay as first brought back (b3fdc1e, bce8b89) let a test page put a light column and seed heads on the show's wall.
+ * They may listen; they never send.
+ */
+function relaySends(): boolean {
+  return relayOn() && !watchExhibition();
+}
+
+/** A socket still opening after this is given up for a new one. */
+const OPEN_WITHIN_MS = 4000;
+/** The relay answers "ping" with "pong" by itself: asked this often, and a link whose answer is this late is dead. */
+const PING_MS = 4000;
+const PONG_WITHIN_MS = 5000;
+
+interface Link {
+  sock: () => WebSocket | null;
+  /** Open, and the relay has answered on it. */
+  ready: () => boolean;
+  /** Wanted now: whatever the wait before the next try, try (at most once a second). */
+  ensure: () => void;
+}
+
+/**
+ * A LINK THAT KNOWS WHETHER IT IS THERE (the artist, 2026-12-02: "가끔씩 마커가 안 뜨고 … 마커릴레이 연결됐는지 확인하고").
+ * A phone's socket can say OPEN minutes after its network went (Wi-Fi ↔ mobile), or hang while opening: nothing reached
+ * the walls and nothing was retried. Asked every few seconds; no answer, and it is made again.
+ */
+function open(as: "phone" | "wall", onLine?: (text: string) => void): Link {
   let ws: WebSocket | null = null;
   let tries = 0;
   let retry = 0;
-  const connect = () => {
+  let triedAt = 0;
+  let pingAt = 0;
+  let pongAt = 0;
+  let lookedAt = performance.now();
+  const later = () => {
+    window.clearTimeout(retry);
+    retry = window.setTimeout(connect, RETRY_MS[Math.min(RETRY_MS.length - 1, tries++)]);
+  };
+  const drop = () => {
+    const s = ws;
+    ws = null;
+    if (!s) return;
+    s.onopen = s.onmessage = s.onclose = s.onerror = null;
+    try {
+      s.close();
+    } catch {
+      /* closing */
+    }
+  };
+  const ping = (s: WebSocket) => {
+    pingAt = performance.now();
+    try {
+      s.send("ping");
+    } catch {
+      /* its close comes */
+    }
+  };
+  function connect() {
+    window.clearTimeout(retry);
+    drop();
+    triedAt = performance.now();
+    pingAt = pongAt = 0;
     try {
       const s = new WebSocket(`${RELAY}/${ROOM}?as=${as}`);
       ws = s;
-      s.onopen = () => {
-        tries = 0;
+      s.onopen = () => ping(s);
+      s.onmessage = (m) => {
+        if (typeof m.data !== "string") return;
+        if (m.data === "pong") {
+          pongAt = performance.now();
+          tries = 0;
+          return;
+        }
+        onLine?.(m.data);
       };
-      if (onLine) s.onmessage = (m) => typeof m.data === "string" && onLine(m.data);
       s.onclose = () => {
         if (ws === s) ws = null;
-        window.clearTimeout(retry);
-        retry = window.setTimeout(connect, RETRY_MS[Math.min(RETRY_MS.length - 1, tries++)]);
+        later();
       };
       s.onerror = () => {
         try {
@@ -58,18 +125,54 @@ function open(as: "phone" | "wall", onLine?: (text: string) => void): { sock: ()
         }
       };
     } catch {
-      retry = window.setTimeout(connect, RETRY_MS[Math.min(RETRY_MS.length - 1, tries++)]);
+      later();
+    }
+  }
+  const look = () => {
+    const now = performance.now();
+    const hung = now - lookedAt > 3000;
+    lookedAt = now;
+    if (!ws) return;
+    if (ws.readyState === WebSocket.CONNECTING) {
+      if (!hung && now - triedAt > OPEN_WITHIN_MS) connect();
+    } else if (ws.readyState === WebSocket.OPEN) {
+      const waiting = pingAt > pongAt;
+      // (the page itself hung: an answer may be lying unread — asked again before it is judged)
+      if (hung) ping(ws);
+      else if (waiting && now - pingAt > PONG_WITHIN_MS) connect();
+      else if (!waiting && now - pingAt > PING_MS) ping(ws);
     }
   };
+  const ensure = () => {
+    if (!ws && performance.now() - triedAt > 1000) connect();
+  };
   connect();
-  return { sock: () => ws };
+  window.setInterval(look, 1000);
+  window.addEventListener("online", ensure);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) ensure();
+  });
+  return { sock: () => ws, ready: () => !!ws && ws.readyState === WebSocket.OPEN && pongAt > 0, ensure };
 }
 
 // ── the phone ──
-let phone: { sock: () => WebSocket | null } | null = null;
+let phone: Link | null = null;
 let lastSent = 0;
 let lastX = NaN;
 let lastZ = NaN;
+/** Before the life (the personal view, from the notices on): the link made, or made again, until it answers. */
+export function relayEnsure(): void {
+  if (!phone) {
+    if (!relaySends()) return;
+    phone = open("phone");
+  }
+  if (!phone.ready()) phone.ensure();
+}
+/** The relay has answered this phone (or is switched off: nothing to wait for). */
+export function relayReady(): boolean {
+  return !relaySends() || (!!phone && phone.ready());
+}
+
 /** Seed heads waiting for an open socket (a few at most; sent on the next tick). */
 const seedQueue: string[] = [];
 const EVENT_ID = /^v_[a-z0-9]{1,12}:[a-z0-9]{1,12}:\d{1,12}$/;
@@ -93,7 +196,7 @@ function flushSeeds(w: WebSocket): void {
 export function relaySeed(e: { id: string; o: string; r: string; x: number; z: number; s: number; w?: number; to?: string; seed?: number }, epochMs: number): void {
   if (!EVENT_ID.test(e.id) || !VISITOR_ID.test(e.o) || !(epochMs > 0)) return;
   if (!phone) {
-    if (!relayOn()) return;
+    if (!relaySends()) return;
     phone = open("phone");
   }
   const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -111,7 +214,7 @@ export function relaySeed(e: { id: string; o: string; r: string; x: number; z: n
 export function relaySend(o: string, x: number, z: number, s: number, epochMs: number): void {
   if (!VISITOR_ID.test(o) || !(epochMs > 0) || !Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(s)) return;
   if (!phone) {
-    if (!relayOn()) return;
+    if (!relaySends()) return;
     phone = open("phone");
   }
   const now = performance.now();
@@ -142,7 +245,7 @@ export interface HeardPlace {
 }
 /** The places heard from the relay, by visitor (the wall's Markers read it). */
 export const heardPlaces = new Map<string, HeardPlace>();
-let wall: { sock: () => WebSocket | null } | null = null;
+let wall: Link | null = null;
 
 /** A seed head heard from the relay, as the wall's log takes it. */
 export interface HeardSeed {
