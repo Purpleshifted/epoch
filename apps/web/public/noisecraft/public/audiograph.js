@@ -89,11 +89,14 @@ export class AudioGraph
         switch (msg.type)
         {
             case 'NEW_UNIT':
+            // (a new unit sets every node's state: a glide still running would undo it)
+            this.glideCount = 0;
             this.newUnit(msg.unit);
             break;
 
             case 'SET_PARAM':
-            node.setParam(msg.paramName, msg.value);
+            if (!this.glideKnob(node, msg.paramName, msg.value))
+                node.setParam(msg.paramName, msg.value);
             break;
 
             case 'SET_STATE':
@@ -130,6 +133,47 @@ export class AudioGraph
     }
 
     /**
+     * A KNOB GLIDES TO A NEW VALUE (epoch, the artist 2026-12-02: "쭉 걷거나 돌아볼 때 nc 쪽에서 버퍼링 생기는 경우 …
+     * 티디딕 튀는 정도 … nc 쪽에 지금 노브로 넘기거나, 화성 띠 넘어갈 때 뭔 문제 있나?"). A Knob compiles to
+     * `nodes[id].params.value`, read every sample, and nothing here smoothed it: the personal view sends its nine mapped
+     * knobs four times a second (noisecraftKnobs.ts), so every update was a step in a filter or a level — a tick, most
+     * often while walking or turning, when the sources move. Now a Knob's new value is reached in a straight line over
+     * GLIDE_SAMPLES (0.2 s, under the 0.25 s between updates, so the mapped knobs move continuously); a value arriving
+     * mid-glide starts a new glide from where it stands. Only a Knob's numeric `value`; everything else as before.
+     * Returns whether it took the change.
+     */
+    glideKnob(node, paramName, value)
+    {
+        if (paramName !== 'value' || !node || !node.state || node.state.type !== 'Knob')
+            return false;
+        const from = node.params.value;
+        if (typeof value !== 'number' || !isFinite(value) || typeof from !== 'number' || !isFinite(from))
+            return false;
+
+        if (!this.glides)
+        {
+            this.glides = [];
+            this.glideCount = 0;
+        }
+
+        // the glide of this knob, if one is running; else a free slot
+        let g = null;
+        for (let i = 0; i < this.glideCount; ++i)
+            if (this.glides[i].node === node) { g = this.glides[i]; break; }
+        if (!g)
+        {
+            if (this.glideCount === this.glides.length)
+                this.glides.push({ node: null, to: 0, step: 0, left: 0 });
+            g = this.glides[this.glideCount++];
+            g.node = node;
+        }
+        g.to = value;
+        g.left = GLIDE_SAMPLES;
+        g.step = (value - from) / GLIDE_SAMPLES;
+        return true;
+    }
+
+    /**
      * Generate one [left, right] pair of audio samples
      */
     genSample()
@@ -137,10 +181,30 @@ export class AudioGraph
         if (!this._genSample)
             return [0, 0];
 
+        // the knobs on their way (glideKnob): one sample further; a finished glide leaves its slot
+        for (let i = 0; i < this.glideCount; )
+        {
+            const g = this.glides[i];
+            if (--g.left <= 0)
+            {
+                g.node.params.value = g.to;
+                const last = this.glides[--this.glideCount];
+                this.glides[this.glideCount] = g;
+                this.glides[i] = last;
+                g.node = null;
+                continue;
+            }
+            g.node.params.value += g.step;
+            ++i;
+        }
+
         this.playPos += 1 / 44100;
         return this._genSample(this.playPos, this.nodes);
     }
 }
+
+/** How long a Knob takes to reach a new value (samples at 44.1 kHz): 0.2 s. */
+const GLIDE_SAMPLES = 8820;
 
 /**
  * Base class for stateful audio processing nodes
