@@ -2983,6 +2983,8 @@ interface Mark {
   stale: boolean;
   /** The trial's stand-in (MeLook.trialMid): a living bot drawn as "me" while no real me is sending. */
   standIn?: boolean;
+  /** A visitor from another browser drawn as "me" (every live visitor is, since 2026-12-02). */
+  remote?: boolean;
 }
 
 /** What the overlay says about "me": the id this browser's player tab wrote, and how long it has been silent. */
@@ -3183,9 +3185,9 @@ function MeMark({ m, y, look, topRef, label }: { m: Mark; y: number; look: MeLoo
   // (while the thread draws my meeting, the walkers' own pillar of light stands for the others only)
   useEffect(() => {
     if (look.style !== "thread") return;
-    wallMeetSkip.id = m.id;
+    wallMeetSkip.ids.add(m.id);
     return () => {
-      if (wallMeetSkip.id === m.id) wallMeetSkip.id = null;
+      wallMeetSkip.ids.delete(m.id);
     };
   }, [look.style, m.id]);
   useFrame((state) => {
@@ -4094,7 +4096,13 @@ function Markers({
       const at = seen.current.get(id)!.at;
       const stale = now - at > holdSec * 1000;
       if (stale && id !== me) continue;
-      out.push({ id, kind: id === me ? "me" : id.startsWith("bot") ? "bot" : "visitor", role: e.r, x: e.x, z: e.z, s: e.s, stale });
+      // EVERY LIVE VISITOR IS A "ME" ON THE WALL (the artist, 2026-12-02, at the show: the gallery laptop and the phones
+      // got no light column on the Mac mini's wall — "서버 연결 redesign 전에는 그런 식으로 안 했잖아"). Before, "me" was
+      // only the id this browser's personal tab stored, so a personal view on another machine was a small visitor dot.
+      // Now any visitor still sending (not a bot) is drawn as MeMark — the light column and the thread to the future —
+      // and this browser's own personal tab stays "me" as before (silent, dimmed, included).
+      const isBot = id.startsWith("bot");
+      out.push({ id, kind: id === me || !isBot ? "me" : "bot", remote: id !== me && !isBot ? true : undefined, role: e.r, x: e.x, z: e.z, s: e.s, stale });
     }
     // THE TRIAL'S STAND-IN (the artist, 2026-11-27: "'나'를 글로벌에서 시범으로 보이는 버튼은 내가 없어도 보이게 해줘
     // (그게 실제로 접속하면 실제 내 위치로 하고...)" — "대충 봇 중 하나 잡아서 보여주는 방식으로"): with the trial on and no
@@ -4154,8 +4162,9 @@ function Markers({
       {marks.map((m) => {
         const y = (m.s / secPerUnit) * unit;
         if (m.kind === "me") {
-          const yMe = m.standIn ? y : (trialY ?? y);
-          const label = m.standIn ? `me (시험: ${m.id})` : `${m.stale ? "me (silent)" : "me"} · ${m.role}${look.trialMid ? " · 시험 높이" : ""}`;
+          // (another machine's visitor stands where it is; the trial's height is for this browser's own "me" only)
+          const yMe = m.standIn || m.remote ? y : (trialY ?? y);
+          const label = m.standIn ? `me (시험: ${m.id})` : m.remote ? `me · ${m.id} · ${m.role}` : `${m.stale ? "me (silent)" : "me"} · ${m.role}${look.trialMid ? " · 시험 높이" : ""}`;
           return <MeMark key={m.id} m={m} y={yMe} look={look} topRef={topRef} label={labels ? label : null} />;
         }
         const kind = tint && m.kind === "bot" ? botKinds.get(m.id) : undefined;
