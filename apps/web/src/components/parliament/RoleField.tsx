@@ -72,6 +72,7 @@ import { AnswerBurst, ConcreteLines, ConcreteOutline, OtherDots, type BurstAt, t
 import { PathLines } from "./PathLines";
 import { useTicker } from "./useTicker";
 import { blockFrameFor, botServerOn, livingBotsNear, useVisitorLink, watchCentre } from "./useBotServer";
+import { relaySend } from "@/lib/parliament/markerRelay";
 import { onLifeEvent } from "./lifeEvents";
 import { onSolo } from "./daydreamSolo";
 import { learnWords, newWordMotifOf } from "@/lib/parliament/glyph";
@@ -463,6 +464,12 @@ export function RoleField({
       const [x, z] = steerBot(a.o, plan, { level: (k) => ground.level.get(k) ?? 0, built: (k) => ground.built.has(k) }, flow, botRoutes.current);
       return { ...a, x, z };
     };
+    // THE MARKER'S QUICK WAY (markerRelay.ts, 2026-12-02): where I stand, to the walls 8 times a second while I walk —
+    // the record's samples below go on as before
+    if (botServerOn() && (!lifeRef || lifeRef.current.phase === "live")) {
+      const pp = playerPosRef.current;
+      relaySend(me.current.id, pp.x, pp.z, sessionSeconds(now, epochMs.current, me.current.offset), epochMs.current);
+    }
     const period = Math.max(50, sampleSec * 1000);
     if (lastSampleMs.current === 0) lastSampleMs.current = now - period;
     const due = dueSamples(lastSampleMs.current, now, period);

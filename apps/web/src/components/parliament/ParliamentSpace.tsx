@@ -105,6 +105,7 @@ import { WALL_BUILD } from "@/lib/parliament/build";
 import { FutureVillage, futureGround, futureLink } from "./FutureVillage";
 import { FutureUnder, futureUnder } from "./FutureUnder";
 import { FutureExcavatorsWall, wallMeetSkip } from "./FutureExcavatorsWall";
+import { heardPlaces, relayListen } from "@/lib/parliament/markerRelay";
 import { PointFrame, PointLod, floorOf } from "./PointLod";
 import { meId, standInLeft, standInStatus, startStandIn } from "./standIn";
 import { excavatorsAt } from "@/lib/parliament/excavators";
@@ -2972,6 +2973,10 @@ function Sun({
   );
 }
 
+/** How long a person's marker (light column) stays after the last place heard — through a phone's freeze or a
+ *  reconnect (2026-12-02, "중간에 사라지는데?"); bots keep 보기 › 마커 유지. */
+const VISITOR_HOLD_SEC = 30;
+
 interface Mark {
   id: string;
   kind: "me" | "bot" | "visitor";
@@ -4072,6 +4077,8 @@ function Markers({
   const meSig = useRef("");
   /** The trial's stand-in bot (kept while it lives). */
   const standIn = useRef<string | null>(null);
+  // (the people's places from the marker relay — markerRelay.ts; once per page)
+  useEffect(() => relayListen(), []);
 
   useFrame((_, dt) => {
     timer.current += dt;
@@ -4084,6 +4091,18 @@ function Markers({
       const p = latest.get(e.o);
       if (!p || e.s >= p.s) latest.set(e.o, e);
     }
+    // THE RELAY (markerRelay.ts, 2026-12-02 — "중계 당장 받아와"): a place heard from a person in the last 2 s, in
+    // this world, is their newest — 8 times a second while they walk, so the column follows them and never waits on
+    // the record's one sample a second
+    {
+      const epochNow = Number(currentEpochKey());
+      const tNow = performance.now();
+      for (const [o, h] of heardPlaces) {
+        if (tNow - h.at > 2000 || h.e !== epochNow) continue;
+        const p = latest.get(o);
+        if (!p || h.s >= p.s) latest.set(o, { id: `relay:${o}`, o, r: p?.r ?? "worker", k: "p", x: h.x, z: h.z, s: h.s });
+      }
+    }
     const now = performance.now();
     const firstScan = seen.current.size === 0;
     // (the personal view's id in storage — or this tab's stand-in while it runs: standIn.ts)
@@ -4094,7 +4113,12 @@ function Markers({
       // owners that were already stored when this view opened count as stale until they send a newer sample
       if (!prev || e.s > prev.s) seen.current.set(id, { s: e.s, at: firstScan && !prev ? -1e12 : now });
       const at = seen.current.get(id)!.at;
-      const stale = now - at > holdSec * 1000;
+      // A VISITOR HOLDS THROUGH A GAP (the artist, 2026-12-02, at the show: "중간에 사라지는데?"). A personal view sends
+      // its place once a second through the bot server; the wall dropped it after `holdSec` (her 6 s) without a new one,
+      // so a phone's freeze, a Wi-Fi hiccup or a reconnect took the light column away mid-life. A person stays at
+      // least VISITOR_HOLD_SEC after the last place heard (a bot keeps `holdSec`); a life that ended stops sending and
+      // goes after that.
+      const stale = now - at > (id.startsWith("bot") ? holdSec : Math.max(holdSec, VISITOR_HOLD_SEC)) * 1000;
       if (stale && id !== me) continue;
       // EVERY LIVE VISITOR IS A "ME" ON THE WALL (the artist, 2026-12-02, at the show: the gallery laptop and the phones
       // got no light column on the Mac mini's wall — "서버 연결 redesign 전에는 그런 식으로 안 했잖아"). Before, "me" was
