@@ -39,7 +39,7 @@ import { mobileLab, runsEveryAsset } from "./mobileLab";
 import { visitorWorld } from "./useBotServer";
 import { markSpan } from "./usePerfMeter";
 import type { FuturePresenceVisual } from "./FuturePresence";
-import { FUTURE_LAYER, PRESENT_DEPTH_GLSL, futureInk, presentDepth, futurePhone } from "./futureLayer";
+import { FUTURE_LAYER, PRESENT_DEPTH_GLSL, futureInk, presentDepth, futurePhone, phoneLite } from "./futureLayer";
 import { futureFrame, futureGlance, noteFind } from "@/lib/sound/futureCue";
 
 /** (futureCue: where I look, reused each frame) */
@@ -1291,6 +1291,8 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
    *  that is not visible is never drawn, its geometry still uploaded) — then the two are swapped. */
   const back = useRef<THREE.BufferGeometry | null>(null);
   const uploader = useRef<THREE.Points | null>(null);
+  /** The uploader shown on the warm frame (a phone), so the second geometry's buffers are made then too. */
+  const warmUploader = useRef(false);
   /** Until when (clock s) the future's frame is made: a second past the last moment anything of it could show. */
   const inkKeep = useRef(0);
   // F counts as an observer crossing the visitor (showWhen "press"; pressResidue checks the mode)
@@ -1346,6 +1348,12 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
       uploader.current = new THREE.Points(back.current, new THREE.PointsMaterial({ visible: false }));
       uploader.current.frustumCulled = false;
       group.current.add(uploader.current);
+      // (a phone: the future's pass made once now, with nothing in it — its frame, its programs and both geometries'
+      // buffers ready before the future first comes: futureLayer.ts futureInk.warm)
+      if (phoneLite()) {
+        futureInk.warm = true;
+        warmUploader.current = true;
+      }
     }
     const P = pts.current, SM = streaks.current;
     if (!P || !SM) return;
@@ -1736,7 +1744,8 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
     // (a new reading goes up only while the future is shown or an observer is near enough to bring it soon — twice the
     // gaze's reach; otherwise the reading waits, and the one put up last is what an arrival shows at once. Readings came
     // every 2–3 s, each the whole pool, ~4–5 MB/s to the GPU while nothing of it was seen.)
-    if (uploader.current) uploader.current.visible = on && (futureInk.active || L.showWhen !== "observer" || nearD <= 2 * Math.max(L.gateR, gazeR));
+    if (uploader.current) uploader.current.visible = on && (warmUploader.current || futureInk.active || L.showWhen !== "observer" || nearD <= 2 * Math.max(L.gateR, gazeR));
+    warmUploader.current = false;
     const job = s.job;
     if (job) {
       const tj = performance.now();

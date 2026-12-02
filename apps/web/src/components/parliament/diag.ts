@@ -46,6 +46,8 @@ type Engine = {
   missedBars: number;
   lateBars: number;
   recoveries: number;
+  recoverLog: string[];
+  needsTap: boolean;
   ncPath: string;
 };
 
@@ -223,6 +225,9 @@ export function startDiag(): () => void {
             missed: bars && barsPrev ? bars.m - barsPrev.m : 0,
             late: bars && barsPrev ? bars.l - barsPrev.l : 0,
             recovered: bars && barsPrev ? bars.r - barsPrev.r : 0,
+            // (each wake: why · state before → after · "tap" when it waits for one — SoundEngine.recoverOutput / wakeOnTap)
+            wakes: e?.recoverLog.splice(0) ?? [],
+            needsTap: e?.needsTap ?? false,
           }
         : null,
       fut: { frame: futureInk.active, pts: res?.points ?? null },

@@ -38,6 +38,31 @@ export interface SoundOptions {
 const ROOT = "소리 (V2 · 헤드셋)";
 const TIMBRE_FOLDER = "모티프 음색 (세부)";
 
+/** "탭하면 소리가 다시 나요" — a small line at the foot of a phone's screen, shown while a stalled sound waits for a tap. */
+function tapHint(): HTMLDivElement {
+  const d = document.createElement("div");
+  d.textContent = "탭하면 소리가 다시 나요";
+  d.setAttribute("aria-live", "polite");
+  Object.assign(d.style, {
+    position: "fixed",
+    left: "50%",
+    bottom: "calc(18px + env(safe-area-inset-bottom))",
+    transform: "translateX(-50%)",
+    padding: "6px 12px",
+    borderRadius: "999px",
+    background: "rgba(20,20,20,0.55)",
+    color: "#fff",
+    font: "12px/1.2 system-ui, sans-serif",
+    letterSpacing: "0.02em",
+    pointerEvents: "none",
+    zIndex: "40",
+    opacity: "0",
+    transition: "opacity 0.4s",
+  });
+  document.body.appendChild(d);
+  return d;
+}
+
 export function useSound(opts: SoundOptions = {}): SoundSetup | null {
   const isV2 = useParliamentVersion() === "v2";
   const v2 = () => isV2;
@@ -239,6 +264,7 @@ export function useSound(opts: SoundOptions = {}): SoundSetup | null {
       if (!onRef.current || muted.current) return;
       // (heard with an iPhone's ringer switch on silent: the page asks for media playback in the gesture — playbackSession.ts)
       claimPlayback();
+      engine.wakeOnTap();
       engine.start().catch(() => {});
     };
     const onKey = (e: KeyboardEvent) => {
@@ -263,26 +289,42 @@ export function useSound(opts: SoundOptions = {}): SoundSetup | null {
   // wall's pace two seconds running, the output is woken again — SoundEngine.recoverOutput; a laptop is left as it was)
   useEffect(() => {
     if (!engine || !phoneLite()) return;
-    let lastW = performance.now(), lastA = -1, slow = 0;
+    let lastW = performance.now(), lastA = -1, slow = 0, started = false; // (started: the context has run here once)
+    let hint: HTMLDivElement | null = null;
     const id = setInterval(() => {
+      // (a quiet line while the wake waits for a tap — gone with the tap)
+      hint ??= tapHint();
+      hint.style.opacity = engine.needsTap && onRef.current && !muted.current ? "1" : "0";
       const ctx = engine.audioContext;
       const w = performance.now(), gap = w - lastW;
       lastW = w;
-      if (!ctx || ctx.state !== "running" || document.hidden) {
+      if (!ctx || ctx.state === "closed" || document.hidden || !onRef.current || muted.current) {
         lastA = -1;
         slow = 0;
         return;
       }
+      // (stopped by the phone itself — "suspended" / "interrupted" after it was started: asked to resume, once a
+      // second until a tap takes over)
+      if (ctx.state !== "running") {
+        lastA = -1;
+        slow = 0;
+        if (started && !engine.needsTap) engine.recoverOutput("stopped");
+        return;
+      }
+      started = true;
       const a = ctx.currentTime, adv = lastA >= 0 ? (a - lastA) / (gap / 1000) : 1;
       lastA = a;
       slow = adv < 0.5 ? slow + 1 : 0;
       if (gap > 2500 || slow >= 2) {
+        engine.recoverOutput(gap > 2500 ? `hang ${Math.round(gap)}ms` : "slow clock");
         slow = 0;
         lastA = -1;
-        engine.recoverOutput();
       }
     }, 1000);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      hint?.remove();
+    };
   }, [engine]);
 
   useEffect(() => {

@@ -44,7 +44,15 @@ export function phoneLite(): boolean {
   return liteDecided;
 }
 
-export const futureInk = { active: false, narrow: 1.2, wide: 6 };
+export const futureInk = {
+  active: false,
+  narrow: 1.2,
+  wide: 6,
+  /** One pass made with nothing in it, to have its frame, programs and buffers ready before the future first comes (a
+   *  phone — FutureResidue sets it when it is made; InkPaper clears it). The artist's iPhone, 2026-12-02: the page froze
+   *  ~13 s the moment the future first showed. */
+  warm: false,
+};
 
 /** The GLSL half of it (a fragment shader's): the uniforms, and the test, first thing in main(). */
 export const PRESENT_DEPTH_GLSL = /* glsl */ `

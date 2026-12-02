@@ -832,18 +832,50 @@ export class SoundEngine {
   /** Scheduling health for the diagnostics (?diag=1, diag.ts): bars that passed unscheduled, bars scheduled late. */
   missedBars = 0;
   lateBars = 0;
-  /** Times the output was woken again after a stall (recoverOutput). */
+  /** Times the output was asked to wake again after a stall (recoverOutput). */
   recoveries = 0;
+  /** What each attempt found and left, for the diagnostics (diag.ts takes them): why · state before → after. */
+  recoverLog: string[] = [];
+  /** Set when a wake without a gesture did not bring the output back: the next tap wakes it (wakeOnTap). */
+  needsTap = false;
 
   /**
-   * THE OUTPUT WOKEN AGAIN (a phone — the artist, 2026-12-02: "중간부터는 아예 소리가 안 났어"): after a long hang an
-   * iPhone's context can say "running" while nothing comes out; suspended and resumed, it plays again.
+   * THE OUTPUT WOKEN AGAIN (a phone — the artist, 2026-12-02: "중간부터는 아예 소리가 안 났어"). Never suspended by the
+   * page: an iPhone will not resume() a context outside a gesture, so a suspend()+resume() left the sound off for good
+   * ("미래 오자마자 소리 사라짐", 8f7b4d3). Only resume(); if the context is still not running, the next tap anywhere
+   * wakes it (useSound's gesture handler → wakeOnTap, with claimPlayback for the patch's own context).
    */
-  recoverOutput(): void {
+  recoverOutput(why: string): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state === "closed") return;
+    if (this.waking) return;
     this.recoveries++;
-    void ctx.suspend().then(() => ctx.resume()).catch(() => {});
+    const from = ctx.state;
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      this.waking = false;
+      if (ctx.state !== "running") this.needsTap = true;
+      this.recoverLog.push(`${why} ${from}→${ctx.state}${this.needsTap ? " tap" : ""}`);
+    };
+    if (from === "running") return done(); // (nothing a resume() can do; the tap's claimPlayback re-asks for playback)
+    // (an iPhone may leave a resume() outside a gesture pending, neither kept nor refused: judged after 1.5 s)
+    this.waking = true;
+    void ctx.resume().then(done, done);
+    setTimeout(done, 1500);
+  }
+  private waking = false;
+
+  /** From a gesture (useSound): the wake a stall left waiting (needsTap). */
+  wakeOnTap(): void {
+    const ctx = this.ctx;
+    if (!this.needsTap || !ctx || ctx.state === "closed") return;
+    this.needsTap = false;
+    const from = ctx.state;
+    const done = () => this.recoverLog.push(`tap ${from}→${ctx.state}`);
+    if (from === "running") done();
+    else void ctx.resume().then(done, done);
   }
   /** Whether the NoiseCraft patch is joined, and how (one context / its stream). */
   get ncPath(): "one context" | "stream" | "none" {
