@@ -19,6 +19,8 @@
  * Korean lines use the pixel face `.hud-ko` (globals.css). Mount it with key = sessionNo: a new visitor, a new record.
  */
 
+import { BIRTH_WAIT_MS, birthReady } from "./birth";
+import { rememberPlayHome } from "./PlayHome";
 import { VT323 } from "next/font/google";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -276,6 +278,8 @@ export function SessionHud({
   // still show the last 5)
   const [log] = useState(() => new WitnessLog(newLook() ? { ...DEFAULT_WITNESS, tales: true, builtOnly: true, keep: 40 } : undefined));
   const [watch] = useState(() => new LedgerWatch());
+  // (the gallery and the recording pages lead back here: PlayHome)
+  useEffect(() => rememberPlayHome(), []);
   const lastObs = useRef<Observation | null>(null);
   /** Wall ms the pointer was locked (0 = not locked): the hands reach the keys only then. */
   const lockedAt = useRef(0);
@@ -321,8 +325,25 @@ export function SessionHud({
 
   // 살아가기: into the world, taking the pointer on the way (a click or a key is what the browser wants for that); the
   // keys count only once the name has been up a moment, so a key pressed for the headset does not go straight through
+  // (it begins once the life's place is fixed and the walls' marker relay has answered — birth.ts; nothing to wait for,
+  // at once)
+  const [entering, setEntering] = useState(false);
+  const enterTimer = useRef(0);
+  useEffect(() => () => window.clearInterval(enterTimer.current), []);
   const enterWorld = useCallback(() => {
-    session.beginLife();
+    if (enterTimer.current) return;
+    if (birthReady(session.sessionNo)) session.beginLife();
+    else {
+      const from = Date.now();
+      setEntering(true);
+      enterTimer.current = window.setInterval(() => {
+        if (!birthReady(session.sessionNo) && Date.now() - from < BIRTH_WAIT_MS) return;
+        window.clearInterval(enterTimer.current);
+        enterTimer.current = 0;
+        setEntering(false);
+        session.beginLife();
+      }, 100);
+    }
     if (coarse) return;
     const c = document.querySelector("canvas");
     if (c && typeof c.requestPointerLock === "function") void Promise.resolve(c.requestPointerLock()).catch(() => {});
@@ -586,7 +607,7 @@ export function SessionHud({
           <div className="flex items-center justify-center gap-3 text-[26px] text-white">
             {S.live.mine} (<Glyph dots={glyphOf(visitorRef.current.id)} cell={8} playFrom={phaseAt + 100} playEvery={NAME_LOOP_MS} />)
           </div>
-          <button type="button" onClick={enterWorld} className="pointer-events-auto mt-10 border border-white/50 px-6 py-2 text-[20px] text-white/90 outline-none hover:bg-white hover:text-black">
+          <button type="button" onClick={enterWorld} className={`pointer-events-auto mt-10 border border-white/50 px-6 py-2 text-[20px] text-white/90 outline-none hover:bg-white hover:text-black ${entering ? "hud-blink" : ""}`}>
             {S.live.enter}
           </button>
         </Centre>
