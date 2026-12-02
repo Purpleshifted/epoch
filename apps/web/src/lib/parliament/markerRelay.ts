@@ -13,6 +13,8 @@
  * (the walls then go on with the samples, as before).
  */
 
+import { watchExhibition } from "@/components/parliament/useBotServer";
+
 const RELAY = "wss://anthropocene-marker-relay.anthropocene-hesse.workers.dev";
 const ROOM = "dev-redesign";
 /** Walking: a line this often. Standing still: KEEP_SENDING_MS, so the wall knows they are still there. */
@@ -31,6 +33,16 @@ export function relayOn(): boolean {
   } catch {
     return true;
   }
+}
+
+/**
+ * WHETHER THIS PAGE MAY SEND (2026-12-02). A preview and a ?watch=1 page join the exhibition's world to look only
+ * (useBotServer READ_ONLY_PREVIEW / watchExhibition) and have its epoch, so the walls took what they sent here: the
+ * relay as first brought back (b3fdc1e, bce8b89) let a test page put a light column and seed heads on the show's wall.
+ * They may listen; they never send.
+ */
+function relaySends(): boolean {
+  return relayOn() && !watchExhibition();
 }
 
 /** A socket still opening after this is given up for a new one. */
@@ -151,14 +163,14 @@ let lastZ = NaN;
 /** Before the life (the personal view, from the notices on): the link made, or made again, until it answers. */
 export function relayEnsure(): void {
   if (!phone) {
-    if (!relayOn()) return;
+    if (!relaySends()) return;
     phone = open("phone");
   }
   if (!phone.ready()) phone.ensure();
 }
 /** The relay has answered this phone (or is switched off: nothing to wait for). */
 export function relayReady(): boolean {
-  return !relayOn() || (!!phone && phone.ready());
+  return !relaySends() || (!!phone && phone.ready());
 }
 
 /** Seed heads waiting for an open socket (a few at most; sent on the next tick). */
@@ -184,7 +196,7 @@ function flushSeeds(w: WebSocket): void {
 export function relaySeed(e: { id: string; o: string; r: string; x: number; z: number; s: number; w?: number; to?: string; seed?: number }, epochMs: number): void {
   if (!EVENT_ID.test(e.id) || !VISITOR_ID.test(e.o) || !(epochMs > 0)) return;
   if (!phone) {
-    if (!relayOn()) return;
+    if (!relaySends()) return;
     phone = open("phone");
   }
   const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -202,7 +214,7 @@ export function relaySeed(e: { id: string; o: string; r: string; x: number; z: n
 export function relaySend(o: string, x: number, z: number, s: number, epochMs: number): void {
   if (!VISITOR_ID.test(o) || !(epochMs > 0) || !Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(s)) return;
   if (!phone) {
-    if (!relayOn()) return;
+    if (!relaySends()) return;
     phone = open("phone");
   }
   const now = performance.now();
