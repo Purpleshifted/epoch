@@ -36,6 +36,12 @@ export const PARLIAMENT_MODULES: NoiseCraftModule[] = [
   { id: "traces", name: "traces (GateSeq 이름으로: 나·이웃들의 리듬 셀, 행 = 사람)" },
 ];
 
+/** The diagnostics' tap (?diag=1, diag.ts): each message to and from the embed, by type; null otherwise. */
+let ncTap: ((dir: "out" | "in", type: string, message: Record<string, unknown> | null) => void) | null = null;
+export function setNcTap(fn: typeof ncTap): void {
+  ncTap = fn;
+}
+
 export class NoiseCraftBridge {
   private iframe: HTMLIFrameElement | null = null;
   private messageHandler: ((e: MessageEvent) => void) | null = null;
@@ -166,6 +172,7 @@ export class NoiseCraftBridge {
   private handleMessage(e: MessageEvent): void {
     const d = e.data as { type?: string; status?: string; nodeId?: string; pulseTime?: number } | null;
     if (!d || typeof d !== "object" || !this.iframe || e.source !== this.iframe.contentWindow) return;
+    ncTap?.("in", String(d.type ?? "?"), null);
     switch (d.type) {
       case "noiseCraft:projectLoaded":
         this._loaded = true;
@@ -285,6 +292,7 @@ export class NoiseCraftBridge {
   }
 
   postMessage(message: Record<string, unknown>): void {
+    ncTap?.("out", String(message.type ?? "?"), message);
     try {
       this.iframe?.contentWindow?.postMessage(message, "*");
     } catch {

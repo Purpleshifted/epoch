@@ -70,6 +70,7 @@ import {
 import { announcePersonalOpen } from "@/lib/sound/personalOpen";
 import { recordingPageUrl } from "@/lib/sound/recordingUpload";
 import { CELL_SIZE } from "@/lib/stratum/field";
+import { diagOn, startDiag } from "./diag";
 
 const FOG_COLOR = "#01020a";
 /** No sound (V1): nothing to record. */
@@ -477,6 +478,8 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
   const v2 = () => isV2;
   // V2: while the player view is up the page answers only to the piece (no selection, zoom, scroll, menus)
   usePageLock(isV2);
+  // (?diag=1 only: the page reports its frames, spans, sound and future to /api/diag — diag.ts; nothing otherwise)
+  useEffect(() => (diagOn() ? startDiag() : undefined), []);
   const witnessRef = useRef<Observation | null>(null);
   // who this life's visitor is, as soon as they exist (the name screen comes before any reading of the world)
   const visitorRef = useRef<Visitor | null>(null);

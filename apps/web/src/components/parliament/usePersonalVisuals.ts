@@ -29,6 +29,7 @@ import { useBaseKnobs } from "./labKnobsBase";
 import { useBotPresentKnobs } from "./labKnobsBotPresent";
 import { useScanPresentKnobs, type LogLeftStyle } from "./labKnobsScanPresent";
 import { futurePhone, phoneLite } from "./futureLayer";
+import { diagOn, diagShared } from "./diag";
 
 export type Look = "brutal" | "soft";
 export type GrassStyle = "field" | "dither" | "squares" | "dots";
@@ -355,5 +356,8 @@ export function usePersonalVisuals(): PersonalVisuals {
     () => (phone ? { maxDpr: c.phoneMaxDpr, maxFps: c.phoneMaxFps } : { maxDpr: c.maxDpr, maxFps: c.maxFps }),
     [phone, c.maxDpr, c.maxFps, c.phoneMaxDpr, c.phoneMaxFps],
   );
+  useEffect(() => {
+    if (diagOn()) diagShared.frame = frame;
+  }, [frame]);
   return { look: c.look, footprint: c.footprint, card, grass, marks, street, frame };
 }
