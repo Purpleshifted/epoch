@@ -274,6 +274,8 @@ function migrateSaved(key: string, m: SavedMigration): void {
  */
 const savers = new Map<string, (get: (path: string) => unknown) => void>();
 const reloaders = new Map<string, () => void>();
+/** What a group does right before it is saved (onGroupSave). */
+const beforeSave = new Map<string, () => void>();
 /** …and how a set of values brought in from elsewhere is put on a root's knobs (applyValues): how many it took. */
 const appliers = new Map<string, (values: Record<string, unknown>) => number>();
 /** Every registered root of the group `root` belongs to (the group itself and the folders inside it that keep their
@@ -393,6 +395,7 @@ export function savable<S extends object>(root: string, schema: S, legacy: reado
     return { took, misfit };
   });
   savers.set(root, (get) => {
+        beforeSave.get(root)?.();
         if (defaultsOnly) {
           showNote("기본값 모드 (?presets=default): 저장하지 않음", false);
           return;
@@ -478,6 +481,24 @@ export function applyValues(top: string, values: Record<string, unknown>): numbe
 /** …and back to what is saved for the group (its reload row). */
 export function reloadSaved(top: string): void {
   for (const r of groupOf(top)) reloaders.get(r)?.();
+}
+/** …and its save from code, as if its save row were pressed (this browser and the server). */
+export function saveGroup(top: string): void {
+  const get = (path: string) => levaStore.get(path);
+  for (const r of groupOf(top)) savers.get(r)?.(get);
+}
+/** Called right before `root` is saved, by its save row or by code: the knobs are brought to what they stand for (the
+ *  wall's view is read from the camera). Returns the way to take it off. */
+export function onGroupSave(root: string, fn: () => void): () => void {
+  beforeSave.set(root, fn);
+  return () => {
+    if (beforeSave.get(root) === fn) beforeSave.delete(root);
+  };
+}
+/** The storage key a group's saved values live under on this page (another tab of this browser hears a save of it as a
+ *  `storage` event). */
+export function savedKeyOf(root: string): string {
+  return storageKey(root);
 }
 
 // ── THE SERVER (the artist, 2026-10-30): "save in Leva should send the value to the DB, and the exhibition should use
