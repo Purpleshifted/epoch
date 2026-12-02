@@ -72,7 +72,7 @@ import { AnswerBurst, ConcreteLines, ConcreteOutline, OtherDots, type BurstAt, t
 import { PathLines } from "./PathLines";
 import { useTicker } from "./useTicker";
 import { blockFrameFor, botServerOn, livingBotsNear, useVisitorLink, watchCentre } from "./useBotServer";
-import { relaySend } from "@/lib/parliament/markerRelay";
+import { relaySeed, relaySend } from "@/lib/parliament/markerRelay";
 import { onLifeEvent } from "./lifeEvents";
 import { onSolo } from "./daydreamSolo";
 import { learnWords, newWordMotifOf } from "@/lib/parliament/glyph";
@@ -396,6 +396,8 @@ export function RoleField({
       myEvents.current.push(e);
       toServer(e, epochMs.current);
     }
+    // (my answer's seed head to the walls on other machines — the bot server keeps no words: markerRelay.ts)
+    if (o === me.current.id && k === "s" && botServerOn()) relaySeed(e, epochMs.current);
   };
 
   // ── emit presence and mirror to localStorage: world clock (worldClock.ts, may run faster than the wall clock) for
