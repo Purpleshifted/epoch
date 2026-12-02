@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { glyphOf, individualNo, plateSize, plateSvg, type PlateInput, type PlateOrient, type PlateTheme } from "@/lib/parliament";
 import { qrModules } from "@/lib/qr";
+import { usePlayHome } from "./PlayHome";
 
 interface Life {
   id: string;
@@ -33,6 +34,7 @@ const WORDS = {
     title: "갤러리",
     count: (n: number, more: boolean) => `게시된 삶 ${n}${more ? "+" : ""}`,
     back: "돌아가기",
+    play: "플레이 화면으로",
     loading: "불러오는 중…",
     empty: "아직 게시된 삶이 없습니다.",
     failed: "갤러리를 불러오지 못했습니다.",
@@ -48,6 +50,7 @@ const WORDS = {
     title: "Gallery",
     count: (n: number, more: boolean) => `${n}${more ? "+" : ""} lives posted`,
     back: "Back",
+    play: "Back to the experience",
     loading: "Loading…",
     empty: "No life has been posted yet.",
     failed: "Could not load the gallery.",
@@ -84,9 +87,11 @@ const recPath = (url: string | null): string | null => {
 
 export default function LivesGallery({ lang = "ko", venue, back }: { lang?: Lang; venue?: string; back?: string }) {
   const W = WORDS[lang];
-  const kiosk = venue === "gallery";
+  /** Where a laptop plays (PlayHome): the way back, and the gallery machine known, though the address lost both. */
+  const play = usePlayHome();
+  const kiosk = venue === "gallery" || (!!play && /[?&]venue=gallery(&|$)/.test(play));
   /** The experience this gallery returns to. */
-  const home = safeBack(back) ?? `/exhibition/personal?${kiosk ? "venue=gallery&" : ""}lang=${lang}`;
+  const home = safeBack(back) ?? play ?? `/exhibition/personal?${kiosk ? "venue=gallery&" : ""}lang=${lang}`;
   const [lives, setLives] = useState<Life[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [more, setMore] = useState(false);
@@ -117,7 +122,7 @@ export default function LivesGallery({ lang = "ko", venue, back }: { lang?: Lang
   }, [load]);
 
   const goBack = () => {
-    if (!safeBack(back) && !kiosk && window.history.length > 1) window.history.back();
+    if (!safeBack(back) && !play && !kiosk && window.history.length > 1) window.history.back();
     else window.location.replace(home);
   };
 
@@ -141,13 +146,13 @@ export default function LivesGallery({ lang = "ko", venue, back }: { lang?: Lang
   return (
     <main className="min-h-[100dvh] bg-black px-4 pb-16 pt-6 text-[14px] leading-[1.45] text-white" style={{ fontFamily: "GalmuriMono11, monospace" }}>
       <div className="mx-auto w-full max-w-[72rem]">
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="sticky top-0 z-40 flex items-baseline justify-between gap-4 bg-black py-2">
           <div className="flex items-baseline gap-4">
             <h1 className="text-[24px] font-normal">{W.title}</h1>
             {state === "ready" && <span className="text-[#8c8c8c]">{W.count(lives.length, more)}</span>}
           </div>
           <button type="button" onClick={goBack} className="min-h-[44px] border border-white/40 px-4 text-white/80 outline-none">
-            {W.back}
+            {play ? W.play : W.back}
           </button>
         </div>
         {from && <div className="mt-1 text-[12px] text-[#8c8c8c]">{W.preview}</div>}

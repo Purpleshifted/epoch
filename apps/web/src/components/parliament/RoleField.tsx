@@ -71,8 +71,9 @@ import { personWhere, peoplePaper } from "./peopleWhere";
 import { AnswerBurst, ConcreteLines, ConcreteOutline, OtherDots, type BurstAt, type MarksData } from "./Marks";
 import { PathLines } from "./PathLines";
 import { useTicker } from "./useTicker";
-import { blockFrameFor, botServerOn, livingBotsNear, useVisitorLink, watchCentre } from "./useBotServer";
-import { relaySeed, relaySend } from "@/lib/parliament/markerRelay";
+import { birth } from "./birth";
+import { blockFrameFor, botServerOn, livingBotsNear, lookFrom, useVisitorLink, watchCentre } from "./useBotServer";
+import { relayEnsure, relaySeed, relaySend } from "@/lib/parliament/markerRelay";
 import { onLifeEvent } from "./lifeEvents";
 import { onSolo } from "./daydreamSolo";
 import { learnWords, newWordMotifOf } from "@/lib/parliament/glyph";
@@ -233,6 +234,10 @@ export function RoleField({
   const aliveN = useRef(0);
   /** `?seat=random`: the life keeps its random seat in the window (no moving beside the bots) — for comparing. */
   const seatRandomOnly = useRef(typeof window !== "undefined" && new URLSearchParams(window.location.search).get("seat") === "random");
+  /** The life's name was up (its seat is taken then); when the seat was first looked for; when the life began (wall ms). */
+  const named = useRef(false);
+  const asked = useRef(0);
+  const liveSince = useRef(0);
   /** My own samples, in time order (what the ledger reads; a life is a few hundred). */
   const myEvents = useRef<PEvent[]>([]);
   const ledgerMs = useRef(0);
@@ -420,27 +425,51 @@ export function RoleField({
         rejoined.current = true;
       }
     }
-    // BORN WHERE THE BOTS ARE (the artist, 2026-11-22: "봇이 어느 정도 있는 시간대면 좋겠는데. 무작위로"): the server tells
-    // a phone what is written near its visitor only once it has had a sample of them — so the life begins at its
-    // random seat, and a few seconds into it, once the live stream of the bots near has run for a moment, it is seated
-    // again beside one of them (rise.ts herdSeatOffset: a random one of the living bots near, within ±20 s). Once per
-    // world; with no bot near within 8 s the random seat stays. The first few samples stand at the random seat.
-    if (!seatRandomOnly.current && me.current.seatEpoch === epochMs.current && me.current.herdEpoch !== epochMs.current && (!lifeRef || lifeRef.current.phase === "live")) {
-      // (the first message is the world round the visitor as it was — its bots may be long gone: only what came after
-      // it, in the last 3 s, is living; so the reading waits past that message)
-      const near = livingBotsNear(3000);
-      const listened = near.since > 0 ? wall - near.since : 0;
-      if (listened >= 4500) {
-        const b = blockFrameFor(epochMs.current);
-        const off = b && near.bots.length ? herdSeatOffset(b.frame, b.gone, live.current.lifeSec, near.bots.map((q) => q.s), me.current.rand, me.current.rand2) : null;
-        if (off !== null) {
-          me.current.offset = off;
-          me.current.seat = "herd";
-          me.current.herdEpoch = epochMs.current;
-          rejoined.current = true;
-        } else if (listened >= 8000) me.current.herdEpoch = epochMs.current;
+    // BORN WHERE THE BOTS ARE (the artist, 2026-11-22: "봇이 어느 정도 있는 시간대면 좋겠는데. 무작위로") AND FIXED BY THE
+    // NAME (2026-12-02: "멜로디 배정되는 순간 내 플레이 위치도 확정되게" — it was decided 4.5–8 s INTO the life, so the
+    // marker jumped). From the notices on the server is told where the life will begin (lookFrom), so the bots near are
+    // already heard when the name comes up; the seat is taken then — beside one of the living bots near (rise.ts
+    // herdSeatOffset), or the random seat when there is none — and never moves once the life has begun. Until it is
+    // taken nothing of the visitor is sent or drawn (holdPresence).
+    const phase = lifeRef?.current.phase ?? "live";
+    if (botServerOn()) {
+      const m = me.current;
+      if (phase !== "idle" && phase !== "ended") {
+        if (phase !== "live") relayEnsure(); // (in the life the link keeps itself, at its own pace)
+        lookFrom(m.id, playerPosRef.current.x, playerPosRef.current.z);
       }
+      if (phase === "name") named.current = true;
+      const seated = m.seatEpoch === epochMs.current;
+      const b = blockFrameFor(epochMs.current);
+      if (seated && m.herdEpoch !== epochMs.current && (phase === "name" || phase === "live")) {
+        const near = livingBotsNear(3000);
+        const listened = near.since > 0 ? wall - near.since : 0;
+        if (asked.current === 0) asked.current = wall;
+        // (the first message is the world round the visitor as it was — its bots may be long gone: only what came
+        // after it, in the last 3 s, is living; so the reading waits past that message)
+        const off = !seatRandomOnly.current && listened >= 4500 && b && near.bots.length ? herdSeatOffset(b.frame, b.gone, live.current.lifeSec, near.bots.map((q) => q.s), m.rand, m.rand2) : null;
+        if (off !== null) {
+          m.offset = off;
+          m.seat = "herd";
+          rejoined.current = true;
+        }
+        // (no bot near, nothing heard in time, or the life has begun after its name: the random seat stays)
+        if (off !== null || seatRandomOnly.current || listened >= 6000 || wall - asked.current >= 6000 || (phase === "live" && named.current)) m.herdEpoch = epochMs.current;
+      }
+      // (a name left up a while: the life must still end under the block's top — set before anything of it is sent)
+      if (phase === "live" && liveSince.current === 0) {
+        liveSince.current = wall;
+        const top = seated && b ? blockSeatOffset(b.frame, b.gone, live.current.lifeSec, 1) : null;
+        if (top !== null && m.offset > top) {
+          m.offset = top;
+          rejoined.current = true;
+        }
+      }
+      birth.no = sessionNo ?? 0;
+      birth.seated = m.seatEpoch === epochMs.current && m.herdEpoch === epochMs.current;
     }
+    // (a life begun before its seat was known — no server yet, or a page without the notices — leaves nothing until it is)
+    const holdPresence = botServerOn() && phase === "live" && !birth.seated && wall - liveSince.current < 10_000;
     const { role: myRole, botCount: nBots, botRole: theirRole, botFlock: flock, sampleSec, cfg: foldCfg, fold: theFold } = live.current;
     // V2: bots walk where others walked (bundling) and around buildings (detour)
     const flow = foldCfg.flow?.enabled ? foldCfg.flow : null;
@@ -468,7 +497,7 @@ export function RoleField({
     };
     // THE MARKER'S QUICK WAY (markerRelay.ts, 2026-12-02): where I stand, to the walls 8 times a second while I walk —
     // the record's samples below go on as before
-    if (botServerOn() && (!lifeRef || lifeRef.current.phase === "live")) {
+    if (botServerOn() && phase === "live" && !holdPresence) {
       const pp = playerPosRef.current;
       relaySend(me.current.id, pp.x, pp.z, sessionSeconds(now, epochMs.current, me.current.offset), epochMs.current);
     }
@@ -484,7 +513,7 @@ export function RoleField({
       const actors: Actor[] = [];
       // the visitor is only where they stand NOW: after a freeze their missed samples are not backfilled;
       // V2: and only while their session is live (before the role is drawn, and after the end, they leave nothing)
-      const present = !lifeRef || lifeRef.current.phase === "live";
+      const present = phase === "live" && !holdPresence;
       if (present && now - w < period * 1.5) actors.push({ o: me.current.id, r: myRole, x: p.x, z: p.z, s: sessionSeconds(w, epochMs.current, me.current.offset) });
       for (let i = 0; i < nBots; i++) actors.push(steer(botActor(i, theirRole === "mixed" ? SESSION_ROLES[i % SESSION_ROLES.length] : theirRole, w, botStartMs.current, epochMs.current, me.current.offset, flock), i, w));
       for (const a of actors) emit(a.o, a.r, "p", a.x, a.z, a.s);

@@ -47,6 +47,7 @@ import {
   STEEL,
   clearWorld,
   currentEpochKey,
+  timeRate,
   worldNow,
   MAX_TIME_RATE,
   MIN_TIME_RATE,
@@ -4102,6 +4103,7 @@ function Markers({
       const p = latest.get(e.o);
       if (!p || e.s >= p.s) latest.set(e.o, e);
     }
+    const relayed = new Map<string, number>();
     // THE RELAY (markerRelay.ts, 2026-12-02 — "중계 당장 받아와"): a place heard from a person in the last 2 s, in
     // this world, is their newest — 8 times a second while they walk, so the column follows them and never waits on
     // the record's one sample a second
@@ -4109,9 +4111,16 @@ function Markers({
       const epochNow = Number(currentEpochKey());
       const tNow = performance.now();
       for (const [o, h] of heardPlaces) {
-        if (tNow - h.at > 2000 || h.e !== epochNow) continue;
+        // (whatever its height: a sample left higher in the record — an earlier seat — hid the place just heard, and the
+        // marker did not come; 2026-12-02. After a gap the record's newer sample takes it on, if it is a later one of
+        // the same seat)
+        const gap = tNow - h.at;
+        if (gap > VISITOR_HOLD_SEC * 1000 || h.e !== epochNow) continue;
         const p = latest.get(o);
-        if (!p || h.s >= p.s) latest.set(o, { id: `relay:${o}`, o, r: p?.r ?? "worker", k: "p", x: h.x, z: h.z, s: h.s });
+        const on = p ? p.s - h.s : 0;
+        if (gap > 2000 && p && on > 0 && on <= 3 + (gap / 1000) * Math.max(1, timeRate())) continue;
+        relayed.set(o, h.at);
+        latest.set(o, { id: `relay:${o}`, o, r: p?.r ?? "worker", k: "p", x: h.x, z: h.z, s: h.s });
       }
     }
     const now = performance.now();
@@ -4123,6 +4132,8 @@ function Markers({
       const prev = seen.current.get(id);
       // owners that were already stored when this view opened count as stale until they send a newer sample
       if (!prev || e.s > prev.s) seen.current.set(id, { s: e.s, at: firstScan && !prev ? -1e12 : now });
+      const heard = relayed.get(id);
+      if (heard !== undefined) seen.current.set(id, { s: e.s, at: heard });
       const at = seen.current.get(id)!.at;
       // A VISITOR HOLDS THROUGH A GAP (the artist, 2026-12-02, at the show: "중간에 사라지는데?"). A personal view sends
       // its place once a second through the bot server; the wall dropped it after `holdSec` (her 6 s) without a new one,

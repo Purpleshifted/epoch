@@ -401,6 +401,17 @@ export function watchExhibition(): boolean {
   return new URLSearchParams(window.location.search).get("watch") === "1";
 }
 
+/**
+ * WHERE A LIFE WILL BEGIN, SAID BEFORE IT BEGINS (the artist, 2026-12-02: "멜로디 배정되는 순간 내 플레이 위치도
+ * 확정되게"). The server tells a phone what is written near its visitor once it has a place for it. A line with a place
+ * and no id gives it that and writes nothing (it adds only events with an id): the bots near are heard during the
+ * notices, so the seat beside them is known by the name. Sent once on each connection.
+ */
+let visitorPlace: { o: string; x: number; z: number } | null = null;
+export function lookFrom(o: string, x: number, z: number): void {
+  visitorPlace = { o, x, z };
+}
+
 export function useVisitorLink(active: boolean, log: EventLog): (e: PEvent, epochMs: number) => void {
   const queue = useRef<{ e: PEvent; epochMs: number }[]>([]);
   useEffect(() => {
@@ -408,6 +419,8 @@ export function useVisitorLink(active: boolean, log: EventLog): (e: PEvent, epoc
     let gone = false, tries = 0, retry = 0;
     let ws: WebSocket | null = null;
     let epoch = 0;
+    let placeSaid = false;
+    visitorPlace = null;
     const watch = watchExhibition();
     // (watching, the whole world comes once, right after the hello: what comes while this tab's own world is still
     // ending is HELD, not dropped — and the wait gives up after 4 s, as the wall's link does)
@@ -456,6 +469,10 @@ export function useVisitorLink(active: boolean, log: EventLog): (e: PEvent, epoc
       ws = sock;
       sock.onopen = () => {
         tries = 0;
+        // (a new connection's first message is the world as it was: the bots living now are counted from it)
+        placeSaid = false;
+        nearBots.clear();
+        nearSince = 0;
       };
       sock.onmessage = (m) => {
         let d: { t?: string; epochMs?: number; serverNow?: number; clock?: { r: number; v: number; rate: number } };
@@ -544,7 +561,12 @@ export function useVisitorLink(active: boolean, log: EventLog): (e: PEvent, epoc
         }
         return;
       }
-      if (!q.length || !ws || ws.readyState !== WebSocket.OPEN || !epoch) return;
+      if (!ws || ws.readyState !== WebSocket.OPEN || !epoch) return;
+      if (visitorPlace && !placeSaid) {
+        placeSaid = true;
+        ws.send(JSON.stringify({ t: "people", events: [visitorPlace] }));
+      }
+      if (!q.length) return;
       const events = q.filter((x) => x.epochMs === epoch).map((x) => x.e);
       q.length = 0;
       if (events.length) ws.send(JSON.stringify({ t: "people", events }));

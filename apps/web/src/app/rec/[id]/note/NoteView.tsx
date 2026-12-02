@@ -46,7 +46,7 @@ export default function NoteView({ id }: { id: string }) {
   const lang = note?.lang ?? "ko";
   const W = SHEET_WORDS[lang];
   return (
-    <Sheet>
+    <Sheet lang={lang}>
       <SheetHead lang={lang} me={note?.me ?? (RECORDING_ID.test(id) ? id : "")} at={note?.endedAt || startedAt} extra={W.note} />
       {state === "loading" && <div className="text-[#6b6b66]">{W.loading}</div>}
       {state === "missing" && <div>{W.noNote}</div>}
