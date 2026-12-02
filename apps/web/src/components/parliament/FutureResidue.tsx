@@ -29,7 +29,7 @@
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { DEFAULT_BOXES, DEFAULT_DENSITY, DEFAULT_PATH, DEFAULT_VARIETY, DensityField, NO_PATHS, type BoxConfig, type DensityConfig, type EventLog } from "@/lib/parliament";
+import { DEFAULT_BOXES, DEFAULT_DENSITY, DEFAULT_PATH, DEFAULT_VARIETY, DensityField, NO_PATHS, type BoxConfig, type DensityConfig, type EventLog, type PEvent } from "@/lib/parliament";
 import { futurePresence, type PresenceConfig, type PresenceResult } from "@/lib/parliament/futurePresence";
 import { excavatorsAt, type Excavator } from "@/lib/parliament/excavators";
 import { wrapDelta } from "@/lib/parliament/world";
@@ -838,6 +838,13 @@ function makePoints(): THREE.Points {
   return pts;
 }
 
+/** What arrived in the log since, given to the reading's worker (presence.worker.ts). */
+function feedPresence(W: { worker: Worker; fed: number }, all: readonly PEvent[]): void {
+  if (W.fed >= all.length) return;
+  W.worker.postMessage({ t: "add", events: all.slice(W.fed) });
+  W.fed = all.length;
+}
+
 /** An object's geometry swapped (a plain function on the object: the swap below). */
 function putGeometry(o: THREE.Object3D, g: THREE.BufferGeometry): void {
   (o as THREE.Points).geometry = g;
@@ -1261,6 +1268,20 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
   const streaks = useRef<THREE.Mesh | null>(null);
   const ghosts = useRef<THREE.Points[]>([]);
   const field = useRef<{ f: DensityField; dens: DensityConfig | null; version: unknown; fed: number; drops: number } | null>(null);
+  /** THE SAME FIELD IN A WORKER (presence.worker.ts, 2026-12-02): the reading's question asked there, not on the page;
+   *  `pending` the reading asked, `got` its answer. Without a worker (or if it fails) the field above, as before. */
+  const pw = useRef<{
+    worker: Worker;
+    dens: DensityConfig | null;
+    version: unknown;
+    drops: number;
+    fed: number;
+    seq: number;
+    pending: number;
+    asked: { kMe: number; tRead: number } | null;
+    got: { K: number; r: PresenceResult; mine: Float64Array; ms: number } | null;
+  } | null>(null);
+  const pwFailed = useRef(typeof Worker === "undefined");
   const st = useRef({ timer: 10, pool: null as Pool | null, states: new Map<string, PartState>(), tapFrame: -1, present: false, obs: null as Excavator | null, pass: null as null | { x: number; z: number; fx: number; fz: number; t0: number }, streakHead: 0, streakFilled: 0, streakUntil: 0, layerT: 0, ghostHead: 0, ghostBorn: new Array<number>(GHOSTS).fill(-1e9), ghostKill: 0, pressSeen: residuePress.count, pressUntil: 0, releaseAt: 0, lastArrive: -1e9, lastGaze: -1e9, traceSaid: false, mine: new Set<number>(), mineAt: -1e9, lines: [] as { kind: "gaze" | "found" | "trace"; id: string }[], lastLine: -1e9, dtAvg: 0, dtBest: 0, readMs: 0, layerMs: 0, every: NaN, layer: NaN, thin: 1, job: null as ReadingJob | null });
   // (the pool's two sets of arrays, and the staged GPU arrays: made the first time a reading runs)
   const bufs = useRef<[PoolBuf, PoolBuf] | null>(null);
@@ -1287,6 +1308,8 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
       futureInk.active = false;
       residueMeet.last = null;
       back.current?.dispose();
+      pw.current?.worker.terminate();
+      pw.current = null;
       (uploader.current?.material as THREE.Material | undefined)?.dispose();
       for (const o of [pts.current, streaks.current, ...ghosts.current]) {
         if (!o) continue;
@@ -1337,13 +1360,44 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
 
     // THE FIELD: this view's log through the wall's density rule, fed a little every frame (as FuturePresence)
     const dcfg = visitorWorld.density ?? FALLBACK_DENSITY;
-    let h = field.current;
-    if (!h || h.dens !== visitorWorld.density || h.version !== visitorWorld.version || h.drops !== log.drops) h = field.current = { f: new DensityField(dcfg), dens: visitorWorld.density, version: visitorWorld.version, fed: 0, drops: log.drops };
     const all = log.all();
-    if (h.fed < all.length) {
-      const to = Math.min(all.length, h.fed + FEED_PER_FRAME);
-      for (let i = h.fed; i < to; i++) h.f.add(all[i]);
-      h.fed = to;
+    // (in the worker: made anew as the field above would be, and given what arrived since — all of it at once, there)
+    let W = pw.current;
+    if (!pwFailed.current) {
+      try {
+        if (!W || W.dens !== visitorWorld.density || W.version !== visitorWorld.version || W.drops !== log.drops) {
+          W?.worker.terminate();
+          const worker = new Worker(new URL("./presence.worker.ts", import.meta.url), { type: "module" });
+          const w0: NonNullable<typeof pw.current> = { worker, dens: visitorWorld.density, version: visitorWorld.version, drops: log.drops, fed: 0, seq: 0, pending: 0, asked: null, got: null };
+          W = pw.current = w0;
+          worker.onmessage = (e: MessageEvent<{ t: string; id: number; K: number; r: PresenceResult; mine: Float64Array; ms: number }>) => {
+            if (pw.current !== w0 || e.data.t !== "read" || e.data.id !== w0.pending) return;
+            w0.got = { K: e.data.K, r: e.data.r, mine: e.data.mine, ms: e.data.ms };
+            w0.pending = 0;
+          };
+          worker.onerror = () => {
+            pwFailed.current = true;
+            worker.terminate();
+            if (pw.current === w0) pw.current = null;
+          };
+          worker.postMessage({ t: "init", cfg: dcfg });
+        }
+        feedPresence(W, all);
+      } catch {
+        pwFailed.current = true;
+        pw.current?.worker.terminate();
+        pw.current = null;
+      }
+      W = pw.current;
+    }
+    let h = field.current;
+    if (!W) {
+      if (!h || h.dens !== visitorWorld.density || h.version !== visitorWorld.version || h.drops !== log.drops) h = field.current = { f: new DensityField(dcfg), dens: visitorWorld.density, version: visitorWorld.version, fed: 0, drops: log.drops };
+      if (h.fed < all.length) {
+        const to = Math.min(all.length, h.fed + FEED_PER_FRAME);
+        for (let i = h.fed; i < to; i++) h.f.add(all[i]);
+        h.fed = to;
+      }
     }
 
     // THE OBSERVERS: the future's walkers (a pure function of the world's clock), or the test scene's one
@@ -1580,15 +1634,24 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
       s.ghostHead = (s.ghostHead + 1) % GHOSTS;
     };
     // A NEW LAYER: every point where the reading puts it, off by a scan's error drawn anew
+    // (only the parts found — the only ones that can show: a part not found draws nothing — laid anew, and only their
+    // ranges uploaded; until 2026-12-02 every point of the pool, 110 000–200 000 with her values, every layer while the
+    // future was there — the frame it came held 80–100 ms on a laptop's dev build)
     const layNew = (pool0: Pool) => {
       const fp = A("position").array as Float32Array, J = [L.kinds.part.jitter, L.kinds.leaf.jitter, L.kinds.stem.jitter];
-      for (let i = 0; i < pool0.n; i++) {
-        const j = Math.max(0, J[Math.round(pool0.kind[i])] ?? 0);
-        for (let c = 0; c < 3; c++) fp[i * 3 + c] = pool0.pos[i * 3 + c] + (j > 0 ? (Math.random() * 2 - 1) * j : 0);
+      const laid: number[] = [];
+      for (const p of pool0.parts) {
+        const ps = s.states.get(p.key);
+        if (!ps || !(ps.found > 0)) continue;
+        for (let i = p.i0; i < p.i1; i++) {
+          const j = Math.max(0, J[Math.round(pool0.kind[i])] ?? 0);
+          for (let c = 0; c < 3; c++) fp[i * 3 + c] = pool0.pos[i * 3 + c] + (j > 0 ? (Math.random() * 2 - 1) * j : 0);
+        }
+        laid.push(p.i0, p.i1);
       }
+      if (!laid.length) return;
       const a = A("position");
-      a.clearUpdateRanges();
-      a.addUpdateRange(0, pool0.n * 3);
+      for (const [i0, i1] of mergeRanges(laid)) a.addUpdateRange(i0 * 3, (i1 - i0) * 3);
       a.needsUpdate = true;
     };
 
@@ -1621,12 +1684,31 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
     // frame swaps them in (copies); what changed meanwhile (found, let go) is staged again then. The pool shown runs on
     // untouched until the swap.
     const budgetEnd = performance.now() + READ_BUDGET_MS;
-    if (!s.job && s.timer >= s.every && h.fed >= all.length && sNow > 0) {
+    // (the pool built from an answer — the page's own, or the worker's when it comes)
+    const startJob = (r: PresenceResult, K: number, kMe: number, tRead: number, tLatest: number, tFp: number) => {
+      if (!bufs.current) bufs.current = [poolBuf(), poolBuf()];
+      const B2 = bufs.current;
+      const buf = s.pool && s.pool.pos === B2[0].pos ? B2[1] : B2[0];
+      s.job = { gen: buildPoolSteps(r, cfg.unit, L, buf), pool: null, keys: null, carried: false, partI: 0, snap: null, ready: false, up: null, frames: 0, spent: tFp - tRead, K, kMe, ms: r.ms, phases: { latest: tLatest - tRead, presence: tFp - tLatest, pool: 0, carry: 0, stage: 0, swap: 0, worstFrame: tFp - tRead } };
+    };
+    if (W && W.got && W.asked && !s.job) {
+      // (the worker's answer: its time is the worker's — the page spent only this)
+      const g = W.got, a = W.asked;
+      W.got = null;
+      W.asked = null;
+      s.mine.clear();
+      for (const key of g.mine) s.mine.add(key);
+      const tNow = performance.now();
+      startJob(g.r, g.K, a.kMe, tNow, tNow, tNow);
+      markSpan("residue-read-worker", g.ms);
+    }
+    const fedAll = W ? W.fed >= all.length : !!h && h.fed >= all.length;
+    if (!s.job && !(W && (W.pending || W.got)) && s.timer >= s.every && fedAll && sNow > 0) {
       s.timer = 0;
       const tRead = performance.now();
       const kMe = Math.floor(sNow / Math.max(1, dcfg.slotSec));
       let K = kMe;
-      if (cfg.readLatest) {
+      if (!W && h && cfg.readLatest) {
         let kk = -Infinity;
         for (const sd of h.f.seeds()) if (sd.levels) for (const [k, lv] of sd.levels) if (lv >= 1 && k > kk && k <= K) kk = k;
         if (kk !== -Infinity) K = kk;
@@ -1638,15 +1720,18 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
       // (read as far as it can show — 보이는 거리, never past the scanner's reach — and a margin to be found in: what lies
       // beyond is never drawn, and the next reading takes it in as one walks closer)
       const pcfg: PresenceConfig = { band: cfg.band, ruin: cfg.ruin, unit: cfg.unit, radius: Math.min(lidarLook.range, Math.max(1, L.reach)) + 4, maxBuildings: cfg.maxBuildings, strip: cfg.strip, lastSteel: cfg.lastSteel, lastPile: cfg.lastPile, traces: false, surface: cfg.surface * dPart, surfaceCap: Math.round(160 * dUp), surfaceMax: Math.round(Math.min(CAP * 0.75, 60000 * dUp)), wild: cfg.wild };
-      const r = futurePresence(h.f, meRef.current.id, K, kMe, me, pcfg, box);
-      // (the cells the visitor's life built in — a mound or dark earth found on one is what they left: the `trace` line)
-      s.mine.clear();
-      for (const c of h.f.cellsOf(meRef.current.id)) if (c.level >= 1) s.mine.add((c.cx + 32768) * 65536 + (c.cz + 32768));
-      const tFp = performance.now();
-      if (!bufs.current) bufs.current = [poolBuf(), poolBuf()];
-      const B2 = bufs.current;
-      const buf = s.pool && s.pool.pos === B2[0].pos ? B2[1] : B2[0];
-      s.job = { gen: buildPoolSteps(r, cfg.unit, L, buf), pool: null, keys: null, carried: false, partI: 0, snap: null, ready: false, up: null, frames: 0, spent: tFp - tRead, K, kMe, ms: r.ms, phases: { latest: tLatest - tRead, presence: tFp - tLatest, pool: 0, carry: 0, stage: 0, swap: 0, worstFrame: tFp - tRead } };
+      if (W) {
+        // (asked of the worker — presence.worker.ts takes the latest slot and the visitor's cells as this did)
+        W.pending = ++W.seq;
+        W.asked = { kMe, tRead };
+        W.worker.postMessage({ t: "read", id: W.pending, me: meRef.current.id, kMe, readLatest: !!cfg.readLatest, at: { x: me.x, z: me.z }, pcfg, box });
+      } else if (h) {
+        const r = futurePresence(h.f, meRef.current.id, K, kMe, me, pcfg, box);
+        // (the cells the visitor's life built in — a mound or dark earth found on one is what they left: the `trace` line)
+        s.mine.clear();
+        for (const c of h.f.cellsOf(meRef.current.id)) if (c.level >= 1) s.mine.add((c.cx + 32768) * 65536 + (c.cz + 32768));
+        startJob(r, K, kMe, tRead, tLatest, performance.now());
+      }
     }
     // (a new reading goes up only while the future is shown or an observer is near enough to bring it soon — twice the
     // gaze's reach; otherwise the reading waits, and the one put up last is what an arrival shows at once. Readings came
