@@ -23,8 +23,9 @@ import { savable } from "./levaSave";
 
 const GROUP = "미래의 발굴자 (벽)";
 
-/** A visitor whose meeting is drawn by someone else (MeMark's thread, for "me"): no pillar of light for it here. */
-export const wallMeetSkip: { id: string | null } = { id: null };
+/** Visitors whose meeting is drawn by someone else (MeMark's thread — every live visitor is drawn as a "me" since
+ *  2026-12-02): no pillar of light for them here. */
+export const wallMeetSkip: { ids: Set<string> } = { ids: new Set() };
 const MAX_EX = 40;
 const MAX_PILLARS = 16;
 
@@ -175,7 +176,7 @@ export function FutureExcavatorsWall({ log, unit, top, secPerUnit }: { log: Even
     // A MEETING: a visitor heard from in the last few seconds, an archaeologist within reach — a pillar (once a while
     // per pair)
     for (const [o, p] of people.current) {
-      if (now - p.at > 4000 || o === wallMeetSkip.id) continue;
+      if (now - p.at > 4000 || wallMeetSkip.ids.has(o)) continue;
       for (const ex of exs) {
         if (wrapDist(ex.x, ex.z, p.x, p.z) > k.meetR) continue;
         const key = `${o}:${ex.i}`;
