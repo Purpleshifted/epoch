@@ -19,6 +19,22 @@ export class AudioView
         this.unit = null;
     }
 
+    /** compile(), and on an iPhone the function asked for in small pieces (splitunit.js; `?ncsplit=0` / `1` on the page
+     *  forces either, for comparing). Any other device's unit is as it was. */
+    compileUnit(state)
+    {
+        const unit = compile(state);
+        let split = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        try
+        {
+            const q = new URLSearchParams(window.parent.location.search).get('ncsplit');
+            if (q === '0' || q === '1') split = q === '1';
+        }
+        catch (e) { /* another origin's page: the device decides */ }
+        if (split) unit.split = true;
+        return unit;
+    }
+
     /** Update the audio view */
     update(state, action)
     {
@@ -140,7 +156,7 @@ export class AudioView
         }
 
         // Compile a new unit from the project state
-        this.unit = compile(state);
+        this.unit = this.compileUnit(state);
 
         this.send({
             type: 'NEW_UNIT',
@@ -219,7 +235,7 @@ export class AudioView
         this.audioWorklet.connect(this.audioCtx.destination);
 
         // Compile a new unit from the project state
-        this.unit = compile(state);
+        this.unit = this.compileUnit(state);
 
         this.send({
             type: 'NEW_UNIT',

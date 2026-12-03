@@ -2,6 +2,7 @@ import { assert, isPosInt } from './utils.js';
 import { NODE_SCHEMA } from './model.js';
 import * as synth from './synth.js';
 import * as music from './music.js';
+import { splitSource } from './splitunit.js';
 
 /**
  * Stateful graph that generates audio samples
@@ -68,6 +69,22 @@ export class AudioGraph
                     this.sampleRate,
                     this.send
                 );
+            }
+        }
+
+        // (an iPhone: the same statements in small functions — splitunit.js; the pair it returns is one array, reused)
+        this.oneOut = false;
+        if (unit.split)
+        {
+            try
+            {
+                this._genSample = new Function(splitSource(unit.src))();
+                this.oneOut = true;
+                return;
+            }
+            catch (e)
+            {
+                console.warn('[NoiseCraft] not split, one function', e);
             }
         }
 

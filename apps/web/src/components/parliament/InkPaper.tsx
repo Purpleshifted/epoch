@@ -22,6 +22,8 @@ import { EXPOSE_GLSL, EXPOSURE_LAYER } from "./paperLook";
 import { lidarActive } from "./LidarScan";
 import { PICTO_LAYER } from "./framePeople";
 import { FUTURE_LAYER, futureInk, presentDepth } from "./futureLayer";
+import { diagOn } from "./diag";
+import { markSpan } from "./usePerfMeter";
 export { EXPOSURE_LAYER };
 
 export interface InkPaperLook {
@@ -196,6 +198,7 @@ export function InkPaper({ look = DEFAULT_INK, fogFar }: { look?: InkPaperLook; 
   }, [w, h]);
   // (the future's own frame, made the first time the future is drawn here — full size, with its depth)
   const futRT = useRef<THREE.WebGLRenderTarget | null>(null);
+  const wasFuture = useRef(false);
   useEffect(
     () => () => {
       futRT.current?.dispose();
@@ -338,7 +341,13 @@ export function InkPaper({ look = DEFAULT_INK, fogFar }: { look?: InkPaperLook; 
     // but a frame of its own, behind the present where the scene's depth is nearer, softened by its own depth with the
     // photograph's one rule at its own radii (futureInk — "이것봐, 너무 또렷하잖아", 2026-11-27), laid over the composed
     // frame; at 0 and 0, drawn straight over it, sharp
-    if (lidarActive() && futureInk.active) {
+    const futureNow = lidarActive() && (futureInk.active || futureInk.warm);
+    // (?diag=1: the first frame of the future after it was off — its frame, programs and first uploads — timed to the
+    // GPU's end, so a phone's report says what that frame cost)
+    const timeIt = futureNow && diagOn() && (!wasFuture.current || futureInk.warm);
+    const tFut = timeIt ? performance.now() : 0;
+    wasFuture.current = futureNow;
+    if (futureNow) {
       camera.layers.set(FUTURE_LAYER);
       const bgF = scene.background;
       setBackground(scene, null);
@@ -350,8 +359,10 @@ export function InkPaper({ look = DEFAULT_INK, fogFar }: { look?: InkPaperLook; 
       const soft = futureInk.narrow > 0 || futureInk.wide > 0;
       if (soft) {
         if (!futRT.current || futRT.current.width !== w || futRT.current.height !== h) {
+          const tA = performance.now();
           futRT.current?.dispose();
           futRT.current = target(w, h, true);
+          markSpan("future-alloc", performance.now() - tA);
         }
         const FR = futRT.current;
         gl.setRenderTarget(FR);
@@ -386,6 +397,11 @@ export function InkPaper({ look = DEFAULT_INK, fogFar }: { look?: InkPaperLook; 
       setAutoClear(gl, autoF);
       setBackground(scene, bgF);
       camera.layers.set(0);
+      if (timeIt) {
+        gl.getContext().finish();
+        markSpan(futureInk.warm ? "future-warm" : "future-on", performance.now() - tFut);
+      }
+      futureInk.warm = false;
     }
     // 5. the pictograms (FramePeopleLayer, PICTO_LAYER): over the composed frame as they are drawn — not softened with
     // the scene, not exposed; their blur is their own (2026-11-24: "픽토그램에는 블러 적용 따로 되도록")

@@ -73,6 +73,7 @@ import { PathLines } from "./PathLines";
 import { useTicker } from "./useTicker";
 import { birth } from "./birth";
 import { blockFrameFor, botServerOn, livingBotsNear, lookFrom, useVisitorLink, watchCentre } from "./useBotServer";
+import { phoneLite } from "./futureLayer";
 import { relayEnsure, relaySeed, relaySend } from "@/lib/parliament/markerRelay";
 import { onLifeEvent } from "./lifeEvents";
 import { onSolo } from "./daydreamSolo";
@@ -129,7 +130,9 @@ const BOT_GROUND_EVERY_MS = 5000;
  * the others in assigned time (a bot of the wall, born ±30 s around now) is not "late" — which would make the whole
  * fold rebuild itself (foldState.ts lateMarginSec).
  */
-const PLAYER_FOLD_OPTS = { lateMarginSec: 35 };
+// (viewFrontierSec: the personal view settles by its own time — foldState.ts; the wall's folds wait for every owner)
+// (a phone only — futureLayer.ts phoneLite: the show's laptop keeps the fold it had)
+const PLAYER_FOLD_OPTS = phoneLite() ? { lateMarginSec: 35, viewFrontierSec: 5 } : { lateMarginSec: 35 };
 
 /** Who a life's visitor is. */
 export interface Visitor {
@@ -728,7 +731,7 @@ export function RoleField({
         sound: soundLine,
         fold: (() => {
           const st = fold.stats();
-          return st ? `fold: cells ${st.cells} · tail ${st.tail} · rebuilds ${st.rebuilds}` : undefined;
+          return st ? `fold: cells ${st.cells} · tail ${st.tail} · rebuilds ${st.rebuilds} · late ${st.late ?? 0}` : undefined;
         })(),
         ledger: ledgerRef?.current ? `ledger: ${ledgerRef.current.cells.size} cells · ${ledgerMs.current.toFixed(1)} ms` : undefined,
       };

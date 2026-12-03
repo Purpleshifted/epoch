@@ -45,6 +45,18 @@ class NCAudioWorklet extends AudioWorkletProcessor
         const outChannel0 = output[0];
         const outChannel1 = output[1];
 
+        // (splitunit.js, an iPhone only: the pair is one array, read by index — nothing made a sample)
+        if (this.audioGraph.oneOut)
+        {
+            for (let i = 0; i < outChannel0.length; i++)
+            {
+                const pair = this.audioGraph.genSample();
+                outChannel0[i] = pair[0];
+                outChannel1[i] = pair[1];
+            }
+            return true;
+        }
+
         // For each sample to generate
         for (let i = 0; i < outChannel0.length; i++)
         {

@@ -226,13 +226,17 @@ export function useFoldWorker(log: EventLog, cfg: FoldConfig, opts?: FoldStateOp
       h = ref.current = { worker, cfg, fed: 0, drops: log.drops, seq: 0, latest: h?.latest ?? new Map(), pending: new Set(), stats: h?.stats ?? null, ms: h?.ms ?? 0 };
       const mine = h;
       worker.onmessage = (e: MessageEvent<{ t: "snap"; key: string; snap: Snapshot; stats: FoldStateStats; ms: number }>) => {
-        if (ref.current !== mine || e.data.t !== "snap") return;
-        mine.pending.delete(e.data.key);
-        mine.latest.set(e.data.key, e.data.snap);
-        mine.stats = e.data.stats;
-        mine.ms = e.data.ms;
-        markSpan("fold-worker", e.data.ms);
-        listener.current?.(e.data.key, e.data.snap);
+        // ("fold-apply": what taking an answer costs this thread — the snapshot read out of the message, and handed on)
+        const tA = performance.now();
+        const d = e.data;
+        if (ref.current !== mine || d.t !== "snap") return;
+        mine.pending.delete(d.key);
+        mine.latest.set(d.key, d.snap);
+        mine.stats = d.stats;
+        mine.ms = d.ms;
+        markSpan("fold-worker", d.ms);
+        listener.current?.(d.key, d.snap);
+        markSpan("fold-apply", performance.now() - tA);
       };
       worker.onerror = fail;
       worker.postMessage({ t: "init", cfg, opts });
