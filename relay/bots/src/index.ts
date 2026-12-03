@@ -32,6 +32,18 @@ const NEAR = 40;
 /** What a phone is given of the world round it when its visitor is first seen (the newest-written first). */
 const NEAR_FIRST = 4000;
 
+/**
+ * THE WORLD IS MADE AGAIN BY ITSELF (the artist, 2026-12-03, at the show: "전시 벽도 실제 시간 4시간에 한 번씩 지우고 다시
+ * 생성 자동으로 되도록 해줘"): this long after it was last emptied — by itself or by the wall's 지우고 다시 생성하기 —
+ * counted in real time, whatever the world clock's rate. The exhibition's world only. Every view and phone follows as it
+ * follows the button (a new hello).
+ */
+const RENEW_MS: Record<string, number> = { redesign: 4 * 3600_000 };
+/** A visitor's life is not cut short: once due, the world waits until no visitor has written for QUIET_MS — but not
+ *  longer than HOLD_MS past its time (a phone left standing in its life would hold it for ever). */
+const QUIET_MS = 45_000;
+const HOLD_MS = 20 * 60_000;
+
 /** World ms = v + (wall ms − r) · rate (worldClock.ts, the same anchor). */
 interface Anchor {
   r: number;
@@ -43,6 +55,10 @@ interface Meta {
   epochMs: number;
   clock: Anchor;
   setup: BotSetup | null;
+  /** Which world this is (RENEW_MS), known from the first address asked. */
+  name?: string;
+  /** Wall ms when this world was made, or first seen by the code that counts it. */
+  bornAt?: number;
 }
 
 const worldNow = (a: Anchor, wall = Date.now()) => a.v + (wall - a.r) * a.rate;
@@ -57,6 +73,8 @@ export class BotServer extends DurableObject {
   private lastSave = 0;
   private lastStepMs = 0;
   private stepCost = 0;
+  /** Wall ms when a visitor last wrote (a sample of a life: not merely being connected). */
+  private visitorAt = 0;
 
   constructor(ctx: DurableObjectState, env: unknown) {
     super(ctx, env);
@@ -69,7 +87,11 @@ export class BotServer extends DurableObject {
         const meta = (await this.ctx.storage.get<Meta>("meta")) ?? null;
         const now = Date.now();
         this.meta = meta ?? { epochMs: now, clock: { r: now, v: now, rate: 1 }, setup: null };
-        if (!meta) await this.ctx.storage.put("meta", this.meta);
+        // (a world from before this was counted: its time begins now)
+        if (!meta || this.meta.bornAt === undefined) {
+          this.meta.bornAt = now;
+          await this.ctx.storage.put("meta", this.meta);
+        }
         this.makeWorld();
         const w = this.world!;
         const chunks = await this.ctx.storage.list<PEvent[]>({ prefix: `c:${this.meta.epochMs}:` });
@@ -96,8 +118,14 @@ export class BotServer extends DurableObject {
   async fetch(request: Request): Promise<Response> {
     await this.load();
     const url = new URL(request.url);
+    const name = url.pathname.replace(/^\/(state\/)?/, "");
+    if (this.meta!.name !== name) {
+      this.meta!.name = name;
+      await this.ctx.storage.put("meta", this.meta!);
+    }
     if (url.pathname.startsWith("/state/")) {
       const w = this.world;
+      const every = RENEW_MS[name] ?? 0, born = this.meta!.bornAt ?? 0;
       return Response.json({
         epochMs: this.meta!.epochMs,
         on: !!this.meta!.setup?.on,
@@ -108,6 +136,9 @@ export class BotServer extends DurableObject {
         behindMs: w ? Math.round(worldNow(this.meta!.clock) - w.lastMs) : null,
         lastStepAgoMs: this.lastStepMs ? Date.now() - this.lastStepMs : null,
         stepCostMs: this.stepCost,
+        bornAgoMin: born ? Math.round((Date.now() - born) / 6000) / 10 : null,
+        renewsInMin: every && born ? Math.round((born + every - Date.now()) / 6000) / 10 : null,
+        visitorAgoMs: this.visitorAt ? Date.now() - this.visitorAt : null,
         colo: request.cf?.colo ?? null,
       });
     }
@@ -199,6 +230,7 @@ export class BotServer extends DurableObject {
       if (this.ctx.getTags(socket)[0] === "visitor") {
         const mine = msg.events.filter((e) => e && typeof e.o === "string" && !e.o.startsWith("bot") && Number.isFinite(e.x) && Number.isFinite(e.z));
         const last = mine[mine.length - 1];
+        if (mine.some((e) => typeof e.id === "string")) this.visitorAt = Date.now();
         if (last) {
           const first = !socket.deserializeAttachment();
           socket.serializeAttachment({ x: last.x, z: last.z });
@@ -211,18 +243,7 @@ export class BotServer extends DurableObject {
         this.sendNear(fresh);
       }
     } else if (msg.t === "clear") {
-      // a new world: the old one's chunks go, the clock keeps its rate
-      await this.deleteKeys([...(await this.ctx.storage.list({ prefix: "c:" })).keys()]);
-      await this.ctx.storage.delete("st");
-      const now = Date.now();
-      const v = worldNow(m.clock, now);
-      m.epochMs = v;
-      m.clock = { r: now, v, rate: m.clock.rate };
-      await this.ctx.storage.put("meta", m);
-      this.unsaved = [];
-      this.chunkSeq = 0;
-      this.makeWorld();
-      for (const s of this.ctx.getWebSockets()) this.greet(s);
+      await this.newWorld();
     } else if (msg.t === "rate" && Number.isFinite(msg.rate)) {
       const now = Date.now();
       m.clock = { r: now, v: worldNow(m.clock, now), rate: Math.max(0, Math.min(40, msg.rate!)) };
@@ -247,8 +268,35 @@ export class BotServer extends DurableObject {
     }
   }
 
+  /** A new world: the old one's chunks go, the clock keeps its rate, every view and phone is told. */
+  private async newWorld(): Promise<void> {
+    const m = this.meta!;
+    await this.deleteKeys([...(await this.ctx.storage.list({ prefix: "c:" })).keys()]);
+    await this.ctx.storage.delete("st");
+    const now = Date.now();
+    const v = worldNow(m.clock, now);
+    m.epochMs = v;
+    m.clock = { r: now, v, rate: m.clock.rate };
+    m.bornAt = now;
+    await this.ctx.storage.put("meta", m);
+    this.unsaved = [];
+    this.chunkSeq = 0;
+    this.makeWorld();
+    for (const s of this.ctx.getWebSockets()) this.greet(s);
+  }
+
+  /** The world's time is up (RENEW_MS), and nobody is in the middle of a life — or they have been waited for long enough. */
+  private renewDue(now: number): boolean {
+    const m = this.meta!;
+    const every = m.name ? RENEW_MS[m.name] : undefined;
+    if (!every || m.bornAt === undefined || !m.setup?.on) return false;
+    const over = now - m.bornAt - every;
+    return over >= 0 && (now - this.visitorAt >= QUIET_MS || over >= HOLD_MS);
+  }
+
   async alarm(): Promise<void> {
     await this.load();
+    if (this.world && this.renewDue(Date.now())) await this.newWorld();
     const m = this.meta!, w = this.world;
     if (!w || !m.setup?.on) return;
     const t0 = Date.now();
