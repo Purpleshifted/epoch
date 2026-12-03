@@ -55,8 +55,10 @@ import {
   SELF_NEAR_FACTOR,
   STOP_LAST_SEC,
   TILT_TURN_RATE,
+  IDLE_AFTER_SEC,
   asLang,
   hindrance,
+  isCoarsePointer,
   rhythmOf,
   seedParliamentDemoIfRequested,
   ROLE_IMPLEMENTED,
@@ -542,13 +544,33 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
     [lifeSec, warnSec, endHoldSec, quickRestartSec, lab, lifeRate, noticeLineSec, selfP, selfNearFactor, holdSec, hintAfterSec, hintPeriodSec, hintShowSec, stopLastSec],
   );
   const withSession = isV2 && sessionOn;
-  const lang: Lang = asLang(langParam, levaLang);
+  // …and the visitor's own pick, on the screens before the life (the artist, 2026-12-03), wins over both
+  const [pickedLang, setPickedLang] = useState<Lang | null>(null);
+  const lang: Lang = pickedLang ?? asLang(langParam, levaLang);
   const cfg = useFoldControls();
   // how many others are near right now (the record's NEAR radius = the fold's presence radius): company makes
   // stopping living less likely (intake.ts selfChance)
   const nearRadius = cfg.radius;
   const getNear = useCallback(() => witnessRef.current?.others.filter((o) => o.dist <= nearRadius).length ?? 0, [nearRadius]);
   const session = useLifeSession(withSession, lifeCfg, lang, getNear, !!lab);
+  // THE PICK IS ONE VISITOR'S: on a machine people share it goes back to the address's language with the next one — the
+  // title screen come back, a new visitor's notice (a quick restart, straight to the name, is the same one), or a pick
+  // left on the title screen. A phone is its owner's and keeps it.
+  const sharedMachine = typeof window !== "undefined" && !isCoarsePointer();
+  useEffect(() => {
+    if (sharedMachine && session.phase === "idle") setPickedLang(null);
+  }, [sharedMachine, session.phase]);
+  const pickedIn = useRef(session.sessionNo);
+  useEffect(() => {
+    if (pickedIn.current === session.sessionNo) return;
+    pickedIn.current = session.sessionNo;
+    if (sharedMachine && session.phase === "notice") setPickedLang(null);
+  }, [sharedMachine, session.sessionNo, session.phase]);
+  useEffect(() => {
+    if (!sharedMachine || !pickedLang || session.phase !== "idle") return;
+    const t = window.setTimeout(() => setPickedLang(null), IDLE_AFTER_SEC * 1000);
+    return () => window.clearTimeout(t);
+  }, [sharedMachine, pickedLang, session.phase]);
   // a phone: a finger walks by default; its tilt walks instead in tilt mode (useTilt; nothing on the iMac)
   const { tiltRef, coarse } = useTilt(withSession, withSession ? session.lifeRef : undefined, phoneMode);
   // the role the visitor leaves traces as: in V2 always the worker (before the life — IDLE — they leave nothing, see
@@ -731,7 +753,7 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
           before and after stay as they are) */}
       <div className="pointer-events-none absolute inset-0" style={paper && !scanBlack && session.phase === "live" ? { filter: "invert(1)" } : undefined}>
       {withSession && !demo && (
-        <SessionHud key={session.sessionNo} session={session} witnessRef={witnessRef} visitorRef={visitorRef} ledgerRef={ledgerRef} locked={locked} lifeSec={lifeSec} lang={lang} helpLine={helpLine} holdSec={holdSec} noticeLineSec={noticeLineSec} coarse={coarse} footprint={visuals.footprint} card={visuals.card} venue={venueParam} recordingUrl={recordingQr} uploadRecording={uploadLifeRecording} onAnswer={onAnswer} onFound={onFound} logPlace={logPlace} logWidth={logWidth} logLook={logLook} />
+        <SessionHud key={session.sessionNo} session={session} witnessRef={witnessRef} visitorRef={visitorRef} ledgerRef={ledgerRef} locked={locked} lifeSec={lifeSec} lang={lang} onLang={lab ? undefined : setPickedLang} helpLine={helpLine} holdSec={holdSec} noticeLineSec={noticeLineSec} coarse={coarse} footprint={visuals.footprint} card={visuals.card} venue={venueParam} recordingUrl={recordingQr} uploadRecording={uploadLifeRecording} onAnswer={onAnswer} onFound={onFound} logPlace={logPlace} logWidth={logWidth} logLook={logLook} />
       )}
       {/* 길거리 › 방향 말: the nearest one beyond the eye's reach, as a line beside the log (StreetHud) */}
       {withSession && !demo && isV2 && street.hints.on && session.phase === "live" && (

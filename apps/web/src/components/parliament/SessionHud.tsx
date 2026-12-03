@@ -15,6 +15,8 @@
  *     stands (portrait / landscape), then prints or saves it, and posts it. Posting or printing keeps the life (and its
  *     recording) in the archive (/api/lives); a life neither posted nor printed is not kept. KR / EN at the top of the
  *     end's screens turns their words, in the same pixel face
+ *   - KR / EN before the life too (the artist, 2026-12-03: "personal view 시작에서 ko/en 선택할수 있게 해줘"): under the title,
+ *     then at the top right until the life begins — the pick is the life's whole language (ParliamentScene keeps it)
  * The words are lib/parliament/script.ts (ko / en), the record's too (LOG · formatEntry). VT323 has no Hangul, so the
  * Korean lines use the pixel face `.hud-ko` (globals.css). Mount it with key = sessionNo: a new visitor, a new record.
  */
@@ -48,6 +50,7 @@ import {
   pageDone,
   titleFor,
   type GlyphDot,
+  LANGS,
   type Lang,
   type Ledger,
   type LogEntry,
@@ -152,6 +155,31 @@ function CardRow({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
+/** KR / EN, large enough to read as a choice. A press here is never a gesture of the life (data-hud-control), and the
+ * buttons take no focus: "any key" must still reach the screen after a click on one. */
+function LangPick({ lang, onPick, coarse, className = "" }: { lang: Lang; onPick: (l: Lang) => void; coarse: boolean; className?: string }) {
+  return (
+    <div className={`hud-ko flex ${coarse ? "gap-1.5 text-[18px]" : "gap-2 text-[20px]"} ${className}`}>
+      {LANGS.map((l) => (
+        <button
+          key={l}
+          type="button"
+          data-hud-control
+          tabIndex={-1}
+          lang={l}
+          aria-label={l === "ko" ? "한국어" : "English"}
+          aria-pressed={lang === l}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onPick(l)}
+          className={`pointer-events-auto border outline-none ${coarse ? "min-h-[44px] min-w-[56px] px-3.5 py-2" : "min-h-[48px] min-w-[68px] px-[18px] py-2"} ${lang === l ? "border-white bg-white text-black" : "border-white/40 text-white/70"}`}
+        >
+          {l === "ko" ? "KR" : "EN"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** A block in the middle of the screen. */
 function Centre({ className = "", children }: { className?: string; children: React.ReactNode }) {
   return (
@@ -196,6 +224,7 @@ export function SessionHud({
   locked,
   lifeSec,
   lang: langProp = "ko",
+  onLang,
   helpLine = false,
   holdSec = HOLD_SEC,
   noticeLineSec = NOTICE_LINE_SEC,
@@ -224,6 +253,8 @@ export function SessionHud({
   lifeSec: number;
   /** The language the apparatus speaks (the machine log stays English). */
   lang?: Lang;
+  /** The visitor's pick of it before the life (none = no KR / EN there). */
+  onLang?: (l: Lang) => void;
   /** 길거리 (2026-11-22 evening, the artist: "폰에서는 로그가 위쪽에 뜨는 게 맞는 것 같고 랩탑은 왼쪽에 패널처럼"): where the LIVE
    *  record stands — "bottom" as it was; "left", a column at the left edge, the newest line lowest and the old ones fading
    *  upwards, the middle of the view left empty; "top", a short strip under the top edge with the newest line first. */
@@ -562,11 +593,18 @@ export function SessionHud({
       {/* the title screen */}
       {phase === "idle" && (
         <Centre className="text-center">
-          <div className={`${say} text-[44px] leading-none tracking-[0.1em] text-white/85`}>{title.main}</div>
+          {/* (the Korean title stands in English too while there is none: in its own pixel face, VT323 has no Hangul) */}
+          <div className={`${/[가-힣]/.test(title.main) ? "hud-ko" : say} text-[44px] leading-none tracking-[0.1em] text-white/85`}>{title.main}</div>
           {title.sub && <div className="mt-2 text-[16px] tracking-[0.3em] text-white/40">{title.sub}</div>}
           <div className={`${say} hud-blink mt-12 text-[18px] tracking-[0.2em] text-white/45`}>{coarse ? S.idle.pressTouch : S.idle.press}</div>
           <div className={`${say} mt-3 text-[14px] tracking-[0.05em] text-white/30`}>{S.idle.duration(Math.max(1, Math.round(lifeSec / 60)))}</div>
+          {onLang && <LangPick lang={lang} onPick={onLang} coarse={coarse} className="mt-10 justify-center" />}
         </Centre>
+      )}
+
+      {/* …and KR / EN at the top right from there until the life begins (SPACE after a life goes straight to the notice) */}
+      {onLang && (phase === "notice" || phase === "consent" || phase === "headset" || phase === "name") && (
+        <LangPick lang={lang} onPick={onLang} coarse={coarse} className={`absolute z-10 ${coarse ? "right-4 top-[14px]" : "right-6 top-5"}`} />
       )}
 
       {/* the notice: a few pages, their lines coming on one after another */}
@@ -729,19 +767,7 @@ export function SessionHud({
 
       {/* KR / EN on the end's screens (the visitor's pick), large enough to read as a choice */}
       {phase === "ended" && cause && (
-        <div className={`hud-ko absolute flex ${coarse ? "right-4 top-[14px] gap-1.5 text-[18px]" : "right-6 top-5 gap-2 text-[20px]"}`}>
-          {(["ko", "en"] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              data-hud-control
-              onClick={() => setEndLang(l)}
-              className={`pointer-events-auto border outline-none ${coarse ? "min-h-[44px] min-w-[56px] px-3.5 py-2" : "min-h-[48px] min-w-[68px] px-[18px] py-2"} ${lang === l ? "border-white bg-white text-black" : "border-white/40 text-white/70"}`}
-            >
-              {l === "ko" ? "KR" : "EN"}
-            </button>
-          ))}
-        </div>
+        <LangPick lang={lang} onPick={setEndLang} coarse={coarse} className={`absolute ${coarse ? "right-4 top-[14px]" : "right-6 top-5"}`} />
       )}
 
       {/* the end, second step: the specimen card at the printed card's proportion; the paper (white / black) and the way
