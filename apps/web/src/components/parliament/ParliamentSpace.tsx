@@ -2416,7 +2416,7 @@ function SpaceWorld({
     if (link) link.current.focusY = focusY.current;
     // A VIEW KEPT AT ITS OWN HEIGHT (전시 카메라 › 바라보는 높이, 2026-12-02): StageCamera has put it there, the first
     // focus has nothing to do. (A block that starts to rise drops it: then the present is gone to, as before.)
-    if (link && link.current.absY !== null && !follow) {
+    if (link && link.current.absY !== null) {
       wasAbs.current = true;
       snapped.current = true;
       link.current.placed = true;
@@ -5145,13 +5145,13 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   );
   // THE THICK PRESENT RISES (lifecycle.ts shift): where the block's top is now (slots, in quarters — the parts are read
   // again at every quarter), from the bots' own clock; with no bots here, or a block that stands, its height.
-  const [win, setWin] = useState<{ top: number; shift: number; tail: number; stood: number }>({ top: 0, shift: 0, tail: 0, stood: 0 });
+  const [win, setWin] = useState<{ top: number; shift: number; tail: number; stood: number; still: boolean }>({ top: 0, shift: 0, tail: 0, stood: 0, still: false });
   useEffect(() => {
     const read = () => {
       const w = botGround.window?.();
       // (…and, while the rise is stopped, how far it would have gone — in quarters too: the ages go on by it)
-      const next = w && w.shift > 0 ? { top: Math.round((w.top / Math.max(1, tAxis.secPerUnit)) * 4) / 4, shift: w.shift, tail: w.tail, stood: Math.round((Math.max(0, w.stood ?? 0) / Math.max(1, tAxis.secPerUnit)) * 4) / 4 } : { top: 0, shift: 0, tail: 0, stood: 0 };
-      setWin((cur) => (cur.top === next.top && cur.shift === next.shift && cur.tail === next.tail && cur.stood === next.stood ? cur : next));
+      const next = w && w.shift > 0 ? { top: Math.round((w.top / Math.max(1, tAxis.secPerUnit)) * 4) / 4, shift: w.shift, tail: w.tail, stood: Math.round((Math.max(0, w.stood ?? 0) / Math.max(1, tAxis.secPerUnit)) * 4) / 4, still: !!w.still } : { top: 0, shift: 0, tail: 0, stood: 0, still: false };
+      setWin((cur) => (cur.top === next.top && cur.shift === next.shift && cur.tail === next.tail && cur.stood === next.stood && cur.still === next.still ? cur : next));
     };
     read();
     const iv = window.setInterval(read, 500);
@@ -6345,7 +6345,9 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   }, [botVillages, vg.vegBelt, tAxis.secPerUnit]);
   const c = { ...tAxis, showEdges: v.showEdges, wear: wx.wear && !REDESIGN, follow: !hero.on && ((v.follow && !REDESIGN) || (rising && !!world.camRise)), markers: v.markers && !hero.on, markerHold: v.markerHold };
   // the height the wall's view looks at, kept as it was saved — in a block that stands (one that rises goes by the present)
-  const camAbsY = REDESIGN && !lab && cam.camAbs && !rising && !camView.camAuto && params.get("cam") !== "band" ? cam.camY : null;
+  // (a block whose rise is stopped, or never began, is "rising" with `still`: botGround.window)
+  const climbs = rising && !win.still;
+  const camAbsY = REDESIGN && !lab && cam.camAbs && !climbs && !camView.camAuto && params.get("cam") !== "band" ? cam.camY : null;
   camLink.current.absY = camAbsY;
   // heights on the time axis, read by the "toLatest" / "toMe" buttons
   topRef.current = Math.max(stats.top, (stats.t / c.secPerUnit) * c.unit);
@@ -6538,7 +6540,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           link={camLink}
           status={shotLine}
         />
-        <ViewToKnobs controls={controls} active={REDESIGN && !hideUi && !lab && !futureOnly() && !hero.on && !c.follow && !camView.camAuto} read={readView} />
+        <ViewToKnobs controls={controls} active={REDESIGN && !hideUi && !lab && !futureOnly() && !hero.on && !(c.follow && climbs) && !camView.camAuto} read={readView} />
         <CameraReach controls={controls} />
         {composerOn && (
           <EffectComposer key={`${aoOn}:${ro.grain > 0}:${ro.grainStill}:${ro.dof}:${ro.composerMsaa}:${flowerBloom.on}:${ro.tonePass}:${ro.tonePass ? ro.look.toneMap : ""}:${ro.levelsPass}`} multisampling={ro.composerMsaa}>
