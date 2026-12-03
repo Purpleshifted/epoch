@@ -73,6 +73,7 @@ import { PathLines } from "./PathLines";
 import { useTicker } from "./useTicker";
 import { birth } from "./birth";
 import { blockFrameFor, botServerOn, livingBotsNear, lookFrom, useVisitorLink, watchCentre } from "./useBotServer";
+import { phoneLite } from "./futureLayer";
 import { relayEnsure, relaySeed, relaySend } from "@/lib/parliament/markerRelay";
 import { onLifeEvent } from "./lifeEvents";
 import { onSolo } from "./daydreamSolo";
@@ -130,7 +131,8 @@ const BOT_GROUND_EVERY_MS = 5000;
  * fold rebuild itself (foldState.ts lateMarginSec).
  */
 // (viewFrontierSec: the personal view settles by its own time — foldState.ts; the wall's folds wait for every owner)
-const PLAYER_FOLD_OPTS = { lateMarginSec: 35, viewFrontierSec: 5 };
+// (a phone only — futureLayer.ts phoneLite: the show's laptop keeps the fold it had)
+const PLAYER_FOLD_OPTS = phoneLite() ? { lateMarginSec: 35, viewFrontierSec: 5 } : { lateMarginSec: 35 };
 
 /** Who a life's visitor is. */
 export interface Visitor {

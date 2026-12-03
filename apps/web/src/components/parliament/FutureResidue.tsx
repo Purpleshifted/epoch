@@ -1281,7 +1281,8 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
     asked: { kMe: number; tRead: number } | null;
     got: { K: number; r: PresenceResult; mine: Float64Array; ms: number } | null;
   } | null>(null);
-  const pwFailed = useRef(typeof Worker === "undefined");
+  // (a phone only — phoneLite: the show's laptop reads on the page, as it did)
+  const pwFailed = useRef(typeof Worker === "undefined" || !phoneLite());
   const st = useRef({ timer: 10, pool: null as Pool | null, states: new Map<string, PartState>(), tapFrame: -1, present: false, obs: null as Excavator | null, pass: null as null | { x: number; z: number; fx: number; fz: number; t0: number }, streakHead: 0, streakFilled: 0, streakUntil: 0, layerT: 0, ghostHead: 0, ghostBorn: new Array<number>(GHOSTS).fill(-1e9), ghostKill: 0, pressSeen: residuePress.count, pressUntil: 0, releaseAt: 0, lastArrive: -1e9, lastGaze: -1e9, traceSaid: false, mine: new Set<number>(), mineAt: -1e9, lines: [] as { kind: "gaze" | "found" | "trace"; id: string }[], lastLine: -1e9, dtAvg: 0, dtBest: 0, readMs: 0, layerMs: 0, every: NaN, layer: NaN, thin: 1, job: null as ReadingJob | null });
   // (the pool's two sets of arrays, and the staged GPU arrays: made the first time a reading runs)
   const bufs = useRef<[PoolBuf, PoolBuf] | null>(null);
@@ -1645,8 +1646,20 @@ export function FutureResidue({ log, meRef, getS, playerPosRef, getEpochMs, getW
     // (only the parts found — the only ones that can show: a part not found draws nothing — laid anew, and only their
     // ranges uploaded; until 2026-12-02 every point of the pool, 110 000–200 000 with her values, every layer while the
     // future was there — the frame it came held 80–100 ms on a laptop's dev build)
+    // (a phone only; elsewhere every point, as it was)
     const layNew = (pool0: Pool) => {
       const fp = A("position").array as Float32Array, J = [L.kinds.part.jitter, L.kinds.leaf.jitter, L.kinds.stem.jitter];
+      if (!phoneLite()) {
+        for (let i = 0; i < pool0.n; i++) {
+          const j = Math.max(0, J[Math.round(pool0.kind[i])] ?? 0);
+          for (let c = 0; c < 3; c++) fp[i * 3 + c] = pool0.pos[i * 3 + c] + (j > 0 ? (Math.random() * 2 - 1) * j : 0);
+        }
+        const all3 = A("position");
+        all3.clearUpdateRanges();
+        all3.addUpdateRange(0, pool0.n * 3);
+        all3.needsUpdate = true;
+        return;
+      }
       const laid: number[] = [];
       for (const p of pool0.parts) {
         const ps = s.states.get(p.key);
