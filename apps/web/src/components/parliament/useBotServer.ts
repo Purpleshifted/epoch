@@ -103,9 +103,10 @@ const RETRY_MS = [1000, 2000, 5000, 10000];
 /**
  * Joins the bot server while `active`. `getSetup` is what this view's knobs make of the bots, looked at every second
  * and sent when it changes — not on joining (the world goes on as it was set), unless the server was never told.
- * `kinds` is filled with the bots' kinds as the server says them.
+ * `kinds` is filled with the bots' kinds as the server says them. `hearOnly`: hears this page's world and sends nothing,
+ * whoever's browser it is (the room's sound page).
  */
-export function useBotServer(log: EventLog, active: boolean, getSetup: () => BotSetup | null, kinds: Map<string, BotKind>): void {
+export function useBotServer(log: EventLog, active: boolean, getSetup: () => BotSetup | null, kinds: Map<string, BotKind>, hearOnly = false): void {
   const sock = useRef<WebSocket | null>(null);
   const setupOf = useRef(getSetup);
   setupOf.current = getSetup;
@@ -128,7 +129,7 @@ export function useBotServer(log: EventLog, active: boolean, getSetup: () => Bot
     // and the bots as they walk, and sends NOTHING: no setup, no rate, no clear, no people. Never the owner.
     const watch = watchExhibition();
     // only the owner's browser changes the server's bots, clock or world (botAdmin)
-    const admin = !watch && botAdmin();
+    const admin = !watch && !hearOnly && botAdmin();
     let saidNotOwner = false;
     const notOwner = () => {
       if (saidNotOwner) return;
@@ -207,6 +208,7 @@ export function useBotServer(log: EventLog, active: boolean, getSetup: () => Bot
             if (prev !== String(d.epochMs)) {
               // (this browser's world ends: useWorld empties the log, and the server's is taken)
               localStorage.setItem(LS_PARLIAMENT_EPOCH_KEY, String(d.epochMs));
+              fromServer.clear(); // (the ids of a world that is over: hours of them)
               if (prev !== null) {
                 waitDrops = log.drops;
                 waitUntil = Date.now() + 4000;
@@ -321,7 +323,7 @@ export function useBotServer(log: EventLog, active: boolean, getSetup: () => Bot
       }
       looked = i;
       // (a preview sends nothing to the exhibition's world: READ_ONLY_PREVIEW; nor does a ?watch=1 view)
-      if (people.length && !watch && !READ_ONLY_PREVIEW) ws.send(JSON.stringify({ t: "people", events: people }));
+      if (people.length && !watch && !hearOnly && !READ_ONLY_PREVIEW) ws.send(JSON.stringify({ t: "people", events: people }));
     }, Math.min(SAVE_EVERY_MS, PEOPLE_EVERY_MS));
 
     return () => {
@@ -333,7 +335,7 @@ export function useBotServer(log: EventLog, active: boolean, getSetup: () => Bot
       sock.current = null;
       if (pending.length && epoch) saveMerged(pending, epoch);
     };
-  }, [active, log, kinds]);
+  }, [active, log, kinds, hearOnly]);
 }
 
 /** A setup as the knobs make it, without the density's config (that comes from the wall a moment later). */

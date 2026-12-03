@@ -288,15 +288,49 @@ function heardSeed(d: Record<string, unknown>): void {
   });
 }
 
+/**
+ * "A GROUP OF KNOBS HAS A NEW SAVE" (the artist, 2026-12-03: "글로벌 사운드 조절할 수 있도록 … 그 값을 전시에서도 쓰게
+ * 하고"): a name only, no values — the walls that use the group ask the presets server for it, once (GlobalSound.tsx).
+ * Sent by the page that saved, after the server has the save; a wall that misses it has it at its next opening.
+ */
+const KNOBS = /^[a-z-]{1,24}$/;
+export function relayKnobs(group: string): void {
+  if (!relaySends() || !KNOBS.test(group)) return;
+  const link = (phone ??= open("phone"));
+  let tries = 0;
+  const go = () => {
+    const w = link.sock();
+    if (w && link.ready()) {
+      try {
+        w.send(JSON.stringify({ t: "k", g: group }));
+        return;
+      } catch {
+        /* closing: tried again */
+      }
+    }
+    if (tries++ < 40) window.setTimeout(go, 500);
+  };
+  go();
+}
+let onKnobs: ((group: string) => void) | null = null;
+/** Told of the groups with a new save (one listener; null to stop). */
+export function relayOnKnobs(fn: ((group: string) => void) | null): void {
+  onKnobs = fn;
+}
+
 /** Start listening (once per page; a second call does nothing). */
 export function relayListen(): void {
   if (wall || !relayOn()) return;
   wall = open("wall", (text) => {
     if (text.length > 200) return;
-    let d: { t?: unknown; o?: unknown; x?: unknown; z?: unknown; s?: unknown; e?: unknown };
+    let d: { t?: unknown; g?: unknown; o?: unknown; x?: unknown; z?: unknown; s?: unknown; e?: unknown };
     try {
       d = JSON.parse(text);
     } catch {
+      return;
+    }
+    if (d && d.t === "k") {
+      if (typeof d.g === "string" && KNOBS.test(d.g)) onKnobs?.(d.g);
       return;
     }
     if (d && d.t === "s") {

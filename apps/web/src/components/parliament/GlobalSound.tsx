@@ -11,20 +11,30 @@
  * - ?sound=0 turns it off entirely (for checks in a Claude browser: no sound through the artist's speakers);
  *   ?sound=mute runs everything silently (to measure the planning: window.__globalSound.stats).
  * - The buildings come from the growing fold (useFoldState): cheap every few seconds, unlike a full fold.
+ * - THE KNOBS ARE ON A PAGE OF THEIR OWN (the artist, 2026-12-03: "글로벌 사운드 조절할 수 있도록 사운드만 조절하는
+ *   페이지 버튼 홈/리허설에 추가하고 레바 옮겨. 그 값을 전시에서도 쓰게 하고"): /rehearsal/sound (/v2/global/sound,
+ *   RoomSoundPage.tsx) lists them; every other global view keeps their values without showing the folder. One set of
+ *   values: the wall's (/v2/global/space). A save there reaches a wall that is already open — the exhibition's too —
+ *   without a reload: the relay says there is a new save and the wall takes this one group from the server.
  * - While a personal view is open in this browser the test wall is silent (working with the two side by side: its sound
  *   collides with the headset's; lib/sound/personalOpen.ts). The exhibition wall (?ui=0) plays on: there both belong.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useControls } from "leva";
-import { savable } from "./levaSave";
+import { onGroupPushed, reloadSaved, savable, savedKeyOf, takeFromServer } from "./levaSave";
 import { useFoldState } from "./useWorld";
 import { useRoomLog } from "@/components/sound/useRoomLog";
 import { DEFAULT_FOLD, currentEpochKey, latestS, withoutWear } from "@/lib/parliament";
 import { DEFAULT_GLOBAL, GlobalEngine, globalBuildings, presences, type GlobalParams } from "@/lib/sound/global";
 import { watchPersonalOpen } from "@/lib/sound/personalOpen";
+import { relayKnobs, relayListen, relayOnKnobs } from "@/lib/parliament/markerRelay";
 
 const ROOT = "소리 (V2 · 스피커)";
+/** The page the knobs are listed on, and the name its saves go by on the relay. */
+const SOUND_PAGE = "/v2/global/sound";
+const RELAY_NAME = "room-sound";
+const onSoundPage = () => typeof window !== "undefined" && window.location.pathname === SOUND_PAGE;
 
 function urlFlag(name: string): string | null {
   if (typeof window === "undefined") return null;
@@ -35,10 +45,11 @@ export default function GlobalSound() {
   const [off] = useState(() => urlFlag("sound") === "0");
   const [silent] = useState(() => urlFlag("sound") === "mute");
   const [bare] = useState(() => urlFlag("ui") === "0" || urlFlag("demo") === "1");
+  const [tuning] = useState(onSoundPage);
   const c = useControls(
     ROOT,
     savable(ROOT, {
-      on: { value: true, label: "켜기 (첫 클릭/키 뒤 시작 · ESC 음소거)" },
+      on: { value: true, label: "켜기 (끄고 저장하면 전시 벽도 꺼짐 · 이 창만 끄려면 ESC)" },
       master: { value: DEFAULT_GLOBAL.master, min: 0, max: 1, step: 0.01, label: "음량" },
       cutoff: { value: DEFAULT_GLOBAL.cutoff, min: 80, max: 2000, step: 10, label: "저역통과 (Hz) — 걷는 사람이 많으면 조금 열림" },
       bedPer: { value: DEFAULT_GLOBAL.bedPer, min: 0, max: 0.05, step: 0.001, label: "노이즈 바닥: 한 사람당" },
@@ -53,13 +64,37 @@ export default function GlobalSound() {
       windowSec: { value: DEFAULT_GLOBAL.windowSec, min: 60, max: 3600, step: 30, label: "있다고 치는 시간 창 (s)" },
       maxVoices: { value: DEFAULT_GLOBAL.maxVoices, min: 2, max: 40, step: 1, label: "목소리를 내는 사람 수 (무거운 순; 틱은 모두) — 오디오 스레드 예산" },
     }),
-    { collapsed: true, order: 5 },
+    { collapsed: false, order: 5, render: onSoundPage },
   ) as unknown as GlobalParams & { on: boolean };
   const { on, master, cutoff, bedPer, bedMax, bedFloor, perVoice, octavesDown, tickLevel, hall, drive, barSec, windowSec, maxVoices } = c;
   const params = useMemo<GlobalParams>(
     () => ({ master, cutoff, bedPer, bedMax, bedFloor, perVoice, octavesDown, tickLevel, hall, drive, barSec, windowSec, maxVoices }),
     [master, cutoff, bedPer, bedMax, bedFloor, perVoice, octavesDown, tickLevel, hall, drive, barSec, windowSec, maxVoices],
   );
+
+  // THE SAVES (see the top): from the sound page to the walls, at once
+  useEffect(() => {
+    if (tuning) return onGroupPushed(ROOT, (ok) => ok && relayKnobs(RELAY_NAME));
+    relayListen();
+    let timer = 0;
+    // (every open wall hears the same word: they do not ask the server in the same instant)
+    const take = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void takeFromServer(ROOT), 200 + Math.random() * 800);
+    };
+    relayOnKnobs((g) => g === RELAY_NAME && take());
+    // (and a wall in the same browser, from what the sound page saved here)
+    const key = savedKeyOf(ROOT);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === key && e.newValue !== null) reloadSaved(ROOT);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.clearTimeout(timer);
+      relayOnKnobs(null);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [tuning]);
 
   const log = useRoomLog(3000); // everybody, including what this tab wrote (useRoomLog.ts)
   const foldCfg = useMemo(() => withoutWear(DEFAULT_FOLD), []);
@@ -92,7 +127,7 @@ export default function GlobalSound() {
     };
     window.addEventListener("pointerdown", start);
     window.addEventListener("keydown", onKey);
-    const unwatch = bare
+    const unwatch = bare || tuning
       ? () => {}
       : watchPersonalOpen((open) => {
           yielding.current = open;
@@ -105,7 +140,7 @@ export default function GlobalSound() {
       window.removeEventListener("keydown", onKey);
       engine.dispose();
     };
-  }, [engine, bare]);
+  }, [engine, bare, tuning]);
 
   useEffect(() => {
     if (!engine) return;
@@ -140,5 +175,6 @@ export default function GlobalSound() {
   }, [engine, log, fold, params, bare, silent]);
 
   if (!engine || bare) return null;
+  if (tuning) return <div className="pointer-events-none fixed bottom-6 left-6 z-50 max-w-[60vw] select-none font-mono text-[12px] leading-relaxed text-white/70">{status}</div>;
   return <div className="pointer-events-none fixed bottom-4 right-4 z-50 select-none font-mono text-[10px] text-black/45 mix-blend-difference">{status}</div>;
 }

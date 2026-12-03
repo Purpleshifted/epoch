@@ -14,6 +14,8 @@ import { EntryGroup } from "./EntryGroup";
  * EXPERIMENT (2026-11-27): the redesigned personal view — the mobile view lab's look — as a run-through of its own in
  * REHEARSAL, in the same world as Personal, so the two can be compared (mobileLab.ts newLook) — and in EXHIBITION with
  * no panel, and on the gallery machine (2026-11-30: "experiment 버전도 전시버전/전시 갤러리 버전 만들어줘").
+ * SOUND (2026-12-03: "글로벌 사운드 조절할 수 있도록 사운드만 조절하는 페이지 버튼 홈/리허설에 추가하고 레바 옮겨"): the
+ * room's sound alone, with the knobs that were in the wall's panel (RoomSoundPage.tsx).
  */
 export default function HomeScreen() {
   return (
@@ -36,6 +38,7 @@ export default function HomeScreen() {
           note="with Leva"
           entries={[
             { href: "/rehearsal/global", name: "Global", sub: "the wall, for tuning" },
+            { href: "/rehearsal/sound", name: "Sound", sub: "the room's speakers only · a save reaches the exhibition at once" },
             { href: "/rehearsal/future", name: "Future", sub: "the layer above only, live · light to draw" },
             { href: "/rehearsal/personal", name: "Personal", sub: "the visitor's screen, for tuning" },
             { href: "/rehearsal/personal?venue=gallery", name: "Personal · gallery", sub: "the gallery machine's screen (출력하기), for tuning" },

@@ -57,6 +57,8 @@ const STANDS = 1e9;
 const NOT_PLACED = -1e9;
 /** SEEDED: a building's mass is not made again sooner than this after it was made (ms). */
 const UNIT_REST_MS = 12000;
+/** A building that has waited this long to be made again has every second turn (fuseBuildings). */
+const UNIT_WAIT_MS = 90000;
 /** WHOLE STAGES BESIDE: how long a building waits for its pieces from the worker beside before it is begun again. */
 const WHOLE_BESIDE_GIVE_UP_MS = 180000;
 /** THE MASS MADE IN A WORKER OF ITS OWN: a call here spends no longer than this telling it what the buildings are made
@@ -877,6 +879,9 @@ export class SpaceModel {
   private tuneCfg = "";
   private tuneOf = 0;
   private fuseTune: FuseInput["tune"] | null = null;
+  /** Since when each changed building has waited to be made again (performance.now), and whose turn it is. */
+  private unitSince = new Map<string, number>();
+  private unitTurn = 0;
   private unitJob: {
     id: string;
     cfg: string;
@@ -2072,14 +2077,21 @@ export class SpaceModel {
       if (!this.unitJob) {
         // the building that has moved most from its state
         let pick = "", most = 0, near = Infinity;
+        let oldest = "", since = Infinity;
         waiting = 0;
         const th = seeded ? 1e-6 : byStep ? 0.5 : Math.max(0.02, fuse.unitChange ?? 0.15);
         const nowMs = performance.now();
         for (const [id, list] of lists) {
           const ch = changeOf(id, list);
-          if (ch < th) continue;
+          if (ch < th) {
+            this.unitSince.delete(id);
+            continue;
+          }
           if (seeded && nowMs - (this.units.get(id)?.madeMs ?? -Infinity) < UNIT_REST_MS) continue;
           waiting++;
+          const from = this.unitSince.get(id) ?? nowMs;
+          this.unitSince.set(id, from);
+          if (from < since) [oldest, since] = [id, from];
           // (the lab: the nearest to where the view looks)
           if (tuneAt) {
             const dd = tuneAt(list);
@@ -2087,6 +2099,15 @@ export class SpaceModel {
           } else if (ch > most || (ch === most && pick && list.length > lists.get(pick)!.length)) [pick, most] = [id, ch];
         }
         if (!pick) break;
+        // EVERY OTHER TURN IS THE LONGEST WAITING ONE'S (the artist, 2026-12-03: "정기적으로 새로고침 안 하면 화석 안 사라지고
+        // 브라우저에 계속 쌓이는 듯"). By the stage every change counts the same, so the largest changed building was always
+        // next — and in hours of a busy block it has changed again by the time it is made: the others were never taken, and
+        // kept the mass they had, with the parts that had long gone still in it. The largest goes first as before; but a
+        // building left waiting this long has every second turn, the oldest wait first, so each is made again and what has
+        // gone goes. (Not the smallest first, which made the show monotonous: 2026-11-28.)
+        if (byStep && !tuneAt && this.unitTurn++ % 2 === 1 && oldest && nowMs - since > UNIT_WAIT_MS) pick = oldest;
+        this.unitSince.delete(pick);
+        for (const id of [...this.unitSince.keys()]) if (!lists.has(id)) this.unitSince.delete(id);
         this.unitJob = begin(pick, lists.get(pick)!);
       }
       const job = this.unitJob;
@@ -4142,7 +4163,9 @@ export class SpaceModel {
           if (carved && dead) {
             const pk = SpaceModel.partKey(b);
             const lagNow = Math.max(0, ruler - stg.span);
-            const lag = this.dieLag.get(pk) ?? lagNow;
+            // (a life late at most, as the part's own going — partOver, lifeOver: a fossil that was never shown in all
+            // that time waited for its first look for ever, and came up long after its part had gone: 2026-12-03)
+            const lag = Math.min(dead.at, this.dieLag.get(pk) ?? lagNow);
             dieSeen.set(pk, lagNow);
             const die = (ruler - lag - (dead.dieAfter ?? 0)) / Math.max(1, dead.dieSpan ?? 1);
             const steps = Math.max(1, dead.steps ?? 3);

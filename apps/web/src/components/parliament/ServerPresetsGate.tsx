@@ -5,8 +5,10 @@ import { usePathname } from "next/navigation";
 import { pullPresets, showNote } from "./levaSave";
 import { MOBILE_LAB_PAGE } from "./mobileLab";
 
-/** The page whose saved Leva values this path reads (the lab tunes the shared view's — see /v2/global/lab). */
+/** The page whose saved Leva values this path reads (the lab tunes the shared view's — see /v2/global/lab; the room's
+ *  sound page, the wall's sound — /v2/global/sound). */
 function levaPageOf(pathname: string): string {
+  if (pathname === "/v2/global/sound") return "/v2/global/space";
   if (pathname !== "/v2/global/lab") return pathname;
   // (the lab under another set of values, ?values=<name>: that set's own page — it was saved to the server under it
   // and never read back from there)
