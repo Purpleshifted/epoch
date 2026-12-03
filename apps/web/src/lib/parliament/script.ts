@@ -22,11 +22,8 @@ export function asLang(v: string | null | undefined, fallback: Lang = DEFAULT_LA
   return v === "ko" || v === "en" ? v : fallback;
 }
 
-/**
- * The title is not decided yet: "발견된 인류" is the working title. An empty English title means "none yet": the
- * title screen then shows the Korean one in both languages.
- */
-export const TITLE: Record<Lang, string> = { ko: "발견된 인류", en: "" };
+/** The title of the work (the English one: the artist, 2026-12-03, "영어 제목은 Homo inventus로 넣어줘"). */
+export const TITLE: Record<Lang, string> = { ko: "발견된 인류", en: "Homo inventus" };
 
 export const CAUSE_NAME: Record<Lang, Record<CauseId, string>> = {
   ko: {
@@ -292,10 +289,9 @@ export function venueName(param: string | null | undefined, lang: Lang): string 
   return VENUE_NAME[v]?.[lang] ?? [...v].slice(0, 24).join("");
 }
 
-/** The title to show for a language: the English one, or the Korean working title while there is none. */
+/** The title to show for a language, alone (the Korean title screen stays as it was before there was an English one). */
 export function titleFor(lang: Lang): { main: string; sub: string | null } {
-  if (lang === "en") return { main: TITLE.en || TITLE.ko, sub: null };
-  return { main: TITLE.ko, sub: TITLE.en || null };
+  return { main: TITLE[lang], sub: null };
 }
 
 // ── the record's words (witness.ts entries, ledger.ts lines) ─────────────────
