@@ -593,8 +593,7 @@ export function SessionHud({
       {/* the title screen */}
       {phase === "idle" && (
         <Centre className="text-center">
-          {/* (the Korean title stands in English too while there is none: in its own pixel face, VT323 has no Hangul) */}
-          <div className={`${/[가-힣]/.test(title.main) ? "hud-ko" : say} text-[44px] leading-none tracking-[0.1em] text-white/85`}>{title.main}</div>
+          <div className={`${say} text-[44px] leading-none tracking-[0.1em] text-white/85`}>{title.main}</div>
           {title.sub && <div className="mt-2 text-[16px] tracking-[0.3em] text-white/40">{title.sub}</div>}
           <div className={`${say} hud-blink mt-12 text-[18px] tracking-[0.2em] text-white/45`}>{coarse ? S.idle.pressTouch : S.idle.press}</div>
           <div className={`${say} mt-3 text-[14px] tracking-[0.05em] text-white/30`}>{S.idle.duration(Math.max(1, Math.round(lifeSec / 60)))}</div>
