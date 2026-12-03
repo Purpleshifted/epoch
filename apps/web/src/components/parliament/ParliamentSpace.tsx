@@ -116,7 +116,7 @@ import { futureOnly } from "@/lib/parliament/futureOnly";
 import { DEFAULT_ERODE, erosionAt, fossilWaitSec, type ErodeConfig } from "@/lib/parliament/erode";
 import { useTicker } from "./useTicker";
 import { LEVA_THEME, useFoldControls, useNatureControls, useWorld, useKeepWindowControl } from "./useWorld";
-import { applyValues, presetSource, reloadSaved, savable, showNote } from "./levaSave";
+import { applyValues, onGroupSave, presetSource, reloadSaved, savable, saveGroup, savedKeyOf, showNote } from "./levaSave";
 import { LevelsPass, RenderLights, RenderTuning, StillNoise, TonePass, useRenderOptions } from "./useRenderOptions";
 import { HeroCapture, HeroFrame, useHeroShot } from "./HeroShot";
 import { HeroRecordLine, HeroRecordTap, useHeroRecord } from "./HeroRecord";
@@ -320,6 +320,10 @@ interface Orbit {
 interface CamLink {
   lift: number | null;
   focusY: number | null;
+  /** The height the wall's saved view looks at (a block that stands): the follow then goes nowhere. null = none kept. */
+  absY: number | null;
+  /** The view has been put at its height (the first focus, or a kept one): what the camera shows may be read. */
+  placed: boolean;
 }
 
 /** What the view asks the worker for vegetation (null = vegetation off). */
@@ -1590,6 +1594,7 @@ function SpaceWorld({
   useEffect(() => () => pathMat.dispose(), [pathMat]);
   const focusY = useRef<number | null>(null);
   const snapped = useRef(false);
+  const wasAbs = useRef(false);
   const worker = useRef<SpaceRunner | null>(null);
   /** The worker of the mass (side.worker.ts, "fuse"), for its pool of helpers; null = none (the model makes the mass). */
   const fuseSide = useRef<Worker | null>(null);
@@ -2409,12 +2414,25 @@ function SpaceWorld({
   // The first focus (and any jump further than FOLLOW_SNAP) is immediate, so an old epoch is never out of view.
   useFrame((state, dt) => {
     if (link) link.current.focusY = focusY.current;
+    // A VIEW KEPT AT ITS OWN HEIGHT (전시 카메라 › 바라보는 높이, 2026-12-02): StageCamera has put it there, the first
+    // focus has nothing to do. (A block that starts to rise drops it: then the present is gone to, as before.)
+    if (link && link.current.absY !== null) {
+      wasAbs.current = true;
+      snapped.current = true;
+      link.current.placed = true;
+      return;
+    }
+    if (wasAbs.current) {
+      wasAbs.current = false;
+      snapped.current = false;
+    }
     const c = controls.current;
     if (!c || focusY.current === null || !(follow || !snapped.current)) return;
     const want = Math.max(0, focusY.current + (link?.current.lift ?? followLift));
     const far = Math.abs(want - c.target.y) > FOLLOW_SNAP;
     const d = !snapped.current || far ? want - c.target.y : (want - c.target.y) * Math.min(1, dt * 1.5);
     snapped.current = true;
+    if (link) link.current.placed = true;
     if (Math.abs(d) > 1e-5) {
       c.target.y += d;
       state.camera.position.y += d;
@@ -2704,6 +2722,8 @@ interface StagePose {
   azimuth: number;
   /** Where it looks, x and z (y is the time axis, followed). */
   look: [number, number];
+  /** The height it looks at (world), in a block that stands; null = the first focus puts it at the present + 초점 높이. */
+  y: number | null;
 }
 
 /** The parts of OrbitControls' event API the stage camera listens to (a drag on the rehearsal wall pauses the turn). */
@@ -2714,6 +2734,58 @@ interface OrbitEvents {
 
 /** The farthest the wall's camera may stand from what it looks at (전시 카메라 › 거리, and 현재 시점 가져오기). */
 const CAM_DIST_MAX = 2000;
+/** How far from the column the point looked at may be (x · z), and how high or low (y). Wide on purpose: what the mouse
+ *  can reach must be kept as it is — at ±100 and −60 … 30 the artist's view (2026-12-02) was saved cut to both limits. */
+const CAM_LOOK_MAX = 1000;
+const CAM_Y_MAX = 2000;
+
+/** The wall's view as the 전시 카메라 knobs hold it. */
+interface CameraView {
+  camDist: number;
+  camPolar: number;
+  camAzimuth: number;
+  camLook: [number, number];
+  camY: number;
+}
+/** The same view, to what the knobs keep (a hundredth). `y` null = the height is not the knobs'. */
+function sameView(a: CameraView, b: { dist: number; polar: number; azimuth: number; look: [number, number]; y: number | null }): boolean {
+  const E = 0.0051;
+  const turn = Math.abs((((a.camAzimuth - b.azimuth) % 360) + 540) % 360 - 180);
+  return (
+    Math.abs(a.camDist - b.dist) < E &&
+    Math.abs(a.camPolar - b.polar) < E &&
+    turn < E &&
+    Math.abs(a.camLook[0] - b.look[0]) < E &&
+    Math.abs(a.camLook[1] - b.look[1]) < E &&
+    (b.y === null || Math.abs(a.camY - b.y) < E)
+  );
+}
+
+/**
+ * THE KNOBS FOLLOW THE MOUSE (the artist, 2026-12-02: "리허설에서 내가 마우스로 뷰 조절하면 레바 값도 자동으로 바뀌어야 하는
+ * 거 아냐?"). Whenever the rehearsal wall's camera has moved, the view is read into the 전시 카메라 knobs, at most four
+ * times a second and once more after it has come to rest.
+ */
+function ViewToKnobs({ controls, active, read }: { controls: React.MutableRefObject<Orbit | null>; active: boolean; read: React.MutableRefObject<() => void> }) {
+  useEffect(() => {
+    const o = controls.current as (Orbit & OrbitEvents) | null;
+    if (!active || !o?.addEventListener) return;
+    let timer = 0;
+    const changed = () => {
+      if (timer) return;
+      timer = window.setTimeout(() => {
+        timer = 0;
+        read.current();
+      }, 250);
+    };
+    o.addEventListener("change", changed);
+    return () => {
+      window.clearTimeout(timer);
+      o.removeEventListener?.("change", changed);
+    };
+  }, [controls, active, read]);
+  return null;
+}
 
 /**
  * THE CAMERA'S REACH FOLLOWS ITS DISTANCE (the artist, 2026-12-01: "거리 훨씬 멀리 설정 가능해야 해"). The canvas's camera
@@ -2758,8 +2830,11 @@ function StageCamera({
   auto,
   link,
   status,
+  taken,
 }: {
   controls: React.MutableRefObject<Orbit | null>;
+  /** The view the knobs were last read from the camera (ViewToKnobs): it stands there already, nothing is placed. */
+  taken: React.MutableRefObject<CameraView | null>;
   pose: StagePose;
   turnSec: number;
   dir: 1 | -1;
@@ -2798,16 +2873,19 @@ function StageCamera({
     if (!active || autoOn) return; // the auto run places the camera itself; switched off, the pose below comes back
     const o = controls.current;
     if (!o) return;
+    if (taken.current && sameView(taken.current, { dist: pose.dist, polar: pose.polar, azimuth: pose.azimuth, look: [lookX, lookZ], y: pose.y })) return;
+    taken.current = null;
     const polar = THREE.MathUtils.clamp(pose.polar, 0.5, maxPolarDeg) * DEG;
     const az = pose.azimuth * DEG;
     const r = Math.max(1, pose.dist);
     o.target.x = lookX;
     o.target.z = lookZ;
+    if (pose.y !== null) o.target.y = pose.y;
     o.object.position.x = o.target.x + r * Math.sin(polar) * Math.sin(az);
     o.object.position.y = o.target.y + r * Math.cos(polar);
     o.object.position.z = o.target.z + r * Math.sin(polar) * Math.cos(az);
     o.update();
-  }, [active, autoOn, controls, pose.dist, pose.polar, pose.azimuth, lookX, lookZ, maxPolarDeg]);
+  }, [active, autoOn, controls, pose.dist, pose.polar, pose.azimuth, lookX, lookZ, pose.y, maxPolarDeg, taken]);
   // THE AUTO RUN: the driver (lib/parliament/cameraShots.ts) says where the camera is this frame — the clock's shot,
   // blended, plus whatever difference is still settling after a drag or a stall — and it is put on its sphere around
   // the followed target (SpaceWorld moves target.y underneath and reads the lift back through `link`). Nothing is
@@ -4301,7 +4379,7 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   /** The element the canvas fills (the hero shot measures its frame on it). */
   const rootBox = useRef<HTMLDivElement>(null);
   /** The exhibition camera's auto run ↔ the time-axis follow (CamLink), and the readout line that names the shot. */
-  const camLink = useRef<CamLink>({ lift: null, focusY: null });
+  const camLink = useRef<CamLink>({ lift: null, focusY: null, absY: null, placed: false });
   const shotLine = useRef<HTMLDivElement | null>(null);
   const [stats, setStats] = useState<Stats>({ seeds: 0, boxes: 0, kinds: NO_COUNTS, t: 0, top: 0, focusS: 0, focusIsMe: false, farSeeds: 0, lagS: 0, fuseTris: 0, fuseResin: 0, baked: 0, links: 0, pipeRuns: 0, workerMs: 0, runner: "-" });
   const [active, setActive] = useState(0);
@@ -4445,13 +4523,22 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   // the planned server presets (MacBook → iMac) carry these same names. ──
   // BROUGHT OVER INTO THE REDESIGN (the artist, 2026-12-01: "redesign 이전버전처럼 카메라 포지션 글로벌/리허설에서 저장하면
   // 전시화면에 적용되도록 해줘"): the group was declared with the REDESIGN wrapper, so the wall's panel hid it and the
-  // pose could no longer be taken and saved. Now shown with leva's own useLevaControls — the pose (거리 · 높이 각 · 시작
-  // 방향 · 바라보는 자리 · 초점 높이), 현재 시점 가져오기 and the save row. /rehearsal/global and /exhibition/global both
-  // land on /v2/global/space, so a save here (this browser and the server) is what the exhibition wall opens with.
+  // pose could no longer be taken and saved. Now shown with leva's own useLevaControls. /rehearsal/global and
+  // /exhibition/global both land on /v2/global/space, so a save here (this browser and the server) is what the exhibition
+  // wall opens with.
+  // THE KNOBS ARE THE VIEW (the artist, 2026-12-02, at the show: "리허설에서 뷰 고정하고 저장 눌러도 그렇게 안 떠. 그리고 …
+  // 마우스로 뷰 조절하면 레바 값도 자동으로 바뀌어야 하는 거 아냐?"): the save of 20:00 had reached the server, cut to the
+  // knobs' limits (초점 높이 −60, 바라보는 자리 100) and rounded to whole degrees; and its height was counted from the
+  // present, which each opening reads from whatever events it has by then. Now the knobs follow the mouse (ViewToKnobs),
+  // to a hundredth and within limits a mouse does not reach; the height looked at is kept as it is (camY, with camAbs
+  // once it has been read — a save from before has none and opens at the present + camLift, as it did), and any save of
+  // the group reads the camera first.
   // What the redesign does not read stays hidden with its saved values: the turn and its direction, the auto run (both
   // forced off below), whom to follow, and the sun's day.
   const camHidden = () => !REDESIGN;
-  const capturePose = useRef(() => {});
+  /** The camera's view read into the knobs (ViewToKnobs, and before any save of the group). */
+  const readView = useRef(() => {});
+  const takenView = useRef<CameraView | null>(null);
   const cam = useLevaControls(
     "전시 카메라",
     savable("전시 카메라", {
@@ -4461,12 +4548,14 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
       // present (45+ world down); aimed at the present from 28.5 away the 40° view showed ±10 world and the fossil band
       // never. Target 25 below the present, 75 away at 58°: the present near the top edge, the band near the bottom.
       // (up to CAM_DIST_MAX — the artist, 2026-12-01: "거리 훨씬 멀리 설정 가능해야 해"; CameraReach keeps the far plane past it)
-      camDist: { value: 75, min: 4, max: CAM_DIST_MAX, step: 0.5, label: "거리" },
-      camPolar: { value: 58, min: 1, max: 179, step: 1, label: "높이 각 (0 = 바로 위 · 90 = 지평선)" },
-      camAzimuth: { value: 36, min: 0, max: 360, step: 1, label: "시작 방향 (도)" },
-      camLook: { value: [0, 0] as [number, number], min: -100, max: 100, step: 0.5, label: "바라보는 자리 (x · z)" },
-      camLift: { value: -25, min: -60, max: 30, step: 0.5, label: "초점 높이 (시간축 위에 더함 · 음수 = 아래)" },
-      "현재 시점 가져오기 (그다음 save)": button(() => capturePose.current()),
+      camDist: { value: 75, min: 4, max: CAM_DIST_MAX, step: 0.01, label: "거리" },
+      camPolar: { value: 58, min: 1, max: 179, step: 0.01, label: "높이 각 (0 = 바로 위 · 90 = 지평선)" },
+      camAzimuth: { value: 36, min: 0, max: 360, step: 0.01, label: "방향 (도)" },
+      camLook: { value: [0, 0] as [number, number], min: -CAM_LOOK_MAX, max: CAM_LOOK_MAX, step: 0.01, label: "바라보는 자리 (x · z)" },
+      camY: { value: 0, min: -CAM_Y_MAX, max: CAM_Y_MAX, step: 0.01, label: "바라보는 높이", render: () => REDESIGN },
+      camAbs: { value: false, label: "바라보는 높이를 씀", render: () => false },
+      camLift: { value: -25, min: -CAM_Y_MAX, max: CAM_Y_MAX, step: 0.01, label: "초점 높이 (시간축 위에 더함 · 음수 = 아래)", render: camHidden },
+      "현재 시점 저장하기 (전시 화면 기본 시점)": button(() => saveGroup("전시 카메라")),
       // THE AUTO RUN (the artist, 2026-10-31: not one fixed angle — the whole fossil, the view from above…): the pose
       // above is the base shot; these are the others, cycled by the clock — docs/camera-motion.md. Off by default: the
       // wall starts to move only once this is switched on and saved on the rehearsal wall.
@@ -4552,31 +4641,55 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
     }),
     { order: 1, collapsed: lab },
   );
-  // the button: the view as it is now (after dragging / zooming on the rehearsal wall) put into the values above
+  // the view as it is now, put into the values above (see THE KNOBS ARE THE VIEW)
   useEffect(() => {
-    capturePose.current = () => {
+    readView.current = () => {
       const o = controls.current;
-      if (!o) return;
+      // (not before the view stands at its height: the first frames show the canvas's own)
+      if (!o || !camLink.current.placed) return;
       const dx = o.object.position.x - o.target.x;
       const dy = o.object.position.y - o.target.y;
       const dz = o.object.position.z - o.target.z;
       const r = Math.hypot(dx, dy, dz);
       if (r < 1e-3) return;
-      const half = (x: number) => Math.round(x * 2) / 2;
-      const set = (k: string, val: unknown) => {
-        try {
-          levaStore.setValueAtPath(`전시 카메라.${k}`, val, true);
-        } catch {
-          /* the group is not mounted */
-        }
+      const fine = (x: number, lo: number, hi: number) => Math.round(THREE.MathUtils.clamp(x, lo, hi) * 100) / 100;
+      const now: CameraView = {
+        camDist: fine(r, 4, CAM_DIST_MAX),
+        camPolar: fine(Math.acos(THREE.MathUtils.clamp(dy / r, -1, 1)) / DEG, 1, 179),
+        camAzimuth: fine(((Math.atan2(dx, dz) / DEG) % 360 + 360) % 360, 0, 360),
+        camLook: [fine(o.target.x, -CAM_LOOK_MAX, CAM_LOOK_MAX), fine(o.target.z, -CAM_LOOK_MAX, CAM_LOOK_MAX)],
+        camY: fine(o.target.y, -CAM_Y_MAX, CAM_Y_MAX),
       };
-      set("camDist", THREE.MathUtils.clamp(half(r), 4, CAM_DIST_MAX));
-      set("camPolar", Math.round(THREE.MathUtils.clamp(Math.acos(dy / r) / DEG, 1, 179)));
-      set("camAzimuth", Math.round((((Math.atan2(dx, dz) / DEG) % 360) + 360) % 360) % 360);
-      set("camLook", [THREE.MathUtils.clamp(half(o.target.x), -100, 100), THREE.MathUtils.clamp(half(o.target.z), -100, 100)]);
-      set("camLift", THREE.MathUtils.clamp(half(o.target.y - focusRef.current), -60, 30));
+      const get = (k: string) => levaStore.get(`전시 카메라.${k}`) as never;
+      try {
+        const kept = { dist: get("camDist"), polar: get("camPolar"), azimuth: get("camAzimuth"), look: get("camLook"), y: get("camY") };
+        if (get("camAbs") === true && sameView(now, kept)) return;
+        takenView.current = now;
+        // (…and against the present, which a block that rises goes by)
+        const lift = camLink.current.focusY === null ? null : fine(o.target.y - camLink.current.focusY, -CAM_Y_MAX, CAM_Y_MAX);
+        const values: Record<string, unknown> = { ...now, camAbs: true, ...(lift === null ? {} : { camLift: lift }) };
+        levaStore.set(Object.fromEntries(Object.entries(values).map(([k, val]) => [`전시 카메라.${k}`, val])), true);
+      } catch {
+        /* the group is not mounted */
+      }
     };
   }, []);
+  // any save of the group (the button, the save row) keeps what the screen shows — on the wall that is steered
+  useEffect(() => {
+    if (hideUi || lab || !REDESIGN) return;
+    return onGroupSave("전시 카메라", () => readView.current());
+  }, [hideUi, lab]);
+  // AN EXHIBITION WALL OPEN IN THE SAME BROWSER takes a view saved on the rehearsal wall at once (they share the page's
+  // key; a `storage` event reaches every other tab). On another machine it is taken when the wall is opened again.
+  useEffect(() => {
+    if (!hideUi || lab || !REDESIGN) return;
+    const key = savedKeyOf("전시 카메라");
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === key) reloadSaved("전시 카메라");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [hideUi, lab]);
   // the shot sequence the auto run plays (docs/camera-motion.md §1): the pose above as the base, then the enabled shots
   // MEASUREMENT SWITCH `?cam=band` (2026-11-01, the reset): a fixed framing that shows the fusion band whatever the
   // saved camera says — focus 45 slots below the present, polar 62°, distance 120, no auto run, no turn
@@ -5032,13 +5145,13 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
   );
   // THE THICK PRESENT RISES (lifecycle.ts shift): where the block's top is now (slots, in quarters — the parts are read
   // again at every quarter), from the bots' own clock; with no bots here, or a block that stands, its height.
-  const [win, setWin] = useState<{ top: number; shift: number; tail: number; stood: number }>({ top: 0, shift: 0, tail: 0, stood: 0 });
+  const [win, setWin] = useState<{ top: number; shift: number; tail: number; stood: number; still: boolean }>({ top: 0, shift: 0, tail: 0, stood: 0, still: false });
   useEffect(() => {
     const read = () => {
       const w = botGround.window?.();
       // (…and, while the rise is stopped, how far it would have gone — in quarters too: the ages go on by it)
-      const next = w && w.shift > 0 ? { top: Math.round((w.top / Math.max(1, tAxis.secPerUnit)) * 4) / 4, shift: w.shift, tail: w.tail, stood: Math.round((Math.max(0, w.stood ?? 0) / Math.max(1, tAxis.secPerUnit)) * 4) / 4 } : { top: 0, shift: 0, tail: 0, stood: 0 };
-      setWin((cur) => (cur.top === next.top && cur.shift === next.shift && cur.tail === next.tail && cur.stood === next.stood ? cur : next));
+      const next = w && w.shift > 0 ? { top: Math.round((w.top / Math.max(1, tAxis.secPerUnit)) * 4) / 4, shift: w.shift, tail: w.tail, stood: Math.round((Math.max(0, w.stood ?? 0) / Math.max(1, tAxis.secPerUnit)) * 4) / 4, still: !!w.still } : { top: 0, shift: 0, tail: 0, stood: 0, still: false };
+      setWin((cur) => (cur.top === next.top && cur.shift === next.shift && cur.tail === next.tail && cur.stood === next.stood && cur.still === next.still ? cur : next));
     };
     read();
     const iv = window.setInterval(read, 500);
@@ -6231,6 +6344,11 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
     return { share: vg.vegBelt, secPerUnit: tAxis.secPerUnit, at };
   }, [botVillages, vg.vegBelt, tAxis.secPerUnit]);
   const c = { ...tAxis, showEdges: v.showEdges, wear: wx.wear && !REDESIGN, follow: !hero.on && ((v.follow && !REDESIGN) || (rising && !!world.camRise)), markers: v.markers && !hero.on, markerHold: v.markerHold };
+  // the height the wall's view looks at, kept as it was saved — in a block that stands (one that rises goes by the present)
+  // (a block whose rise is stopped, or never began, is "rising" with `still`: botGround.window)
+  const climbs = rising && !win.still;
+  const camAbsY = REDESIGN && !lab && cam.camAbs && !climbs && !camView.camAuto && params.get("cam") !== "band" ? cam.camY : null;
+  camLink.current.absY = camAbsY;
   // heights on the time axis, read by the "toLatest" / "toMe" buttons
   topRef.current = Math.max(stats.top, (stats.t / c.secPerUnit) * c.unit);
   blockTop.current = stats.top > 0 ? stats.top : topRef.current;
@@ -6412,7 +6530,8 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
         <OrbitControls ref={controls as never} makeDefault enableDamping={!hero.shot} dampingFactor={0.12} target={[0, 4, 0]} maxPolarAngle={isV2 ? Math.PI : Math.PI * 0.499} enableRotate={!wall} enableZoom={!wall} enablePan={!wall} />
         <StageCamera
           controls={controls}
-          pose={{ dist: camView.camDist, polar: camView.camPolar, azimuth: camView.camAzimuth, look: camView.camLook }}
+          pose={{ dist: camView.camDist, polar: camView.camPolar, azimuth: camView.camAzimuth, look: camView.camLook, y: camAbsY }}
+          taken={takenView}
           turnSec={camView.camTurnSec}
           dir={cam.camDir as 1 | -1}
           maxPolarDeg={isV2 ? 179.5 : 89.8}
@@ -6421,6 +6540,7 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           link={camLink}
           status={shotLine}
         />
+        <ViewToKnobs controls={controls} active={REDESIGN && !hideUi && !lab && !futureOnly() && !hero.on && !(c.follow && climbs) && !camView.camAuto} read={readView} />
         <CameraReach controls={controls} />
         {composerOn && (
           <EffectComposer key={`${aoOn}:${ro.grain > 0}:${ro.grainStill}:${ro.dof}:${ro.composerMsaa}:${flowerBloom.on}:${ro.tonePass}:${ro.tonePass ? ro.look.toneMap : ""}:${ro.levelsPass}`} multisampling={ro.composerMsaa}>
