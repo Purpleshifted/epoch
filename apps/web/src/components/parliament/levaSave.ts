@@ -276,6 +276,10 @@ const savers = new Map<string, (get: (path: string) => unknown) => void>();
 const reloaders = new Map<string, () => void>();
 /** What a group does right before it is saved (onGroupSave). */
 const beforeSave = new Map<string, () => void>();
+/** What is told once a root's save has gone to the server, or not (onGroupPushed). */
+const afterPush = new Map<string, (ok: boolean) => void>();
+/** Groups this page may not save, and why (blockGroupSave). */
+const saveBlocked = new Map<string, string>();
 /** …and how a set of values brought in from elsewhere is put on a root's knobs (applyValues): how many it took. */
 const appliers = new Map<string, (values: Record<string, unknown>) => number>();
 /** Every registered root of the group `root` belongs to (the group itself and the folders inside it that keep their
@@ -395,6 +399,11 @@ export function savable<S extends object>(root: string, schema: S, legacy: reado
     return { took, misfit };
   });
   savers.set(root, (get) => {
+        const why = saveBlocked.get(root.split(".")[0]);
+        if (why !== undefined) {
+          showNote(why, false);
+          return;
+        }
         beforeSave.get(root)?.();
         if (defaultsOnly) {
           showNote("기본값 모드 (?presets=default): 저장하지 않음", false);
@@ -416,7 +425,7 @@ export function savable<S extends object>(root: string, schema: S, legacy: reado
         } catch {
           /* storage full or blocked */
         }
-        void pushPreset(key, values);
+        void pushPreset(key, values).then((ok) => afterPush.get(root)?.(ok));
   });
   reloaders.set(root, () => {
         let saved: Record<string, unknown> | null = null;
@@ -493,6 +502,47 @@ export function onGroupSave(root: string, fn: () => void): () => void {
   beforeSave.set(root, fn);
   return () => {
     if (beforeSave.get(root) === fn) beforeSave.delete(root);
+  };
+}
+/** Called after a save of `root` has been sent to the server: whether it got there. Returns the way to take it off. */
+export function onGroupPushed(root: string, fn: (ok: boolean) => void): () => void {
+  afterPush.set(root, fn);
+  return () => {
+    if (afterPush.get(root) === fn) afterPush.delete(root);
+  };
+}
+/**
+ * ONE GROUP'S NEWEST SAVE, TAKEN FROM THE SERVER WHILE THE PAGE IS OPEN (2026-12-03: the room's sound, tuned on a page of
+ * its own, on a wall that is not reloaded — GlobalSound.tsx): if the server's save is newer than this browser's it becomes
+ * this browser's and goes on the group's knobs. No other group is touched. Returns whether it was taken.
+ */
+export async function takeFromServer(root: string): Promise<boolean> {
+  if (typeof window === "undefined" || presetsDefault()) return false;
+  const key = storageKey(root);
+  const page = pinned.get(root.split(".")[0]) ?? levaPage();
+  try {
+    const r = await fetch(`/api/presets?page=${encodeURIComponent(page)}`, { cache: "no-store" });
+    if (!r.ok) return false;
+    const p = ((await r.json()) as { presets?: Record<string, { json: Record<string, unknown>; updatedAt: number }> }).presets?.[key];
+    if (!p || !isObj(p.json) || !(p.updatedAt > Number(window.localStorage.getItem(`${key}:savedAt`) ?? 0))) return false;
+    window.localStorage.setItem(key, JSON.stringify(p.json));
+    window.localStorage.setItem(`${key}:savedAt`, String(p.updatedAt));
+    cache.delete(key);
+    reloaders.get(root)?.();
+    return true;
+  } catch {
+    return false;
+  }
+}
+/**
+ * A GROUP THIS PAGE MAY NOT SAVE (2026-12-03: the visual lab shares the wall's values, and a save of the exhibition's
+ * camera pressed there would have moved the show's view): whatever saves it — its row, a button, code — is refused with
+ * `why`, in this browser and on the server alike. Returns the way to take the block off.
+ */
+export function blockGroupSave(top: string, why: string): () => void {
+  saveBlocked.set(top, why);
+  return () => {
+    if (saveBlocked.get(top) === why) saveBlocked.delete(top);
   };
 }
 /** The storage key a group's saved values live under on this page (another tab of this browser hears a save of it as a

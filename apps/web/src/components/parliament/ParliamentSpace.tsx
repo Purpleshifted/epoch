@@ -116,7 +116,7 @@ import { futureOnly } from "@/lib/parliament/futureOnly";
 import { DEFAULT_ERODE, erosionAt, fossilWaitSec, type ErodeConfig } from "@/lib/parliament/erode";
 import { useTicker } from "./useTicker";
 import { LEVA_THEME, useFoldControls, useNatureControls, useWorld, useKeepWindowControl } from "./useWorld";
-import { applyValues, onGroupSave, presetSource, reloadSaved, savable, saveGroup, savedKeyOf, showNote } from "./levaSave";
+import { applyValues, blockGroupSave, onGroupSave, presetSource, reloadSaved, savable, saveGroup, savedKeyOf, showNote } from "./levaSave";
 import { LevelsPass, RenderLights, RenderTuning, StillNoise, TonePass, useRenderOptions } from "./useRenderOptions";
 import { HeroCapture, HeroFrame, useHeroShot } from "./HeroShot";
 import { HeroRecordLine, HeroRecordTap, useHeroRecord } from "./HeroRecord";
@@ -4356,7 +4356,26 @@ function LabLine({ world, note, clock }: { world: TakenWorld | null; note: strin
 export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {}) {
   const isV2 = useParliamentVersion() === "v2";
   const [demo] = useState(() => seedParliamentDemoIfRequested());
-  const log = useWorld(undefined, 1000, !lab);
+  // A NEW WORLD IS MADE FROM NOTHING ON THE WALL TOO (the artist, 2026-12-03, of the show's Mac mini: "정기적으로
+  // 새로고침 안 하면 화석 안 사라지고 브라우저에 계속 쌓이는 듯"). When the world is emptied — the button, the bot server's own
+  // renewal, a hello with another epoch — the model, its workers and everything it has on the screen are let go and made
+  // anew, as the lab does for each world it takes: nothing of the world before stays in the page, without a reload (the
+  // room's sound goes on). Once, a moment after the last sign of it (the button and the server's answer come one after
+  // the other).
+  const [worldNo, setWorldNo] = useState(0);
+  const worldTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(worldTimer.current), []);
+  const log = useWorld(
+    () => {
+      window.clearTimeout(worldTimer.current);
+      worldTimer.current = window.setTimeout(() => {
+        setWorldNo((n) => n + 1);
+        setWorldResets((n) => n + 1);
+      }, 1500);
+    },
+    1000,
+    !lab,
+  );
   useKeepWindowControl(log, -2, !lab, REDESIGN); // the shared history window (log.ts), the first folder
   // (the lab's test column is gone, 2026-11-12: the lab opens empty and the bots write it — the time rate fills it fast)
   // the clock the view and its bots run on: the shared world clock, or the lab's own (this tab only)
@@ -4535,6 +4554,12 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
   // the group reads the camera first.
   // What the redesign does not read stays hidden with its saved values: the turn and its direction, the auto run (both
   // forced off below), whom to follow, and the sun's day.
+  // NOT FROM THE VISUAL LAB (the artist, 2026-12-03: "비주얼 랩에서 조정하는 건 카메라 레바 반영 안 되지? 안 되도록 게이트
+  // 키핑 잘 하고"). The lab shares the wall's saved values, and its own mouse never reached these knobs (ViewToKnobs) —
+  // but the folder stood in its panel with the save row and the button, and a save pressed there would have written the
+  // show's camera. Now the folder is not shown in the lab nor in the layer-alone view (neither is steered by it), what
+  // reads a view into the knobs does nothing there, and a save of the group is refused whatever asks for it.
+  const camHere = !lab && !futureOnly();
   const camHidden = () => !REDESIGN;
   /** The camera's view read into the knobs (ViewToKnobs, and before any save of the group). */
   const readView = useRef(() => {});
@@ -4639,11 +4664,16 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
         { render: camHidden },
       ),
     }),
-    { order: 1, collapsed: lab },
+    { order: 1, collapsed: lab, render: () => !lab && !futureOnly() },
   );
+  useEffect(() => {
+    if (camHere) return;
+    return blockGroupSave("전시 카메라", "전시 카메라는 여기서 저장되지 않아요 (리허설 글로벌에서만)");
+  }, [camHere]);
   // the view as it is now, put into the values above (see THE KNOBS ARE THE VIEW)
   useEffect(() => {
     readView.current = () => {
+      if (!camHere) return;
       const o = controls.current;
       // (not before the view stands at its height: the first frames show the canvas's own)
       if (!o || !camLink.current.placed) return;
@@ -4673,12 +4703,12 @@ export default function ParliamentSpace({ lab = false }: { lab?: boolean } = {})
         /* the group is not mounted */
       }
     };
-  }, []);
+  }, [camHere]);
   // any save of the group (the button, the save row) keeps what the screen shows — on the wall that is steered
   useEffect(() => {
-    if (hideUi || lab || !REDESIGN) return;
+    if (hideUi || !camHere || !REDESIGN) return;
     return onGroupSave("전시 카메라", () => readView.current());
-  }, [hideUi, lab]);
+  }, [hideUi, camHere]);
   // AN EXHIBITION WALL OPEN IN THE SAME BROWSER takes a view saved on the rehearsal wall at once (they share the page's
   // key; a `storage` event reaches every other tab). On another machine it is taken when the wall is opened again.
   useEffect(() => {
@@ -6506,8 +6536,8 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           clock={clk}
           local={lab}
           takenEpochMs={lab ? (labWorld.world?.epochMs ?? 0) : 0}
-          // (a world the lab takes is made from nothing: a model and workers of its own for each)
-          key={lab ? `lab-${takenId}` : "wall"}
+          // (a world the lab takes is made from nothing: a model and workers of its own for each — and a wall's new one)
+          key={lab ? `lab-${takenId}` : `wall-${worldNo}`}
           fuseWorkers={ro.fuseWorkers}
           uploadMB={ro.uploadMB}
           fossilSimplify={ro.fossilSimplify}
@@ -6535,12 +6565,12 @@ arriveLift: { value: 1.5, min: 0, max: 10, step: 0.1, label: "내려앉는 높�
           turnSec={camView.camTurnSec}
           dir={cam.camDir as 1 | -1}
           maxPolarDeg={isV2 ? 179.5 : 89.8}
-          active={!lab && !futureOnly()}
+          active={camHere}
           auto={camView.camAuto ? shotSeq : null}
           link={camLink}
           status={shotLine}
         />
-        <ViewToKnobs controls={controls} active={REDESIGN && !hideUi && !lab && !futureOnly() && !hero.on && !(c.follow && climbs) && !camView.camAuto} read={readView} />
+        <ViewToKnobs controls={controls} active={REDESIGN && !hideUi && camHere && !hero.on && !(c.follow && climbs) && !camView.camAuto} read={readView} />
         <CameraReach controls={controls} />
         {composerOn && (
           <EffectComposer key={`${aoOn}:${ro.grain > 0}:${ro.grainStill}:${ro.dof}:${ro.composerMsaa}:${flowerBloom.on}:${ro.tonePass}:${ro.tonePass ? ro.look.toneMap : ""}:${ro.levelsPass}`} multisampling={ro.composerMsaa}>
