@@ -13,11 +13,11 @@ import { useEffect } from "react";
 
 const LOCK_CLASS = "player-lock";
 
-/** The Leva panel and form inputs are left alone. */
+/** The Leva panel and form inputs are left alone — and what is made to be scrolled (a phone's end screens, data-hud-scroll). */
 function exempt(t: EventTarget | null): boolean {
   const el = t as Element | null;
   if (!el?.closest) return false;
-  return !!el.closest("[class*='leva-'], input, textarea, select");
+  return !!el.closest("[class*='leva-'], input, textarea, select, [data-hud-scroll]");
 }
 
 export function usePageLock(on: boolean) {
