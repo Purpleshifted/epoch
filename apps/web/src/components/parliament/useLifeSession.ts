@@ -103,6 +103,8 @@ export interface LifeSession extends SessionView {
   lifeRef: { readonly current: LifeSignal };
   /** NAME: the visitor goes on into the life. */
   beginLife: () => void;
+  /** ENDED, and it has held: the next life (a phone's button — there a tap anywhere does nothing, the sheet is scrolled). */
+  nextLife: () => void;
   /** LIVE: start / stop holding to stop living (the X key on a keyboard; a long press on a phone). */
   beginHold: () => void;
   endHold: () => void;
@@ -197,6 +199,16 @@ export class SessionMachine {
     if (this.view.phase === "name") this.begin();
   };
 
+  /** From the end screen into the next life: soon after the end the same visitor again, from its name. */
+  nextLife = () => {
+    const v = this.view;
+    if (v.phase !== "ended" || !v.restartReady) return;
+    const now = Date.now();
+    this.lastGestureAt = now;
+    this.lastInputAt = now;
+    this.next(quickRestart(now, this.endAt, this.cfg.quickRestartSec ?? QUICK_RESTART_SEC) ? "name" : "notice");
+  };
+
   /** The life begins: the lifespan clock starts from zero. */
   private begin() {
     this.lived = 0;
@@ -288,7 +300,8 @@ export class SessionMachine {
       case "ended":
         // SPACE — or a tap / click (a phone has no keys) — once the end screen has held; soon after the end it is the
         // same visitor again: the next life starts from its name, without the notices
-        if (v.restartReady && (code === "Space" || e.type !== "keydown")) this.next(quickRestart(now, this.endAt, this.cfg.quickRestartSec ?? QUICK_RESTART_SEC) ? "name" : "notice");
+        // (a phone's end screens take no tap but their buttons — SessionHud, data-hud-control — and go on by nextLife)
+        if (code === "Space" || e.type !== "keydown") this.nextLife();
         return;
       default:
         return; // live: the screen runs on its own (the controls are the Controller's)
@@ -402,7 +415,7 @@ export function useLifeSession(enabled: boolean, cfg: LifeConfig, lang: Lang = "
     return () => m.stop();
   }, [m]);
   const view = useSyncExternalStore(m.subscribe, m.get, m.get);
-  return { ...view, lifeRef: m.lifeRef, beginLife: m.beginLife, beginHold: m.beginHold, endHold: m.endHold };
+  return { ...view, lifeRef: m.lifeRef, beginLife: m.beginLife, nextLife: m.nextLife, beginHold: m.beginHold, endHold: m.endHold };
 }
 
 /** Log-interpolate a frequency towards `to` by k (0 … 1). */

@@ -155,6 +155,21 @@ function CardRow({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
+/** A phone's way on from the end screens: the one thing on them that starts the next life. */
+function NextLife({ ready, onNext, label, className = "" }: { ready: boolean; onNext: () => void; label: string; className?: string }) {
+  return (
+    <button
+      type="button"
+      data-hud-control
+      onClick={onNext}
+      disabled={!ready}
+      className={`pointer-events-auto min-h-[48px] shrink-0 border px-6 py-2 text-[16px] tracking-[0.2em] outline-none ${ready ? "border-white text-white" : "border-white/25 text-white/25"} ${className}`}
+    >
+      {label}
+    </button>
+  );
+}
+
 /** KR / EN, large enough to read as a choice. A press here is never a gesture of the life (data-hud-control), and the
  * buttons take no focus: "any key" must still reach the screen after a click on one. */
 function LangPick({ lang, onPick, coarse, className = "" }: { lang: Lang; onPick: (l: Lang) => void; coarse: boolean; className?: string }) {
@@ -766,13 +781,13 @@ export function SessionHud({
 
       {/* KR / EN on the end's screens (the visitor's pick), large enough to read as a choice */}
       {phase === "ended" && cause && (
-        <LangPick lang={lang} onPick={setEndLang} coarse={coarse} className={`absolute ${coarse ? "right-4 top-[14px]" : "right-6 top-5"}`} />
+        <LangPick lang={lang} onPick={setEndLang} coarse={coarse} className={`absolute z-10 ${coarse ? "right-4 top-[14px]" : "right-6 top-5"}`} />
       )}
 
       {/* the end, second step: the specimen card at the printed card's proportion; the paper (white / black) and the way
           it stands (portrait / landscape) on one row, the acts (출력하기 or 저장하기, 게시하기) and the way back on the next */}
       {phase === "ended" && cause && step === "card" && plate && (
-        <div className={`absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden px-4 ${coarse ? "pb-5 pt-[72px]" : "py-5"}`}>
+        <div {...(coarse ? { "data-hud-control": true } : null)} className={`absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden px-4 ${coarse ? "pointer-events-auto pb-5 pt-[72px]" : "py-5"}`}>
           <SpecimenCard
             plate={plate}
             look={look}
@@ -827,18 +842,28 @@ export function SessionHud({
             </button>
           </div>
           <div className={`${say} max-w-[30rem] shrink-0 text-center text-[13px] leading-[1.5] text-white/45`}>{S.ended.keepNote}</div>
-          <div className={`${say} h-5 shrink-0 text-[15px] tracking-[0.2em] text-white`}>{session.restartReady && <span className="hud-blink">{coarse ? S.ended.nextTouch : S.ended.next}</span>}</div>
+          {coarse ? (
+            <NextLife ready={session.restartReady} onNext={session.nextLife} label={S.ended.nextTouch} className={say} />
+          ) : (
+            <div className={`${say} h-5 shrink-0 text-[15px] tracking-[0.2em] text-white`}>{session.restartReady && <span className="hud-blink">{S.ended.next}</span>}</div>
+          )}
         </div>
       )}
 
       {/* the end, first step, as it was on 11/01: the being's record card, with the footprint (Leva 개인뷰 비주얼 › 기록표의
           발자국 지도); under it the way on to the card: 출력하기 on the gallery machine, 저장하기 elsewhere, and 게시하기 */}
       {phase === "ended" && cause && step === "record" && (
-        <div className={`absolute inset-0 flex items-center justify-center overflow-hidden px-6 ${coarse ? "pb-7 pt-20" : ""}`}>
-          <div className={`${say} w-full max-w-[46rem] text-[17px] leading-[1.3] tracking-[0.03em]`}>
+        // (a phone: a sheet scrolled under KR / EN — a touch on it only scrolls; the next life is the button at its foot.
+        // The artist, 2026-12-03: "건드리면 바로 다음 세션 질문으로 넘어가서")
+        <div
+          {...(coarse ? { "data-hud-control": true, "data-hud-scroll": true } : null)}
+          className={coarse ? "pointer-events-auto absolute inset-x-0 bottom-0 top-[68px] flex flex-col overflow-y-auto overscroll-contain px-4" : "absolute inset-0 flex items-center justify-center overflow-hidden px-6"}
+          style={coarse ? { touchAction: "pan-y", WebkitOverflowScrolling: "touch", paddingBottom: "calc(28px + env(safe-area-inset-bottom))" } : undefined}
+        >
+          <div className={`${say} w-full max-w-[46rem] tracking-[0.03em] ${coarse ? "m-auto text-[15px] leading-[1.3]" : "text-[17px] leading-[1.3]"}`}>
             <div className="mb-3 text-[24px] text-white">{S.ended.title}</div>
             <div className="flex flex-wrap items-stretch border border-white">
-              <div className="min-w-[20rem] flex-1">
+              <div className={`${coarse ? "min-w-0 basis-full" : "min-w-[20rem]"} flex-1`}>
                 <div className="flex items-baseline justify-between px-3 py-2">
                   <span className="text-[20px] text-white">{S.ended.who(individualNo(rec.me))}</span>
                   <span className="text-[#8c8c8c]">
@@ -867,7 +892,7 @@ export function SessionHud({
                 </CardRow>
               </div>
               {footprint && rec.ledger && (
-                <div className="flex items-center justify-center border-l border-white p-3">
+                <div className={`flex items-center justify-center border-white p-3 ${coarse ? "basis-full border-t" : "border-l"}`}>
                   <FootprintMap ledger={rec.ledger} size={160} />
                 </div>
               )}
@@ -890,7 +915,11 @@ export function SessionHud({
               </div>
             )}
             {helpLine && cause === "suicide" && <div className="pt-3 text-[#8c8c8c]">{S.ended.help}</div>}
-            {session.restartReady && <div className="hud-blink pt-4 text-[16px] tracking-[0.2em] text-white">{coarse ? S.ended.nextTouch : S.ended.next}</div>}
+            {coarse ? (
+              <NextLife ready={session.restartReady} onNext={session.nextLife} label={S.ended.nextTouch} className="mt-5 w-full" />
+            ) : (
+              session.restartReady && <div className="hud-blink pt-4 text-[16px] tracking-[0.2em] text-white">{S.ended.next}</div>
+            )}
           </div>
         </div>
       )}

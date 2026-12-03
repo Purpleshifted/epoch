@@ -4,8 +4,8 @@
  * Pick a role in the Leva panel (demo build), walk (WASD + mouse look after a click), and the
  * role's trace appears in the ground. Only the worker has an effect so far.
  *
- * On a phone: no keys, no pointer lock — a finger on the screen walks, dragging it turns (and tips the camera), letting
- * go stays; stopping living is a button (SessionHud); tap to go on. Tilt walking (useTilt) is an option in Leva.
+ * On a phone: no keys, no pointer lock — a finger held on the screen walks, dragging it then turns (and tips the camera),
+ * letting go stays; a finger that slides before it has been held looks round in place; stopping living is a button (SessionHud); tap to go on. Tilt walking (useTilt) is an option in Leva.
  *
  * V2: a visitor's SESSION (useLifeSession, lib/parliament/session.ts + intake.ts): the title screen, the notices, a
  * consent with only yes, the headset — then the life begins at once, always as the worker (2026-10-20: no choice of
@@ -81,10 +81,12 @@ const ORB_Y = 0.45;
 /** A phone: a horizontal drag of about 300 px is a half turn; a vertical one of 300 px runs the camera's whole pitch range. */
 const TOUCH_TURN_RAD_PER_PX = Math.PI / 300;
 const TOUCH_PITCH_RAD_PER_PX = 1.15 / 300;
+/** A phone: a finger that slid this far (px) before it was held long enough to walk looks round instead, until it lifts. */
+const TOUCH_LOOK_PX = 10;
 
 /** V2, a phone: a finger on the screen walks (default), or the phone's tilt does (useTilt). */
 const PHONE_MODE_OPTIONS: Record<string, "touch" | "tilt"> = {
-  "누르기 (누르는 동안 걷기 · 끌어서 회전)": "touch",
+  "누르기 (꾹 누르면 걷기 · 밀면 둘러보기)": "touch",
   "기울임 (센서)": "tilt",
 };
 
@@ -141,6 +143,7 @@ function Controller({
   lifeRef,
   tiltRef,
   coarse = false,
+  holdSec = 0.3,
   getRhythm,
   eye,
   walkSpeed = 7,
@@ -159,6 +162,8 @@ function Controller({
   tiltRef?: React.MutableRefObject<TiltState>;
   /** A phone-like device: no pointer lock, no keys — a finger on the screen walks, dragging turns. */
   coarse?: boolean;
+  /** A phone: how long a finger is held still before it walks (s); sliding before then looks round in place. */
+  holdSec?: number;
   /** The visitor's square blinks their melody (lib/parliament/glyph.ts). */
   getRhythm?: () => boolean[] | null;
   /** 길거리 (2026-11-22, a trial): the eye at a person's height just behind the walker, looking level; off = as it was. */
@@ -178,6 +183,10 @@ function Controller({
   const group = useRef<THREE.Group>(null);
   /** A phone: a finger is on the screen (= walking). */
   const pressing = useRef(false);
+  const holdRef = useRef(holdSec);
+  useEffect(() => {
+    holdRef.current = holdSec;
+  }, [holdSec]);
   /** When the visitor last turned the look themself (ms): the gaze's turn to an asker yields to it. */
   const lastLook = useRef(0);
 
@@ -201,15 +210,22 @@ function Controller({
       if (lifeRef && lifeRef.current.phase !== "live") return;
       c.requestPointerLock();
     };
-    // a phone: while one finger is on the screen the visitor walks (pressing.current); dragging it turns — about
-    // 300 px for a half turn — and tips the camera; letting go stays. (Stopping living is the HUD's button.)
+    // a phone: a finger held still on the screen for holdSec walks (pressing.current) until it lets go, and dragging it
+    // then turns — about 300 px for a half turn — and tips the camera; a finger that slides before that looks round in
+    // place, however long it stays (the artist, 2026-12-03: "그냥 제자리에서 둘러보는 터치 인풋은 따로"). (Stopping
+    // living is the HUD's button.)
     // (null = no finger: a touch's identifier is an opaque integer — on iOS large and arbitrary, so no value of it can mean "none")
-    const touch: { id: number | null; x: number; y: number } = { id: null, x: 0, y: 0 };
+    const touch: { id: number | null; x: number; y: number; x0: number; y0: number; hold: ReturnType<typeof setTimeout> | null } = { id: null, x: 0, y: 0, x0: 0, y0: 0, hold: null };
+    const dropHold = () => {
+      if (touch.hold !== null) clearTimeout(touch.hold);
+      touch.hold = null;
+    };
     const onTouchStart = (e: TouchEvent) => {
       if (!coarse) return;
       // iOS: no text selection, callout or loupe on a long press (pointer events still fire, so the taps that go on
       // through the frame are not lost)
       if (e.cancelable) e.preventDefault();
+      dropHold();
       if (e.touches.length !== 1) {
         touch.id = null;
         pressing.current = false;
@@ -217,9 +233,14 @@ function Controller({
       }
       const t = e.touches[0];
       touch.id = t.identifier;
-      touch.x = t.clientX;
-      touch.y = t.clientY;
-      pressing.current = true;
+      touch.x = touch.x0 = t.clientX;
+      touch.y = touch.y0 = t.clientY;
+      if (holdRef.current <= 0) pressing.current = true;
+      else
+        touch.hold = setTimeout(() => {
+          touch.hold = null;
+          pressing.current = true;
+        }, holdRef.current * 1000);
     };
     const onTouchMove = (e: TouchEvent) => {
       if (!coarse || touch.id === null) return;
@@ -230,6 +251,7 @@ function Controller({
       const dy = t.clientY - touch.y;
       touch.x = t.clientX;
       touch.y = t.clientY;
+      if (touch.hold !== null && Math.hypot(t.clientX - touch.x0, t.clientY - touch.y0) > TOUCH_LOOK_PX) dropHold();
       const L = lifeRef?.current;
       if (L && (L.phase !== "live" || L.attempt > 0)) return;
       const h = L ? hindrance(L.warn, performance.now() / 1000) : null;
@@ -240,6 +262,7 @@ function Controller({
       pitch.current = Math.max(0.05, Math.min(1.2, pitch.current + dy * TOUCH_PITCH_RAD_PER_PX * look));
     };
     const onTouchEnd = () => {
+      dropHold();
       touch.id = null;
       pressing.current = false;
     };
@@ -258,6 +281,7 @@ function Controller({
       c.removeEventListener("touchcancel", onTouchEnd);
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("pointerlockchange", onChange);
+      dropHold();
       pressing.current = false;
     };
   }, [gl, setLocked, lifeRef, coarse]);
@@ -488,7 +512,7 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
   // V2: the ledger of this life (lib/parliament/ledger.ts) — written by RoleField, read by the HUD
   const ledgerRef = useRef<Ledger | null>(null);
 
-  const { session: sessionOn, role: roleChoice, lang: levaLang, phoneMode, helpLine, noticeLineSec, logWidth, lifeSec: levaLifeSec, warnSec, endHoldSec, quickRestartSec, lifeRate, selfP, selfNearFactor, holdSec, hintAfterSec, hintPeriodSec, hintShowSec, stopLastSec, offsetWindow, botEnabled, botCount, botRole, botGroups, botSpread, botTimeSpread, pixelDpr, camDist, camLerp, viscosity, fogNear, fogFar } =
+  const { session: sessionOn, role: roleChoice, lang: levaLang, phoneMode, phoneHoldSec, helpLine, noticeLineSec, logWidth, lifeSec: levaLifeSec, warnSec, endHoldSec, quickRestartSec, lifeRate, selfP, selfNearFactor, holdSec, hintAfterSec, hintPeriodSec, hintShowSec, stopLastSec, offsetWindow, botEnabled, botCount, botRole, botGroups, botSpread, botTimeSpread, pixelDpr, camDist, camLerp, viscosity, fogNear, fogFar } =
     useControls({
       // save / reload row (levaSave.ts): the saved values come back as the defaults on the next load
       "역할 (Role)": folder(
@@ -498,6 +522,7 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
         role: { options: ROLE_OPTIONS, value: "worker" as RoleId, label: "내 역할", render: () => !isV2 },
         lang: { options: { 한국어: "ko", English: "en" } as Record<string, Lang>, value: "ko" as Lang, label: "안내 언어 (?lang= 이 우선)", render: v2 },
         phoneMode: { options: PHONE_MODE_OPTIONS, value: "touch" as "touch" | "tilt", label: "폰 조작", render: v2 },
+        phoneHoldSec: { value: 0.3, min: 0, max: 1, step: 0.05, label: "폰: 걷기까지 누르는 시간 (s · 0 = 누르자마자)", render: v2 },
         helpLine: { value: false, label: "자살일 때 상담전화 한 줄", render: v2 },
         noticeLineSec: { value: NOTICE_LINE_SEC, min: 0.2, max: 3, step: 0.1, label: "안내 줄 간격 (s)", render: v2 },
         // the record's width (the artist, 2026-11-27: "대화 콘솔창 길이 때문에 문장이 잘려 보일 때가 있는데 … 콘솔창 크기를
@@ -698,6 +723,7 @@ export default function ParliamentScene({ lab }: { lab?: LabPage } = {}) {
           lifeRef={withSession ? session.lifeRef : undefined}
           tiltRef={tiltRef}
           coarse={coarse}
+          holdSec={phoneHoldSec}
           getRhythm={withSession ? getRhythm : undefined}
           eye={isV2 ? visuals.street.eye : undefined}
           walkSpeed={isV2 ? visuals.street.walkSpeed : 7}
