@@ -17,18 +17,22 @@
  *   (no spatialisation — the artist, 2026-10-31: "글로벌 사운드가 엄청 입체음향 들어가고 무거워질 필요가 전혀 없으니")
  *   BREATH    the share of people walking opens the low-pass a little; a still crowd is duller.
  *
+ *   MOTION    (globalMotion.ts, 2026-12-03) a progression under the room, motifs that come back changed, voices spread over
+ *             octaves, groups that rise and fall — each with its knob, all 0 = the room as it was.
+ *
  * Nothing is interactive here. Same log, same motifs (motif.ts), same grid (sequencer.ts barClock).
  */
 
-import type { WorldKey } from "./harmony";
+import { chordName, snapToClasses, type WorldKey } from "./harmony";
 import { makeMotif, midiToHz, realize, type Motif } from "./motif";
 import { barClock } from "./sequencer";
 import { buildingsOf, type BuildingSignal } from "./signals";
-import { bestKey, homeKey } from "./tonality";
+import { bestKey, homeKey, keyName } from "./tonality";
+import { NO_MOTION, followsRoom, octaveUp, roomChord, swellOf, varied, type MotionParams, type RoomChord } from "./globalMotion";
 import { applyOutput, makeLimiter, onOutputChange, type OutputRole } from "./output";
 import { wrapDist, type PEvent, type Slab } from "@/lib/parliament";
 
-export interface GlobalParams {
+export interface GlobalParams extends MotionParams {
   master: number;
   barSec: number;
   /** Octaves the motifs are pushed down. */
@@ -67,6 +71,7 @@ export const DEFAULT_GLOBAL: GlobalParams = {
   bedFloor: 0,
   drive: 2.5,
   windowSec: 600,
+  ...NO_MOTION,
   maxVoices: 6, // 14 → 8 → 6 (10/31 — the artist: as light as possible)
 };
 
@@ -164,6 +169,8 @@ const MAX_LIVE_VOICES = 200; // 8 voices at a 2 s bar keep ~120 alive (3.5 s of 
 const MAX_LIVE_TICKS = 40;
 /** A note's tail after its length (s): the gain is at ~14 % by then; shorter tails = fewer live chains. */
 const VOICE_TAIL = 1.2;
+/** No voice goes above this (C7): what would is folded down. */
+const TOP_PITCH = 96;
 
 /** One person's colour in the room, reused bar after bar: a low-pass for their voice, a band-pass for their ticks. */
 interface Channel {
@@ -219,6 +226,12 @@ export class GlobalEngine {
   private hallSend!: GainNode;
   private bed!: GainNode;
   private tickBus!: BiquadFilterNode;
+  /** What is above the low register (globalMotion octaveUp): its own low-pass and level, past the saturation. */
+  private highLp!: BiquadFilterNode;
+  private highGain!: GainNode;
+  /** The key nearest everybody present (the room's progression stands on it), kept with a margin. */
+  private roomKey: WorldKey | null = null;
+  private room: { bar: number; chord: RoomChord } | null = null;
   private noiseBuf!: AudioBuffer;
   private motifs = new Map<string, Motif>();
   /** The key of each building (by id), kept between updates so it only moves with a clear margin (bestKey). */
@@ -310,6 +323,17 @@ export class GlobalEngine {
       this.tickBus.frequency.value = 1600;
       this.tickBus.connect(this.shaper);
       this.tickBus.connect(this.hallSend);
+      // the high voices (globalMotion.ts): past the low mass's filter and the saturation, with a little of the room
+      this.highLp = ctx.createBiquadFilter();
+      this.highLp.type = "lowpass";
+      this.highLp.frequency.value = this.params.highCut;
+      this.highLp.Q.value = 0.3;
+      this.highGain = ctx.createGain();
+      this.highGain.gain.value = this.params.highLevel;
+      this.highLp.connect(this.highGain).connect(this.master);
+      const highRoom = ctx.createGain();
+      highRoom.gain.value = 0.5;
+      this.highGain.connect(highRoom).connect(this.hallSend);
       // noise: a 2 s loop shared by the ticks, and a bed of low noise that thickens with the crowd
       const n = Math.floor(ctx.sampleRate * 2);
       this.noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate);
@@ -366,6 +390,8 @@ export class GlobalEngine {
       this.motifs.clear();
       this.buildingKeys.clear();
       this.homeKeys.clear();
+      this.roomKey = null;
+      this.room = null;
       this.pending = [];
       this.planned = -1; // bars count from the new epoch: the old count would hold every bar back until it was reached
     }
@@ -374,6 +400,7 @@ export class GlobalEngine {
       const k = bestKey(b.who, this.buildingKeys.get(b.id) ?? null, 0.15);
       if (k) this.buildingKeys.set(b.id, k);
     }
+    if (params.harmony > 0) this.roomKey = bestKey(present.slice(0, 40).map((q) => ({ o: q.o, amount: q.weight })), this.roomKey, 0.2);
     // the channels of people gone for a while
     for (const [o, ch] of this.channels) {
       if (ch.seenBar < this.planned - CHANNEL_IDLE_BARS) {
@@ -387,7 +414,11 @@ export class GlobalEngine {
     const t = ctx.currentTime;
     this.master.gain.setTargetAtTime(this.silent ? 0 : params.master, t, 1.0);
     const moving = present.length ? present.filter((p) => p.speed > 0.5).length / present.length : 0;
-    this.lp.frequency.setTargetAtTime(params.cutoff * (1 + 0.6 * moving), t, 1.5);
+    // (the swell opens the mass a little as the room rises)
+    const rise = params.swell > 0 && epochMs ? 1 + params.swell * 0.8 * (swellOf(null, barClock(epochMs, Date.now(), t, params.barSec).bar, params) - 0.5) : 1;
+    this.lp.frequency.setTargetAtTime(params.cutoff * (1 + 0.6 * moving) * rise, t, 1.5);
+    this.highLp.frequency.setTargetAtTime(params.highCut, t, 1.0);
+    this.highGain.gain.setTargetAtTime(params.highLevel, t, 1.0);
     this.hallSend.gain.setTargetAtTime(params.hall, t, 1.0);
     // the bed of low noise: a faint floor that thickens with the crowd, never a rumble
     this.bed.gain.setTargetAtTime(Math.max(params.bedFloor, Math.min(params.bedMax, present.length * params.bedPer)), t, 2.0);
@@ -441,7 +472,7 @@ export class GlobalEngine {
     return ch;
   }
 
-  private voiceNote(freq: number, at: number, dur: number, level: number, out: AudioNode): void {
+  private voiceNote(freq: number, at: number, dur: number, level: number, out: AudioNode, soft = false): void {
     if (this._stats.liveVoices >= MAX_LIVE_VOICES) {
       this._stats.shed++;
       return;
@@ -452,7 +483,7 @@ export class GlobalEngine {
     g.gain.linearRampToValueAtTime(level, at + 0.15);
     g.gain.setTargetAtTime(0, at + dur, 0.6);
     const o = ctx.createOscillator();
-    o.type = "sawtooth";
+    o.type = soft ? "triangle" : "sawtooth"; // (the high voices are softer)
     o.frequency.value = freq;
     o.detune.value = (Math.random() * 2 - 1) * 12;
     o.connect(g).connect(out); // two nodes a note; the colour (low-pass) is the person's channel
@@ -535,7 +566,7 @@ export class GlobalEngine {
       }
       const urgent = lead < MUST_FINISH;
       while (pb.i < pb.people.length && (budget > 0 || urgent)) {
-        this.planVoice(pb.people[pb.i], pb.bar, pb.start, pb.i < pb.voices);
+        this.planVoice(pb.people[pb.i], pb.bar, pb.start, pb.i < pb.voices, pb.people.length > 1 ? pb.i / (Math.max(2, Math.min(pb.people.length, pb.voices)) - 1) : 0);
         pb.i++;
         budget--;
       }
@@ -552,15 +583,46 @@ export class GlobalEngine {
   }
 
   /** One person's notes (if within the voice budget) and ticks for bar `bar`, starting at `barStart` on the audio clock. */
-  private planVoice(pr: Presence, bar: number, barStart: number, withVoice: boolean): void {
+  private planVoice(pr: Presence, bar: number, barStart: number, withVoice: boolean, rank = 0): void {
     const p = this.params;
     const ch = this.channelOf(pr.o, bar);
     const m = this.motifOf(pr.o);
     const w = 0.3 + 0.7 * pr.weight;
     const down = 12 * p.octavesDown;
+    // THE MOTION (globalMotion.ts; every knob at 0 = the motif, in its own key, in the low register, at its own level)
+    const said = varied(m, bar, p);
+    const rm = p.harmony > 0 && this.roomKey ? this.roomAt(bar) : null;
+    const follows = !!rm && (rank <= 0 || followsRoom(pr.o, rm.section, p.harmony));
+    const key = follows ? rm!.key : this.keyOf(pr);
+    const up = octaveUp(pr.o, rank, bar, p);
+    const lvl = p.swell > 0 ? 1 - Math.min(1, p.swell) * 0.9 * (1 - swellOf(pr.o, bar, p)) : 1;
     // the mass: the heaviest, every bar, pushed down, in their key (or their building's)
-    if (withVoice) for (const n of realize(m, this.keyOf(pr), null, 0, bar)) this.voiceNote(midiToHz(n.pitch - down, m.colour), barStart + n.at * p.barSec, n.len * p.barSec * 1.6, p.perVoice * w, ch.filter);
+    if (withVoice && said) {
+      const notes = realize(said.m, key, follows ? rm!.chord : null, follows ? p.harmony : 0, bar);
+      notes.forEach((n, i) => {
+        let pitch = n.pitch - down + 12 * up;
+        // (the heaviest carries the chord's root, on the bar: the change of harmony is heard from the ground up)
+        if (follows && rank <= 0 && i === 0) pitch = snapToClasses(pitch, [rm!.chord.rootClass]);
+        while (pitch > TOP_PITCH) pitch -= 12;
+        const level = p.perVoice * w * lvl * (up > 0 ? 0.55 * Math.pow(0.88, up) : 1);
+        this.voiceNote(midiToHz(pitch, m.colour), barStart + n.at * p.barSec, n.len * p.barSec * 1.6 * said.len, level, up > 0 ? this.highLp : ch.filter, up > 0);
+      });
+    }
     // the traces: everybody's rhythm cell every other bar (the walking came every bar until 10/31)
-    if (bar % 2 === 0) for (const on of m.onsets) this.tickNote(barStart + (on / m.steps) * p.barSec, p.tickLevel * w * 0.5, ch.tickFilter);
+    const cell = said?.m ?? m;
+    if (bar % 2 === 0) for (const on of cell.onsets) this.tickNote(barStart + (on / cell.steps) * p.barSec, p.tickLevel * w * 0.5 * lvl, ch.tickFilter);
+  }
+
+  /** The room's chord at a bar (one for everybody in it). */
+  private roomAt(bar: number): RoomChord {
+    if (this.room?.bar !== bar) this.room = { bar, chord: roomChord(this.epochMs, bar, this.roomKey!, this.params) };
+    return this.room.chord;
+  }
+
+  /** The room's harmony now, for the sound page's line; null = none. */
+  get harmonyNow(): string | null {
+    if (!this.epochMs || !this.roomKey || this.params.harmony <= 0 || this.planned < 0) return null;
+    const c = roomChord(this.epochMs, this.planned, this.roomKey, this.params);
+    return `${keyName(c.key)} · ${chordName(c.key, c.chord)} (${c.at + 1}/8)`;
   }
 }
