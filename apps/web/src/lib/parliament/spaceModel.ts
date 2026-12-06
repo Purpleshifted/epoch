@@ -57,8 +57,13 @@ const STANDS = 1e9;
 const NOT_PLACED = -1e9;
 /** SEEDED: a building's mass is not made again sooner than this after it was made (ms). */
 const UNIT_REST_MS = 12000;
-/** A building that has waited this long to be made again has every second turn (fuseBuildings). */
+/** A building that has waited this long to be made again has a turn of its own (fuseBuildings). */
 const UNIT_WAIT_MS = 90000;
+/** A mass this share of whose parts are gone melts away whole, at once; one with less gone than UNIT_GONE_MIN waits for
+ *  its turn like any other. Looked at this often (ms). */
+const UNIT_GONE_OUT = 0.6;
+const UNIT_GONE_MIN = 0.15;
+const UNIT_GONE_EVERY_MS = 3000;
 /** WHOLE STAGES BESIDE: how long a building waits for its pieces from the worker beside before it is begun again. */
 const WHOLE_BESIDE_GIVE_UP_MS = 180000;
 /** THE MASS MADE IN A WORKER OF ITS OWN: a call here spends no longer than this telling it what the buildings are made
@@ -882,6 +887,7 @@ export class SpaceModel {
   /** Since when each changed building has waited to be made again (performance.now), and whose turn it is. */
   private unitSince = new Map<string, number>();
   private unitTurn = 0;
+  private unitGoneAt = -Infinity;
   private unitJob: {
     id: string;
     cfg: string;
@@ -2071,13 +2077,48 @@ export class SpaceModel {
         return Math.hypot(sx / n - ax, sy / n - ay, sz / n - az);
       };
     }
+    /** Of the parts in the mass shown, the share that has no mass any more (the world's, as it stands now). */
+    const goneOf = (id: string, list: readonly P[]): number => {
+      const steps = this.units.get(id)?.steps;
+      if (!steps?.size) return 0;
+      const here = new Set<number>();
+      for (const e of list) if ((e.st ?? 0) > 0) here.add(key(e.b));
+      let n = 0, left = 0;
+      for (const [k, st] of steps) {
+        if (st <= 0) continue;
+        n++;
+        if (here.has(k)) left++;
+      }
+      return n ? 1 - left / n : 0;
+    };
+    // A MASS NEARLY ALL OF WHOSE PARTS ARE GONE GOES NOW (the artist, 2026-12-03: "삭은 화석은 사라지는 건 제대로 동작
+    // 중이야?" — measured on the wall at five times the pace: more than half of the parts in the masses shown were no longer
+    // in the world, waiting for their building to be made again). It melts away whole, as a building's does whose parts are
+    // all gone; what is left of it is made in its turn, as a building not shown yet.
+    if (byStep && !tune && performance.now() - this.unitGoneAt > UNIT_GONE_EVERY_MS) {
+      this.unitGoneAt = performance.now();
+      let out = 0;
+      for (const [id, ent] of [...this.units]) {
+        const list = lists.get(id);
+        if (!list || ent.cfg !== cfg || ent === this.unitJob?.base || goneOf(id, list) < UNIT_GONE_OUT) continue;
+        if (melt && ent.mesh.index.length) {
+          meltMorph(ent.mesh, null, this.morphNow(), true);
+          this.unitLeaving.push({ mesh: ent.mesh, until: this.morphNow() + meltSec + 0.5, key: ++this.leaveKey });
+        }
+        for (const k of ent.snap.keys()) this.unitFused.delete(k);
+        this.units.delete(id);
+        this.unitsVersion++;
+        out++;
+      }
+      if (out) this.stages["fuse buildings melted away, their parts gone (n)"] = out;
+    }
     const deadline = performance.now() + FUSE_BUDGET_MS;
     let waiting = 0;
     for (let guard = 0; guard < 64; guard++) {
       if (!this.unitJob) {
         // the building that has moved most from its state
         let pick = "", most = 0, near = Infinity;
-        let oldest = "", since = Infinity;
+        let oldest = "", since = Infinity, gonest = "", goneMost = UNIT_GONE_MIN;
         waiting = 0;
         const th = seeded ? 1e-6 : byStep ? 0.5 : Math.max(0.02, fuse.unitChange ?? 0.15);
         const nowMs = performance.now();
@@ -2092,6 +2133,8 @@ export class SpaceModel {
           const from = this.unitSince.get(id) ?? nowMs;
           this.unitSince.set(id, from);
           if (from < since) [oldest, since] = [id, from];
+          const gone = byStep ? goneOf(id, list) : 0;
+          if (gone > goneMost) [gonest, goneMost] = [id, gone];
           // (the lab: the nearest to where the view looks)
           if (tuneAt) {
             const dd = tuneAt(list);
@@ -2099,13 +2142,17 @@ export class SpaceModel {
           } else if (ch > most || (ch === most && pick && list.length > lists.get(pick)!.length)) [pick, most] = [id, ch];
         }
         if (!pick) break;
-        // EVERY OTHER TURN IS THE LONGEST WAITING ONE'S (the artist, 2026-12-03: "정기적으로 새로고침 안 하면 화석 안 사라지고
-        // 브라우저에 계속 쌓이는 듯"). By the stage every change counts the same, so the largest changed building was always
-        // next — and in hours of a busy block it has changed again by the time it is made: the others were never taken, and
-        // kept the mass they had, with the parts that had long gone still in it. The largest goes first as before; but a
-        // building left waiting this long has every second turn, the oldest wait first, so each is made again and what has
-        // gone goes. (Not the smallest first, which made the show monotonous: 2026-11-28.)
-        if (byStep && !tuneAt && this.unitTurn++ % 2 === 1 && oldest && nowMs - since > UNIT_WAIT_MS) pick = oldest;
+        // THREE KINDS OF TURNS (the artist, 2026-12-03: "정기적으로 새로고침 안 하면 화석 안 사라지고 브라우저에 계속 쌓이는 듯").
+        // By the stage every change counts the same, so the largest changed building was always next — and in hours of a
+        // busy block it has changed again by the time it is made: the others were never taken, and kept the mass they had,
+        // with the parts that had long gone still in it. The largest goes first as before, on its turn; on the next, the
+        // building with the most of its shown mass gone; on the third, the one that has waited longest. (Not the smallest
+        // first, which made the show monotonous: 2026-11-28.)
+        if (byStep && !tuneAt) {
+          const turn = this.unitTurn++ % 3;
+          if (turn === 1 && gonest) pick = gonest;
+          else if (turn === 2 && oldest && nowMs - since > UNIT_WAIT_MS) pick = oldest;
+        }
         this.unitSince.delete(pick);
         for (const id of [...this.unitSince.keys()]) if (!lists.has(id)) this.unitSince.delete(id);
         this.unitJob = begin(pick, lists.get(pick)!);
