@@ -110,14 +110,15 @@ document.addEventListener("DOMContentLoaded",function(){setLang(document.documen
 <style>
 /* HOME (2026-12-06): the work's page, between an artwork's archive and a paper, in the site's own frame — the paper
    band, the eroded boundary, the ground.
-   LEVELS  put forward (the question and the two ways in; then, on scrolling: 개념, 경험, 구조, 갤러리) · attached (the full
-           text, the rules' values, the sound, the literature — rows that open for whoever wants them).
+   LEVELS  put forward (the question and the two ways in; then, on scrolling: 개념, 경험, 구조, 갤러리) · further in (the
+           full text, the rules' values, the literature): no list of contents — each hangs from the place it belongs
+           to as one line with an arrow, and opens a sheet of paper laid over the page from the content's own axis.
    GRID    twelve columns, 48 px margins, 24 px gutters. A rail of three columns holds each section's small label; the
            content hangs from the fourth column — one axis down the whole page. Only the renders and the motion graphic
            leave it.
    TYPE    three sizes: 12 (labels, the label face, tracked) · 15 (lists, rows, notes) · 22 (what is put forward).
            Regular weight everywhere; short items are tracked, sentences are not. Space in steps of 8.
-   One interaction: choose a row (or a node), it opens where it stands. Her references (xdlab.net, jeanyoon.ch/oi) are
+   One interaction: a line with an arrow opens the sheet; a node of the map unfolds what it is. Her references (xdlab.net, jeanyoon.ch/oi) are
    for the interaction only — not for the look. */
 @font-face{font-family:"PreBlack";font-weight:900;src:url("fonts/Pretendard-Black-title.woff2") format("woff2")}
 html,body{background:#000}
@@ -132,7 +133,6 @@ header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;col
 /* the grid every section stands on */
 .hero2,.sec,main>footer{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;padding-left:48px;padding-right:48px;background:#000;color:var(--white)}
 .sl{grid-column:1/4;display:block;font-family:Neo,monospace;font-size:12px;font-weight:400;letter-spacing:.12em;line-height:1.9;color:#8b8c86;margin:0;padding:0;border:0}
-.sl i{font-style:normal;color:#55564f;margin-right:14px}
 .sc{grid-column:4/13;min-width:0}
 /* the first screen: the question and the two ways in */
 .hero2{min-height:calc(100svh - 103px);align-content:end;padding-top:48px;padding-bottom:72px}
@@ -149,6 +149,13 @@ header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;col
 .claim .sc p,.feel p{margin:0 0 .8em;max-width:30em;font-size:22px;font-weight:400;line-height:1.65;letter-spacing:-.005em;color:#fff}
 .claim .sc p:last-child,.feel p:last-child{margin-bottom:0}
 .claim{padding-bottom:88px}
+/* a way further in: one line with an arrow, at the place it belongs to */
+.sec .sc p.more,.doc p.more{margin:56px 0 0;max-width:none;font-size:15px;line-height:1.4;letter-spacing:.06em}
+.more a{display:inline-flex;align-items:baseline;gap:16px;border:0;border-bottom:1px solid #55564f;padding:0 0 7px;color:#fff}
+.more a i{font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;color:#8b8c86}
+.more a b{font-weight:400}
+.more a:hover,.more a:focus-visible{border-bottom-color:#fff}
+.sys .sc p.more{margin-top:40px}
 .deckfig{margin:0;max-width:none;background:#000}
 .dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
 .dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
@@ -166,17 +173,42 @@ header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;col
 .net g.n .hit{fill:transparent}
 .net g.n .dot{fill:#e9e9e5}
 .net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:15px;letter-spacing:.06em;fill:#e9e9e5;paint-order:stroke;stroke:#000;stroke-width:7px;stroke-linejoin:round}
-.net g.n text.sp{font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;fill:#9b9c97;visibility:hidden}
 .net g.n:hover .dot,.net g.n:focus-visible .dot,.net g.n.on .dot{fill:#000;stroke:#fff;stroke-width:2}
 .net.sel g.n:not(.on):not(.nb){opacity:.3}
 .net.sel line:not(.on){opacity:.35}
-.netd{min-height:3.4em;margin:24px 0 0;max-width:40em;font-size:15px;line-height:1.7;color:#e9e9e5}
+.netd{min-height:5.2em;margin:24px 0 0;max-width:none;font-size:15px;line-height:1.7;color:#e9e9e5}
+.netd .vals{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:10px;font-family:Neo,monospace;font-size:12px;letter-spacing:.08em;line-height:1.9;color:#8b8c86}
+.netd .vals i{font-style:normal;visibility:hidden}
 .netlist{margin:0;padding:0;list-style:none;border-top:1px solid #2a2b29}
 .netlist li{border-bottom:1px solid #1c1d1b;max-width:none}
 .netlist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:14px 0;font-size:15px;letter-spacing:.06em;cursor:pointer}
 .netlist .more{display:none;padding:0 0 16px;font-size:15px;line-height:1.7;color:#c9cac5}
 .netlist .more i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;color:#8b8c86;padding-top:6px}
 .netlist li.on .more{display:block}
+/* the sound is listened to here: its situations open when the 이름과 소리 node is chosen — ▶, the name, one line */
+.listenbox{display:none;margin:32px 0 0}
+.listenbox.on{display:block}
+.listenbox .listen{display:block;margin:0;border-top:1px solid #2a2b29}
+.listenbox .lcard{position:relative;display:grid;grid-template-columns:32px 10em minmax(0,1fr);align-items:baseline;gap:0;border:0;border-bottom:1px solid #1c1d1b;background:none;padding:12px 0 13px;color:#c9cac5}
+.listenbox .lcard b,.listenbox .lcard span{grid-column:2;grid-row:1;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:15px;font-weight:400;letter-spacing:.06em;line-height:1.7;color:inherit}
+html[lang=ko] .listenbox .lcard b,html[lang=en] .listenbox .lcard>span{display:none}
+.listenbox .lcard p{grid-column:3;grid-row:1;margin:0;max-width:none;font-size:15px;line-height:1.7;color:#8b8c86}
+.listenbox .lcard button{all:unset;grid-column:1;grid-row:1;align-self:baseline;font-size:0;color:#6d6e68;cursor:pointer}
+.listenbox .lcard button::before{content:"▶";font-family:Neo,monospace;font-size:12px;line-height:1.7}
+.listenbox .lcard.on button::before{content:"■"}
+.listenbox .lcard button::after{content:"";position:absolute;inset:0}
+.listenbox .lcard:hover,.listenbox .lcard.on{color:#fff}
+.listenbox .lcard:hover button,.listenbox .lcard.on button{color:#fff;background:none}
+.listenbox .lcard.on p{color:#c9cac5}
+.listenbox .lcard button:focus-visible{outline:1px solid #fff;outline-offset:4px}
+/* (while one plays: what the engine decided this bar, and the volume; the row itself stops it) */
+.listenbox .lbar{display:none;margin:14px 0 0;gap:8px 24px;font-size:12px;letter-spacing:.08em;color:#6d6e68}
+.listenbox .listen:has(.lcard.on)+.lbar{display:flex}
+.listenbox .lbar #listen-stop{display:none}
+.listenbox .lbar button{all:unset;cursor:pointer;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;color:#8b8c86;border-bottom:1px solid #3a3b38;padding-bottom:2px}
+.listenbox .lbar button:hover{color:#fff;border-color:#fff}
+.listenbox .lbar #listen-out{flex:1 1 240px;min-width:0}
+.listenbox .lnote{margin:14px 0 0;max-width:44em;font-size:13px;line-height:1.7;color:#6d6e68}
 /* 갤러리: the renders leave the axis and take the whole width */
 .gal .sl{grid-column:1/-1;margin-bottom:32px}
 .gal .sc{grid-column:1/-1}
@@ -187,44 +219,50 @@ header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;col
 .arch img{display:block;width:100%;height:auto;background:#000}
 .arch figure:not(.wide) img{aspect-ratio:3/2;object-fit:cover}
 .arch figcaption{font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:#8b8c86;padding-top:10px}
-/* 첨부: rows on the ground; the chosen one turns to paper, an open one is a sheet laid there */
-.listbar{display:flex;justify-content:flex-end;padding:0 0 12px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em}
-.listbar button{font:inherit;letter-spacing:inherit;color:#8b8c86;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0;line-height:1.9}
-.listbar button:hover{color:#fff;border-color:#fff}
-.row{border-top:1px solid #2a2b29}
-.att .sc>.row:last-of-type{border-bottom:1px solid #2a2b29}
-.rh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:32px 1fr 24px;align-items:baseline;column-gap:8px;width:100%;padding:18px 16px 19px;cursor:pointer;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:400;font-size:15px;letter-spacing:.06em;line-height:1.4;color:var(--white)}
-.rh i{font-family:Neo,monospace;font-style:normal;font-weight:400;font-size:12px;letter-spacing:.1em;color:#6d6e68}
-.rh small{display:none}
-.rh .pm{font-family:Neo,monospace;font-weight:400;font-size:14px;text-align:right}
-.rh .pm::before{content:"+"}
-.row.open>.rh .pm::before{content:"−"}
-.rh:hover,.rh:focus-visible,.row.open>.rh{background:var(--paper0);color:var(--ink)}
-.rh:hover i,.rh:focus-visible i,.row.open>.rh i{color:#5f605c}
-.att .sc>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--rule)}
-.rb{height:0;overflow:hidden;visibility:hidden}
-.row.open>.rb{height:auto;overflow:visible;visibility:visible;background:var(--paper0);color:var(--ink);padding:32px 56px 72px}
-/* a row inside a sheet (the text's chapters, the literature's branches): on paper, so its inverse is ink */
-.row.sub{border-top:1px solid var(--rule)}
-.row.sub:last-of-type{border-bottom:1px solid var(--rule)}
-.row.sub>.rh{padding:14px 12px 15px;margin:0 -12px;width:calc(100% + 24px);color:var(--ink)}
-.row.sub>.rh i{color:var(--dim)}
-.row.sub>.rh:hover,.row.sub>.rh:focus-visible,.row.sub.open>.rh{background:var(--ink);color:#fff}
-.row.sub>.rh:hover i,.row.sub>.rh:focus-visible i,.row.sub.open>.rh i{color:#a9aaa5}
-.row.sub.open>.rb{padding:28px 0 48px 40px}
-/* the long text on a sheet: 15.5 px, a calm measure */
-.rb p{font-size:15.5px;line-height:1.85;max-width:39em;margin:0 0 1em}
-.rb .lead{font-size:18px;line-height:1.75;max-width:34em;color:var(--ink)}
-.rb .note{font-size:13px;line-height:1.7;max-width:44em;color:var(--dim)}
-.rb h3{font-size:14px;font-weight:700;letter-spacing:.02em;margin:40px 0 10px;scroll-margin-top:84px}
-.rb .entry,.rb .row.sub{scroll-margin-top:84px}
-.rb ol,.rb ul,.rb dl{font-size:15.5px;line-height:1.85;max-width:39em}
-.rb table{max-width:100%;font-size:14px}
-.rb .quote{font-size:20px;line-height:1.5;max-width:30em}
+/* THE SHEET: what is further in. Paper, laid over the page from the right; its text stands on the page's own content
+   axis (the fourth column), the label rail stays in the dark beside it. Its head says where one is, a hairline how far. */
+html.reading{overflow:hidden}
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.72);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}
+html.reading .scrim{opacity:1;visibility:visible;transition:opacity .3s ease}
+.reader{position:fixed;z-index:21;top:0;right:0;bottom:0;left:calc(25vw - 26px);display:flex;flex-direction:column;background:var(--paper0);color:var(--ink);transform:translateX(100%);visibility:hidden;transition:transform .34s cubic-bezier(.2,.7,.2,1),visibility 0s .34s}
+html.reading .reader{transform:none;visibility:visible;transition:transform .34s cubic-bezier(.2,.7,.2,1)}
+.rhd{position:relative;flex:none;display:flex;align-items:baseline;gap:8px 24px;padding:20px 48px 18px 56px;border-bottom:1px solid var(--rule);font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;line-height:1.5;color:var(--dim)}
+.rhd button{all:unset;cursor:pointer;color:var(--ink);white-space:nowrap}
+.rhd button:hover{text-decoration:underline;text-underline-offset:4px}
+.rhd button:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+.rhd .rback[hidden]{display:none}
+.rhd .rwhere{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rhd .rwhere u{text-decoration:none;color:var(--faint);margin:0 10px}
+.rhd .rprog{position:absolute;left:0;bottom:-1px;height:1px;width:0;background:var(--ink)}
+.rbd{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 48px 0 56px;outline:0}
+.doc{height:0;overflow:hidden;visibility:hidden}
+.doc.on{height:auto;overflow:visible;visibility:inherit;padding:64px 0 128px}
+/* the long text on the sheet: a title at 22, chapter heads at 15 under a rule of ink, text at 15.5 on a calm measure */
+.doc .et{font-size:22px;font-weight:400;line-height:1.5;letter-spacing:-.005em;margin:0 0 56px;max-width:30em}
+.doc h2{font-size:15px;font-weight:400;letter-spacing:.08em;line-height:1.5;margin:96px 0 28px;padding:14px 0 0;border-top:1px solid var(--ink);max-width:none;scroll-margin-top:24px}
+.doc .et+h2{margin-top:0}
+.doc h2 i{font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:var(--dim);margin-right:16px}
+.doc h3{font-size:15px;font-weight:700;letter-spacing:.01em;margin:44px 0 10px;scroll-margin-top:24px}
+.doc p{font-size:15.5px;line-height:1.85;max-width:39em;margin:0 0 1em}
+.doc .lead{font-size:18px;line-height:1.75;max-width:34em;color:var(--ink)}
+.doc .note,.doc .tip{font-size:13px;line-height:1.7;max-width:44em;color:var(--dim)}
+.doc ol,.doc ul,.doc dl{font-size:15.5px;line-height:1.85;max-width:39em}
+.doc table{max-width:100%;font-size:14px}
+.doc .quote{font-size:20px;line-height:1.5;max-width:30em}
+.doc .entry{scroll-margin-top:24px}
+.doc .entry.hit{background:rgba(11,11,11,.05);box-shadow:-16px 0 0 rgba(11,11,11,.05),16px 0 0 rgba(11,11,11,.05)}
+.doc #entries h3{margin:72px 0 12px;padding:14px 0 0;border-top:1px solid var(--ink);font-weight:400;letter-spacing:.08em}
+.doc #entries h3 small{display:none}
+.doc #mapwrap{margin:0 0 56px}
+.doc .more a{color:var(--ink);border-bottom-color:var(--rule)}
+.doc .more a:hover,.doc .more a:focus-visible{border-bottom-color:var(--ink)}
 th,.cover b,.entry .k small,.lang button,.mono{font-size:12px}
 #map{max-width:100%}
 main>footer{padding-top:40px;padding-bottom:64px;border-top:1px solid #1c1d1b;margin:0;font:inherit}
 main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.7;color:#8b8c86}
+main>footer .flinks{display:flex;gap:8px 28px;flex-wrap:wrap;margin-top:20px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em}
+main>footer .flinks a{border:0;border-bottom:1px solid #3a3b38;padding-bottom:3px;color:#8b8c86}
+main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;border-color:#fff}
 @media (max-width:900px){
   header.top{padding:16px 20px 14px}
   .hero2,.sec,main>footer{display:block;padding-left:20px;padding-right:20px}
@@ -234,10 +272,20 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
   .claim .sc p,.feel p{font-size:19px}
   .exp .sc{display:block}.how{margin-top:40px}
   .arch{grid-template-columns:1fr;gap:32px}
-  .row.open>.rb{padding:24px 16px 56px}.row.sub.open>.rb{padding:20px 0 36px}
+  .sec .sc p.more{margin-top:40px}.more a{gap:12px}
+  .listenbox .lcard{grid-template-columns:32px minmax(0,1fr)}.listenbox .lcard p{grid-column:2;grid-row:2;padding-top:2px}
+  .reader{left:0}.rhd{padding:16px 20px 14px}.rbd{padding:0 20px}.doc.on{padding:40px 0 96px}
+  .doc h2{margin-top:72px}
+  /* (a table on a phone: each rule a block — its name, its line, its values, its grounds — nothing to scroll sideways) */
+  .doc table,.doc tbody{display:block;white-space:normal;overflow:visible;font-size:15px}
+  .doc tr{display:block;padding:14px 0 16px;border-top:1px solid var(--rule)}
+  .doc tr:first-child{display:none}
+  .doc td{display:block;border:0;padding:0;line-height:1.7}
+  #doc-rules td:nth-child(3){font-family:Neo,monospace;font-size:12px;letter-spacing:.04em;line-height:1.9;color:var(--dim);padding-top:6px}
+  #doc-rules td:nth-child(4){font-size:13px;color:var(--dim);padding-top:4px}
   main>footer .sl{margin-bottom:12px}
 }
-@media print{html,body{background:#fff}.hero2,.sec,main>footer{background:#fff;color:#000}.rh{color:#000!important}.rb{height:auto!important;visibility:visible!important;overflow:visible!important;padding:16px 0 32px!important}.rh .pm,.listbar,.deckfig,header.top nav,#edge,.ways,.net{display:none!important}.att .sc>.row.open>.rh{position:static}.claim .sc p,.feel p,.hero2 .line,.how li{color:#000}}
+@media print{html,body{background:#fff}html.reading{overflow:visible}.hero2,.sec,main>footer{background:#fff;color:#000}.reader{position:static;transform:none;visibility:visible}.rbd{overflow:visible;padding:0}.doc{height:auto;visibility:visible;overflow:visible;padding:24px 0}.rhd,.scrim,.deckfig,header.top nav,#edge,.ways,.net,.listenbox,.more,.flinks{display:none!important}.claim .sc p,.feel p,.hero2 .line,.how li{color:#000}}
 </style>
 </head>
 <body>
@@ -258,31 +306,43 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
     </div>
   </section>
   <section class="sec claim" id="concept">
-    <h2 class="sl"><i>01</i><span class="ko">개념</span><span class="en">CONCEPT</span></h2>
+    <h2 class="sl"><span class="ko">개념</span><span class="en">CONCEPT</span></h2>
     <div class="sc">
       <p><span class="ko">2024년, 인류세는 공식 지질 시대가 되지 못했다.</span><span class="en">In 2024 the Anthropocene failed to become a formal geological epoch.</span></p>
       <p><span class="ko">시대의 이름은 그 안에 사는 사람이 붙이지 못한다. 미래가 돌아보며 붙인다.</span><span class="en">No one names the epoch they live in. The future does, looking back.</span></p>
       <p><span class="ko">그때 발굴되는 것은 한 번의 사건이 아니라 우리가 날마다 되풀이한 일이다. 모여 살고, 같은 길을 걷고, 땅을 덮는 일.</span><span class="en">What it digs up will not be one event but what we repeated every day: gathering, walking the same paths, sealing the ground.</span></p>
       <p><span class="ko">〈발견된 인류〉에서 관객은 약 3분의 삶을 살고, 그 삶이 지층이 되는 것을 미래의 자리에서 내려다본다.</span><span class="en">In <i>Homo inventus</i> a visitor lives a life of about three minutes, and looks down from the future as it becomes strata.</span></p>
       <p><span class="ko">우리는 세계를 아는 주체이면서, 흔적으로 읽힐 한 종이다.</span><span class="en">We are the subject that knows the world, and a species that will be read by its traces.</span></p>
+      <p class="more"><a href="#text" data-doc="text"><i><span class="ko">글</span><span class="en">TEXT</span></i><b><span class="ko">시대는 상상되는 한편 해석된다 →</span><span class="en">An epoch, imagined and interpreted →</span></b></a></p>
     </div>
   </section>
   <figure class="deckfig look" data-step="2"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>
   <section class="sec exp" id="experience">
-    <h2 class="sl"><i>02</i><span class="ko">경험</span><span class="en">EXPERIENCE</span></h2>
+    <h2 class="sl"><span class="ko">경험</span><span class="en">EXPERIENCE</span></h2>
     <div class="sc">
       <div class="feel"><p><span class="ko">더운 날은 느끼지만, 기후는 보이지 않는다.</span><span class="en">You feel a hot day, but you never see the climate.</span></p><p><span class="ko">변화가 너무 크면 내가 무엇을 해도 달라질 것 같지 않다. 그래서 망설이고, 체념한다.</span><span class="en">When a change is too large, nothing one does seems to matter. So we hesitate, and give up.</span></p><p><span class="ko">여기서는 3분 동안 한 사람으로 살아 본다.</span><span class="en">Here you live as one person, for three minutes.</span></p><p><span class="ko">그리고 내가 한 작은 일이 보이지 않던 전체에 들어가는 것을 벽에서 본다.</span><span class="en">And on the wall you watch your small act enter a whole you could not see.</span></p></div>
       <ol class="how"><li><span class="ko">휴대폰으로 들어가 이어폰을 끼세요.</span><span class="en">Open it on your phone and put in earphones.</span></li><li><span class="ko">태어나세요.</span><span class="en">Be born.</span></li><li><span class="ko">걸어 보세요. 누가 곁에 오면 머물러 보세요. 물으면 응답해 보세요.</span><span class="en">Walk. Stay when someone comes near. Answer when asked.</span></li><li><span class="ko">벽에서 당신의 빛기둥을 찾아보세요.</span><span class="en">Find your column of light on the wall.</span></li><li><span class="ko">삶이 끝나면 표본 카드를 받으세요.</span><span class="en">When the life ends, take your specimen card.</span></li></ol>
     </div>
   </section>
   <section class="sec sys" id="system">
-    <h2 class="sl"><i>03</i><span class="ko">구조</span><span class="en">SYSTEM</span></h2>
+    <h2 class="sl"><span class="ko">구조</span><span class="en">SYSTEM</span></h2>
     <div class="sc">
       <div class="net" id="net"></div>
+      <div class="listenbox" id="listenbox"><div id="listen-cards" class="listen">
+    <div class="lcard" data-kind="name"><b>Receiving a name</b><span>이름 받기</span><p class="ko">삶은 이름 대신 멜로디로 시작한다. 한 번 그려진 8단의 윤곽이 먼저 홀로 울리고, 그 뒤 이 삶의 목소리가 된다.</p><p class="en">A life begins with a melody instead of a name: an eight-step contour drawn once, announced on its own, then carried as the voice of this life.</p><button type="button">▶</button></div>
+    <div class="lcard" data-kind="walk"><b>Walking on open ground</b><span>걷기</span><p class="ko">그 자리의 화음 위에서 내 모티프가 울린다. 빠르기는 걸음을 따르고, 땅은 밝으며(저역 통과가 열림), 둘레에 풀 소리가 조금 있다.</p><p class="en">My motif on the key's chord of the place; the tempo follows my pace, the ground is bright (the low-pass open), a little grass noise around.</p><button type="button">▶</button></div>
+    <div class="lcard" data-kind="path"><b>Following a path</b><span>길 위</span><p class="ko">땅이 단단히 밟힌 곳에서는 걸음 아래 심장 소리가 시작된다. 낮은 근음이 한 마디에 두 번 울리고, 그때마다 다른 목소리가 살짝 물러난다.</p><p class="en">Where the ground is trodden hard, a heartbeat starts under my steps: the root, low, twice a bar, ducking the voices as it comes.</p><button type="button">▶</button></div>
+    <div class="lcard" data-kind="stay"><b>Staying beside someone</b><span>곁에 머묾</span><p class="ko">누군가 가까이 와서 머문다. 6초 뒤 두 멜로디가 화음에 묶이고 마디가 번갈아 간다. 부름과 응답. 패드가 화음을 붙든다. 함께 짓기 시작하면 홀이 열린다.</p><p class="en">Someone comes near and stays. After six seconds the two melodies lock into harmony and the bars alternate — call and answer; a pad holds the chord. Once we are building together, the hall opens.</p><button type="button">▶</button></div>
+    <div class="lcard" data-kind="concrete"><b>On concrete</b><span>콘크리트 곁</span><p class="ko">슬래브 위에 서면 소리가 먹먹해지고(저역 통과가 닫힘), 방이 딱딱하고 가까워진다. 그 건물의 조성이 들어선다.</p><p class="en">Standing on a slab: the sound goes dull (the low-pass closes), the room turns hard and close — the building's own tonality takes the place.</p><button type="button">▶</button></div>
+    <div class="lcard" data-kind="grass"><b>In the grass</b><span>식생</span><p class="ko">둘레에 풀이 무성하다. 필터를 거친 잡음이 풀이 짙을수록 밝아지고, 목소리는 부드럽게 남는다.</p><p class="en">Deep vegetation around: a filtered noise brightens with the grass and sends into the open room; the voices stay soft.</p><button type="button">▶</button></div>
+    <div class="lcard" data-kind="places"><b>From one gathering to the next</b><span>자리마다 조성</span><p class="ko">건물마다 지은 이들에게서 고른 조성이 있다. 한 모임에서 다른 모임으로 걸으면 화음이 전조한다. A 안에서는 A의 조성, 열린 땅에서는 자리별 진행, B 안에서는 다른 조성, 그리고 다시 돌아온다(24초 한 바퀴).</p><p class="en">Every building has a key of its own, chosen from who built it. Walk from one gathering to another and the chord modulates: inside A its key; across the open ground the world's own progression by place; inside B a different key — then back. Watch the chord in the readout change as the walker crosses (a 24-second round).</p><button type="button">▶</button></div>
+  </div>
+  <div class="lbar"><button type="button" id="listen-stop">■ STOP</button><span id="listen-out">not playing · ▶ on a card starts the engine (audio needs a click)</span><label>volume <input id="listen-vol" type="range" min="0" max="1" step="0.05" value="0.5"></label></div><p class="lnote"><span class="ko">녹음이 아니라 작품의 엔진이 이 페이지에서 연주한다. 헤드폰으로 들으면 다른 이의 소리가 머리 둘레에 놓인다.</span><span class="en">Not a recording: the work's engine, playing in this page. With headphones, the others are placed around your head.</span></p></div>
+      <p class="more"><a href="#rules" data-doc="rules"><b><span class="ko">규칙과 값 →</span><span class="en">The rules and their values →</span></b></a></p>
     </div>
   </section>
   <section class="sec gal" id="gallery">
-    <h2 class="sl"><i>04</i><span class="ko">갤러리</span><span class="en">GALLERY</span></h2>
+    <h2 class="sl"><span class="ko">갤러리</span><span class="en">GALLERY</span></h2>
     <div class="sc">
       <div class="arch">
     <figure class="wide"><a href="assets/gallery/shot3-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot3-2560.webp" srcset="assets/gallery/shot3-1280.webp 1280w, assets/gallery/shot3-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 50vw" width="2560" height="1818" loading="lazy" alt="The whole column · render · 2026-11-03"></a><figcaption><span class="ko">기둥 전체 · 렌더 · 2026-11-03</span><span class="en">THE WHOLE COLUMN · RENDER · 2026-11-03</span></figcaption></figure>
@@ -292,16 +352,23 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
       </div>
     </div>
   </section>
-  <section class="sec att" id="attached">
-    <h2 class="sl"><i>05</i><span class="ko">첨부</span><span class="en">ATTACHED</span></h2>
-    <div class="sc">
-      <div class="listbar"><button type="button" id="allrows" aria-pressed="false"><span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span></button></div>
-  <section class="row" id="text">
-    <button type="button" class="rh" aria-expanded="false"><i>A</i><span class="rtw"><span class="rt"><span class="ko">글 · 시대는 상상되는 한편 해석된다</span><span class="en">Text · An epoch, imagined and interpreted</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
-  <section class="row sub chap" id="work">
-    <button type="button" class="rh" aria-expanded="false"><i>1</i><span class="rtw"><span class="rt"><span class="ko">작품</span><span class="en">The work</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  <div id="figstore" hidden>
+  <div class="fig"><div id="fig-crawford"></div><div class="tip"><span class="ko">왼쪽: 크로퍼드 호수의 호상점토 코어. 한 해에 한 쌍씩 쌓이고, 짙은 띠가 골든 스파이크로 제안된 1952년 플루토늄 정점이다. 오른쪽: 스파이크가 갖춰야 할 조건과 SQS의 표결.</span><span class="en">Left: the varved core of Crawford Lake, Ontario — one couplet a year; the dark band is the 1952 plutonium peak proposed as the golden spike. Right: what a spike must satisfy, and the vote of the Subcommission on Quaternary Stratigraphy.</span></div></div>
+  <div class="fig"><div id="fig-event"></div><div class="tip"><span class="ko">시대에는 어디서나 같은 경계 하나가 필요하다. 사건은 장소마다 다른 때 시작되었고 지금도 넓어지고 있다. 작품은 둘을 함께 담는다. 기둥은 그 덩어리이고, 경계선은 미래에서 그어질 것이다.</span><span class="en">An epoch needs one boundary everywhere; an event is diachronous — it began in different places at different times and is still widening. The work keeps both: the column is the mass, and the line would be drawn from the future.</span></div></div>
+  <div class="fig dark"><svg id="fig-ichno" viewBox="0 0 820 140" role="img" aria-label="Seilacher's ethological classes and the work's traces"></svg><div class="tip"><span class="ko">자일라허의 행동 분류(1953, 1964)와, 같은 방식으로 나눈 작품의 흔적. 함께 머물기 → 거주 흔적 → 건물, 거듭 걷기 → 이동 흔적 → 길, 땅 덮기 → 지하 흔적 → 배관.</span><span class="en">Seilacher's ethological classes (1953, 1964) and, in the same grammar, the work's traces: staying together → domichnia → a building; walking again and again → repichnia → a path; sealing the ground → the subterranean trace → pipes.</span></div></div>
+  <div class="fig dark"><svg id="fig-facies" viewBox="0 0 820 300" role="img" aria-label="Seilacher's ichnofacies from the shore to the deep sea"></svg><div class="tip"><span class="ko">자일라허 1967, 「생흔화석의 수심」. 대표 흔적의 이름을 딴 고전적인 해양 생흔상 네 가지를 해안에서 심해까지 늘어놓았다.</span><span class="en">Seilacher 1967, Bathymetry of trace fossils: the four classic marine ichnofacies, named after a type trace, arranged from the shore to the abyss.</span></div></div>
+  <div class="fig dark"><svg id="fig-hyper" viewBox="0 0 820 140" role="img" aria-label="Morton's five traits and the work's devices"></svg><div class="tip"><span class="ko">모턴(2013)이 든 다섯 특성과, 각 특성 아래에 관객이 그 특성을 겪게 하는 작품의 장치.</span><span class="en">Morton 2013, the five traits — and under each, the device by which the work lets a visitor meet them.</span></div></div>
+  <div class="fig dark"><svg id="fig-phasing" viewBox="0 0 820 350" role="img" aria-label="Phasing: a slice moving through the mass, and the whole"></svg><div class="tip"><span class="ko">위상. 왼쪽은 안에 있는 한 사람이 만나는 것으로, 그 사람을 따라 움직이는 덩어리의 한 단면이다. 오른쪽은 벽에서 전체로 읽히는 덩어리다. 화살표는 둘 사이를 오가는 관객이다.</span><span class="en">Phasing. Left: what one person inside meets — a slice of the mass at a time, moving with them. Right: the wall — the mass, read whole. The arrows are the visitor moving between the two.</span></div></div>
+  <div class="fig"><div id="fig-imperv"></div><div class="tip"><span class="ko">불투수면과 하천의 상태. 작품에서도 덮인 땅의 빗물은 스며들지 못하고 배관을 따라 열린 땅으로 간다. 볼티모어는 상류 하천의 3분의 2를 묻었다(Elmore &amp; Kaushal 2008).</span><span class="en">Impervious cover and stream condition. In the work too, rain on sealed ground cannot soak in and runs through pipes to open ground. Baltimore has buried two thirds of its headwaters (Elmore &amp; Kaushal 2008).</span></div></div>
+  <div class="fig"><div id="fig-trail"></div><div class="tip"><span class="ko">능동 보행자 모형. 보행자는 곧은 길 대신 이미 밟힌 땅을 고른다. 땅은 걸을수록 다져지고, 아무도 걷지 않으면 식생과 함께 회복된다. 작품에서 길은 넷 이상이 거듭 지난 곳에 나고, 발길이 끊긴 곳에는 식생이 돌아온다.</span><span class="en">The active-walker model. Walkers trade the straight line for trampled ground; trampling rises under steps and recovers with vegetation. In the work a walkway forms where four or more keep passing, and vegetation returns where the trail fades.</span></div></div>
+  <div class="fig dark"><svg id="sndmap" viewBox="0 0 1600 760" role="img" aria-label="The sound architecture"></svg><div class="tip"><span class="ko">11월 판의 소리 구조. 하나의 사건 기록, 두 규모. 상자는 apps/web/src/lib/sound의 모듈이고, 점선 상자는 NoiseCraft 페이지, 회색 상자는 선택이거나 전시에서 꺼 둔 것이다.</span><span class="en">The sound architecture as of November. One event log, two scales. Boxes are modules of apps/web/src/lib/sound; the dashed box is the NoiseCraft page; grey boxes are optional or off for the show.</span></div></div></div>
+  <footer><span class="sl"><span class="ko">정보</span><span class="en">INFO</span></span><div class="sc"><span>〈발견된 인류〉 <i>Homo inventus</i>, 2026</span><span><span class="ko">참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향</span><span class="en">Participatory media art installation · real-time web · 3D · spatial sound</span></span><span><span class="ko">박하연 · 지도 강이연 · KAIST Graduation Design Studio</span><span class="en">Hayeon Park · supervised by Yiyun Kang · KAIST Graduation Design Studio</span></span><span class="flinks"><a href="#lit" data-doc="lit"><span class="ko">문헌 →</span><span class="en">LITERATURE →</span></a><a href="index.html"><span class="ko">졸업심사 발표 ↗</span><span class="en">THE GRADUATION TALK ↗</span></a></span></div></footer>
+</main>
+  <aside class="reader" id="reader" aria-hidden="true" inert>
+    <div class="rhd"><button type="button" class="rback" hidden></button><span class="rwhere"></span><button type="button" class="rx"><span class="ko">닫기 ×</span><span class="en">CLOSE ×</span></button><i class="rprog"></i></div>
+    <div class="rbd" tabindex="-1">
+      <article class="doc" id="doc-text" data-ko="글" data-en="TEXT"><h1 class="et"><span class="ko">시대는 상상되는 한편 해석된다</span><span class="en">An epoch, imagined and interpreted</span></h1>
+  <h2 id="work"><i>01</i><span class="ko">작품</span><span class="en">The work</span></h2>
   <p class="lead ko">관객은 자기 화면에서 가상의 세계를 약 3분 동안 한 번 살고, 그 삶에서 한 일은 벽의 기둥에 흔적으로 남는다. 벽의 시점은 미래에 이 지층을 발굴하는 사람의 시점이다.</p>
   <p class="lead en">A visitor lives one life of about three minutes in a virtual world on their own screen, and what they do in it is left as traces in the column on the wall. The wall looks from where a future excavator of these strata would stand.</p>
   <h3><span class="ko">관람 경험</span><span class="en">What a visitor goes through</span></h3>
@@ -328,11 +395,8 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
   <p class="ko">작품 속 세계는 서버에 하나만 있고, 휴대폰과 갤러리 노트북과 벽이 모두 이 세계에 접속한다. 관객이 없어도 세계는 비지 않는다. 무리 지어 마을을 이룬 봇들이 그 세계를 계속 살아가고, 관객 한 사람은 봇 열만큼의 무게를 가진다. 작품은 건물도 길도 지층도 저장하지 않는다. 누가 언제 어디에 있었는지만 기록해 두고, 화면을 그릴 때마다 이 기록을 땅의 모양으로 접어 낸다.</p>
   <p class="en">The work runs as one world on a server; phones, the gallery laptop and the wall all join the same world. It is not empty when nobody is there: bots living in herds and villages go on living in it, and one visitor weighs as much as ten bots. The work stores no buildings, paths or strata. It stores only a list of events — who, when, where — and folds that list into ground every time it draws.</p>
 
-  </div>
-  </section>
-  <section class="row sub chap" id="start">
-    <button type="button" class="rh" aria-expanded="false"><i>2</i><span class="rtw"><span class="rt"><span class="ko">출발점: 2024년 부결과 세 질문</span><span class="en">The starting point: the 2024 vote and three questions</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  
+  <h2 id="start"><i>02</i><span class="ko">출발점: 2024년 부결과 세 질문</span><span class="en">The starting point: the 2024 vote and three questions</span></h2>
   <p class="lead ko">2024년 3월, 인류세를 공식 지질 시대로 정하자는 제안이 부결되었다. 부결 뒤에도 인류세는 비공식 용어로 계속 쓰이고, 개념과 지층 기록 사이의 틈이 그대로 남았다. 이 작품은 그 틈에서 시작한다.</p>
   <p class="lead en">In March 2024 the proposal to make the Anthropocene a formal geological epoch was voted down. The term goes on being used informally, and the gap between the concept and its record in the strata remains. The work begins in that gap.</p>
 
@@ -395,11 +459,8 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
   <p class="ko">대신 그 논쟁이 전제하는 것을 다시 묻는다. 두 입장 모두 현재에서 내리는 판정이다. 그러나 시대는 사건의 나열이 아니라 <b>해석된 시공간</b>이다. 우리는 대부분 아직 오지 않은 시대의 아랫면에서 행위하고, 중세 사람이 자신을 중세인이라 부르지 않았듯 그 이름은 뒤에서 돌아보는 사람이 붙인다. 작품은 이 미래의 해석자를 논의 안으로 들여오고, 벽 앞의 관객을 그 자리에 세운다.</p>
   <p class="en">Instead it asks again what that dispute takes for granted. Both positions are rulings made from the present. But an epoch is not a list of events; it is <b>an interpreted spacetime</b>. We act on the underside of an epoch that has mostly not yet come, and, as people in the Middle Ages did not call themselves medieval, its name is given by whoever looks back. The work brings that future interpreter into the debate, and puts the visitor in front of the wall in that place.</p>
 
-  </div>
-  </section>
-  <section class="row sub chap" id="object">
-    <button type="button" class="rh" aria-expanded="false"><i>3</i><span class="rtw"><span class="rt"><span class="ko">객체가 된 인류: 미래의 시선과 제목</span><span class="en">Humanity as an object: the gaze from the future, and the title</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  
+  <h2 id="object"><i>03</i><span class="ko">객체가 된 인류: 미래의 시선과 제목</span><span class="en">Humanity as an object: the gaze from the future, and the title</span></h2>
   <p class="lead ko">이 작품의 의의는 인류를 스스로를 설명하는 주체가 아니라 미래에 발견될 한 종으로 놓고, 그 시선을 자기 삶 안에서 겪게 한다는 데 있다.</p>
   <p class="lead en">The work sets humanity not as the subject that explains itself but as one species to be found in the future, and lets a visitor meet that gaze inside a life of their own.</p>
   <h3 id="title"><span class="ko">제목의 뜻</span><span class="en">The title</span></h3>
@@ -411,11 +472,8 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
   <p class="ko">상상된 미래와 해석된 과거가 한 덩어리 안에 있다. 관객이 행위하는 현재는 그 덩어리의 아랫면이고, 이름을 붙이는 시선은 위에서 내려온다.</p>
   <p class="en">An imagined future and an interpreted past sit in one mass. The present, where the visitor acts, is its underside; the gaze that names it comes down from above.</p>
 
-  </div>
-  </section>
-  <section class="row sub chap" id="trace">
-    <button type="button" class="rh" aria-expanded="false"><i>4</i><span class="rtw"><span class="rt"><span class="ko">인류의 생흔화석과 도시 인류라는 개체군</span><span class="en">Humanity's trace fossil, and urban humanity as a population</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  
+  <h2 id="trace"><i>04</i><span class="ko">인류의 생흔화석과 도시 인류라는 개체군</span><span class="en">Humanity's trace fossil, and urban humanity as a population</span></h2>
   <p class="lead ko">고생물학의 <b>생흔화석</b>은 몸이 아니라 동물이 거듭한 행동의 자취다. 발자국과 굴은 누구의 몸이었는지보다 그 동물이 어떻게 살았는지를 말해 준다. 이 작품은 같은 방식으로 인류를 읽는다. 남는 것은 개인의 이름이나 업적이 아니라, 살아가며 반복한 일이다.</p>
   <p class="lead en">In palaeontology a <b>trace fossil</b> keeps not the body but what an animal kept doing. Footprints and burrows say less about whose body it was than about how the animal lived. The work reads humanity in the same way: what remains is not a person's name or achievements but what they repeated in living.</p>
   <h3 id="ichno"><span class="ko">행동으로 분류하는 기록</span><span class="en">A record classified by behaviour</span></h3>
@@ -439,11 +497,8 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
   <p class="ko">남겨진 것이 모두 읽힐 때까지 남아 있지는 않는다. 타포노미(Behrensmeyer 1978; Kidwell &amp; Jablonski 1983)는 무엇이 화석으로 남고 무엇이 사라지는지, 그 치우침을 연구한다. 무르고 유기적인 것은 먼저 사라지고 단단한 것은 남으며, 먼저 쌓인 것이 뒤에 쌓일 것의 조건을 바꾼다. 작품에서도 모든 것이 같은 시간 동안 남지 않는다. 부재는 지어진 때부터 따로 시간을 세며 깎이고, 사람이 덜 머문 곳일수록 빨리 깎이며, 화석이 되었다가 사라진다. 무엇이 미래까지 남아 읽힐지는 처음부터 고르지 않다.</p>
   <p class="en">Not everything that is left survives to be read. Taphonomy (Behrensmeyer 1978; Kidwell &amp; Jablonski 1983) studies the bias of preservation: soft and organic things go first, durable things stay, and what accumulates changes the conditions for what comes next. In the work, too, not everything stays for the same time: each part counts its own time from when it was built, erodes faster where people stayed less, becomes a fossil and leaves. What survives to be read in the future is uneven from the start.</p>
 
-  </div>
-  </section>
-  <section class="row sub chap" id="hyper">
-    <button type="button" class="rh" aria-expanded="false"><i>5</i><span class="rtw"><span class="rt"><span class="ko">규모의 문제: 발견되는 입장과 행위하는 입장</span><span class="en">The problem of scale: being found and acting, at once</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  
+  <h2 id="hyper"><i>05</i><span class="ko">규모의 문제: 발견되는 입장과 행위하는 입장</span><span class="en">The problem of scale: being found and acting, at once</span></h2>
   <p class="lead ko">관객은 자기 화면 안에서 고르고 행위하지만, 같은 순간 벽에서 그 행위는 이미 발견될 흔적이 되어 있다. 관객은 자기 삶을 사는 동시에 그 삶이 발굴되는 쪽에 선다.</p>
   <p class="lead en">Inside their own screen the visitor chooses and acts; at the same moment, on the wall, that act is already a trace waiting to be found. The visitor lives a life and, at once, stands where that life is excavated.</p>
   <h3><span class="ko">누구도 종으로 살아 볼 수는 없다</span><span class="en">No one can experience the species</span></h3>
@@ -473,11 +528,8 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
   <p class="ko">책임만 강조하면 한 사람이 전부를 바꿀 수 있는 것처럼 되고, 규모만 강조하면 무력해진다. 작품이 제시하는 행위성은 그 사이에 있다. 한 사람이 할 수 있는 일은 작고 무엇이 남을지 정할 수도 없다. 그래도 그 삶은 이미 전체의 일부이고, 고를 수 있는 것은 남아 있다.</p>
   <p class="en">Stress responsibility alone and it seems one person could change everything; stress scale alone and people are left powerless. The agency the work offers lies between: not control, but what can still be chosen. What one person can do is small, and they cannot decide what will remain. Yet that life is already part of the whole, and something is still theirs to choose.</p>
 
-  </div>
-  </section>
-  <section class="row sub chap" id="nature">
-    <button type="button" class="rh" aria-expanded="false"><i>6</i><span class="rtw"><span class="rt"><span class="ko">기록 속에서 사라지는 인간과 자연의 구분</span><span class="en">The line between human and nature, lost in the record</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  
+  <h2 id="nature"><i>06</i><span class="ko">기록 속에서 사라지는 인간과 자연의 구분</span><span class="en">The line between human and nature, lost in the record</span></h2>
   <p class="lead ko">작품의 맨 위, 현재는 인간의 흔적을 무채색으로, 식생만 색으로 그린다. 우리가 보통 세계를 나누는 방식을 따른 것이다. 시간이 지나면 이 구분은 흐려진다.</p>
   <p class="lead en">At the top, the present, the work draws human traces in greyscale and only vegetation in colour, following the way we usually divide the world. With time the division blurs.</p>
   <p class="ko">모턴(2007)은 자연을 우리와 떨어진 것, 쓰거나 감탄하며 지킬 대상으로 따로 떼어 두는 생각이 오히려 생태적 사고를 가로막는다고 비판했다. 작품은 이 비판을 지층의 모양으로 보여 준다. 맨 위에서는 도시와 풀이 색으로 나뉘지만, 시간이 지나면 지어진 것은 깎이고 한 덩어리로 엉기고 화석이 되어 사라지며, 그 자리로 식생이 돌아온다. 미래의 발굴자가 만나는 것은 남은 부재와 길과 물길과 식물이 한데 섞인 땅이다.</p>
@@ -485,11 +537,8 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
   <p class="ko">실제 암석도 이미 그 선을 따르지 않는다. 하와이 카밀로 해변에서는 모닥불에 녹은 플라스틱이 모래, 현무암 조각, 조개, 나무를 묶어 단단한 돌이 되었고, 코코란 외(2014)는 이를 플라스티글로메레이트라 이름 붙여 미래 암석 기록의 표지층으로 제안했다. 지금 우리가 나누는 도시와 자연의 구분은 기록에 그대로 남지 않는다.</p>
   <p class="en">Real rock already keeps no such line. On Kamilo Beach, Hawai‘i, plastic melted in campfires has bound sand, basalt fragments, shell and wood into hard stone; Corcoran and colleagues (2014) named it plastiglomerate and proposed it as a marker horizon in the future rock record. The division between city and nature that we draw now does not survive into the record as it is.</p>
 
-  </div>
-  </section>
-  <section class="row sub chap" id="limits">
-    <button type="button" class="rh" aria-expanded="false"><i>7</i><span class="rtw"><span class="rt"><span class="ko">한계: 이 작품의 ‘인류’는 누구인가</span><span class="en">Limits: whose humanity is this?</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  
+  <h2 id="limits"><i>07</i><span class="ko">한계: 이 작품의 ‘인류’는 누구인가</span><span class="en">Limits: whose humanity is this?</span></h2>
   <p class="lead ko">작품은 도시 인류라는 개체군을 다루지만, 그 안의 모든 관객에게 같은 규칙을 적용해 하나의 주어로 쓴다. 이 묶음이 무엇을 가리는지가 이 작품의 한계다.</p>
   <p class="lead en">The work deals with a population, urban humanity, but applies the same rules to every visitor in it and writes them as one subject. What that grouping hides is the work's limit.</p>
   <h3><span class="ko">종이라는 주어에 대한 비판</span><span class="en">The critique of the species as subject</span></h3>
@@ -505,13 +554,10 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
   <p class="en">The ‘humanity’ of this work is the people who came to the exhibition and held a screen. That sample is already skewed: people with a phone or a laptop, at a university exhibition in Korea. Moreover, much of what is on the wall is left not by visitors but by bots that live the world in their place when no one is there. The bots move in herds and villages by simple rules. One visitor weighs as much as ten bots, but much of the ‘urban humanity’ the wall shows is a model of rules the artist set.</p>
   <p class="ko">작품은 이 한계를 해결하지 않는다. 다만 두 가지를 남긴다. 개인 화면과 표본 카드는 한 사람의 삶이 무엇을 했는지를 그대로 기록한다. 그리고 벽은 그 삶이 섞여 들어간 전체를 보여 준다. 누가 짓고 누가 밀려나는지를 규칙 안에 담는 일은 이 작품이 다음 작업으로 남겨 두는 질문이다.</p>
   <p class="en">The work does not solve this limit. It leaves two things: the personal screen and the specimen card record what one person's life did, as it was; and the wall shows the whole into which that life is mixed. Bringing into the rules the difference between who builds and who is pushed out is the question this work leaves for what comes next.</p>
-  </div>
-  </section>
-</div>
-  </section>
-  <section class="row" id="rules">
-    <button type="button" class="rh" aria-expanded="false"><i>B</i><span class="rtw"><span class="rt"><span class="ko">규칙과 값</span><span class="en">The rules and their values</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  
+  <p class="more"><a href="#lit" data-doc="lit"><b><span class="ko">문헌 →</span><span class="en">Literature →</span></b></a></p>
+      </article>
+      <article class="doc" id="doc-rules" data-ko="규칙과 값" data-en="RULES AND VALUES"><h1 class="et"><span class="ko">규칙과 값</span><span class="en">The rules and their values</span></h1>
   <p class="ko">규칙마다 한 줄로 적고, 그 규칙이 기대는 분야를 함께 달았다. 값은 코드의 기본값이고, 작가가 전시 중에 조정한다(2026년 12월 초 기준).</p>
   <p class="en">One line per rule, and the field it leans on. Values are the code's defaults; the artist tunes them during the show (as of early December 2026).</p>
   <table class="ko">
@@ -543,49 +589,28 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
     <tr><td><b>Shared world · bots</b></td><td>There is one world, on a server. Even with no visitors, bots live it in herds and villages.</td><td>6 herds (4–6 each) + 2 loners · 5 villages, moving every 400 s</td><td>—</td></tr>
   </table>
 
-  </div>
-  </section>
-  <section class="row" id="sound">
-    <button type="button" class="rh" aria-expanded="false"><i>C</i><span class="rtw"><span class="rt"><span class="ko">소리</span><span class="en">Sound</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  
+  <h2 id="sound"><span class="ko">소리</span><span class="en">Sound</span></h2>
   <p class="ko">소리는 브라우저가 만든다. 녹음 파일은 쓰지 않는다. 관객의 휴대폰이나 노트북에서 Web Audio 엔진이 벽과 같은 사건 기록을 읽어 연주하고, 작가가 NoiseCraft로 만든 패치가 숨은 페이지에서 두 번째 악기로 함께 돈다. 이름은 그 삶의 멜로디이고, 곁에 누가 머물러 묻고 답하면 두 멜로디가 대위로 얽힌다. 함께 지으면 합주가 되고, 미래가 지나가면 몽상 같은 소리가 겹친다. 벽이 있는 방의 스피커는 같은 기록을 전체의 규모에서 소리로 바꾼다. Google Magenta의 기계학습 변주는 연결만 해 두고 꺼 두었다.</p>
   <p class="en">The sound is made by the browser; no recordings are used. On the visitor's phone or laptop a Web Audio engine plays from the same event record as the wall, and the artist's NoiseCraft patch runs alongside as a second instrument in a hidden page. A name is the melody of a life; when someone stays near and a question is answered, two melodies weave into counterpoint. Building together becomes an ensemble, and when the future passes, a daydream-like sound joins. The speakers in the wall's room read the same record at the scale of the whole. Google Magenta's machine-learned variation is wired in and switched off.</p>
-  <h3 id="listen"><span class="ko">들어보기: 엔진이 이 페이지에서 연주한다</span><span class="en">Listen — the engine, running here</span></h3>
-  <p class="ko">개인 화면의 엔진(11월 판, <code>apps/web/src/lib/sound</code>)을 그대로 이 페이지에 넣고, 한 번에 한 상황씩 만들어 낸 신호를 넣어 준다. 녹음이 아니라, 작품 안에서처럼 마디마다 다음 소리를 정하는 바로 그 코드다. ▶를 누르고 한두 마디 기다리면 아래 줄에 시퀀서의 결정이 보인다. 헤드폰으로 들으면 다른 이의 소리가 머리 둘레에 놓인다.</p>
-  <p class="en">The personal view's engine (the November version, <code>apps/web/src/lib/sound</code>) is bundled into this page unchanged and fed one situation at a time, as synthetic signals: not a recording — the same code, deciding each bar as it would inside the work. Press ▶ and wait a bar or two; the readout shows what the sequencer decided. Headphones help: others are placed around the head.</p>
-  <div id="listen-cards" class="listen">
-    <div class="lcard" data-kind="name"><b>Receiving a name</b><span>이름 받기 · 모티프</span><p class="ko">삶은 이름 대신 멜로디로 시작한다. 한 번 그려진 8단의 윤곽이 먼저 홀로 울리고, 그 뒤 이 삶의 목소리가 된다.</p><p class="en">A life begins with a melody instead of a name: an eight-step contour drawn once, announced on its own, then carried as the voice of this life.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="walk"><b>Walking on open ground</b><span>걷기 · 열린 땅</span><p class="ko">그 자리의 화음 위에서 내 모티프가 울린다. 빠르기는 걸음을 따르고, 땅은 밝으며(저역 통과가 열림), 둘레에 풀 소리가 조금 있다.</p><p class="en">My motif on the key's chord of the place; the tempo follows my pace, the ground is bright (the low-pass open), a little grass noise around.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="path"><b>Following a path</b><span>길 위 · 베이스</span><p class="ko">땅이 단단히 밟힌 곳에서는 걸음 아래 심장 소리가 시작된다. 낮은 근음이 한 마디에 두 번 울리고, 그때마다 다른 목소리가 살짝 물러난다.</p><p class="en">Where the ground is trodden hard, a heartbeat starts under my steps: the root, low, twice a bar, ducking the voices as it comes.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="stay"><b>Staying beside someone</b><span>곁에 머묾 · lock → 화음 · 집</span><p class="ko">누군가 가까이 와서 머문다. 6초 뒤 두 멜로디가 화음에 묶이고 마디가 번갈아 간다. 부름과 응답. 패드가 화음을 붙든다. 함께 짓기 시작하면 홀이 열린다.</p><p class="en">Someone comes near and stays. After six seconds the two melodies lock into harmony and the bars alternate — call and answer; a pad holds the chord. Once we are building together, the hall opens.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="concrete"><b>On concrete</b><span>콘크리트 곁 · 먹먹함</span><p class="ko">슬래브 위에 서면 소리가 먹먹해지고(저역 통과가 닫힘), 방이 딱딱하고 가까워진다. 그 건물의 조성이 들어선다.</p><p class="en">Standing on a slab: the sound goes dull (the low-pass closes), the room turns hard and close — the building's own tonality takes the place.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="grass"><b>In the grass</b><span>식생 · 노이즈</span><p class="ko">둘레에 풀이 무성하다. 필터를 거친 잡음이 풀이 짙을수록 밝아지고, 목소리는 부드럽게 남는다.</p><p class="en">Deep vegetation around: a filtered noise brightens with the grass and sends into the open room; the voices stay soft.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="places"><b>From one gathering to the next</b><span>자리마다 조성 · 진행</span><p class="ko">건물마다 지은 이들에게서 고른 조성이 있다. 한 모임에서 다른 모임으로 걸으면 화음이 전조한다. A 안에서는 A의 조성, 열린 땅에서는 자리별 진행, B 안에서는 다른 조성, 그리고 다시 돌아온다(24초 한 바퀴).</p><p class="en">Every building has a key of its own, chosen from who built it. Walk from one gathering to another and the chord modulates: inside A its key; across the open ground the world's own progression by place; inside B a different key — then back. Watch the chord in the readout change as the walker crosses (a 24-second round).</p><button type="button">▶ PLAY</button></div>
-  </div>
-  <div class="lbar"><button type="button" id="listen-stop">■ STOP</button><span id="listen-out">not playing · ▶ on a card starts the engine (audio needs a click)</span><label>volume <input id="listen-vol" type="range" min="0" max="1" step="0.05" value="0.5"></label></div>
+  
   <p class="tip ko">들려주지 않는 것: 방 전체의 소리(모든 모티프가 두 옥타브 아래 한 덩어리로)는 돌고 있는 세계의 사건 기록이 있어야 해서 여기 묶지 않았다. NoiseCraft 패치와 Magenta도 꺼져 있다. 카드 하나는 듣는 동안 이어지는 한 가지 상황이다.</p><p class="tip en">What it is not: the whole room's sound (every motif two octaves down into one mass) needs the event log of a running world and is not bundled here; the NoiseCraft patch and Magenta are off. Each card is one situation held for as long as you listen.</p>
 
-  </div>
-  </section>
-  <section class="row" id="lit">
-    <button type="button" class="rh" aria-expanded="false"><i>D</i><span class="rtw"><span class="rt"><span class="ko">문헌</span><span class="en">Literature</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  
+  <p class="more"><a href="#lit" data-doc="lit"><b><span class="ko">문헌 →</span><span class="en">Literature →</span></b></a></p>
+      </article>
+      <article class="doc" id="doc-lit" data-ko="문헌" data-en="LITERATURE"><h1 class="et"><span class="ko">문헌</span><span class="en">Literature</span></h1>
   <p class="note ko">서지 정보(저자, 연도, 학술지, DOI)는 검색과 DOI로 확인했다. 문헌 요약은 초록과 2차 문헌을 바탕으로 썼다. 작품의 수치(문턱, 반경, 비율)는 작가가 정한 것이며 문헌이 정한 값이 아니다.</p>
   <p class="note en">Bibliographic data (authors, year, journal, DOI) were checked by search and DOI; the summaries of the literature are written from abstracts and secondary sources. The work's numbers (thresholds, radii, ratios) are the artist's choices, not values the literature fixes.</p>
-  <p class="note ko">각 항목의 서지 정보는 원어 그대로 두었다. ‘상속과 통계’ 갈래의 문헌은 10월 판 상속 규칙(폴리아 항아리)의 근거였다. 이 규칙은 지금 꺼져 있다.</p>
-  <p class="note en">Citations are kept in their original language. The literature under Inheritance · statistics grounded the October version's inheritance rule (a Pólya urn), which is now switched off.</p>
-    <section class="row sub" id="mindmap">
-    <button type="button" class="rh" aria-expanded="false"><i></i><span class="rtw"><span class="rt"><span class="ko">마인드맵</span><span class="en">Mind map</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
   <div id="mapwrap"><div id="map"><svg id="mm" viewBox="0 0 1600 1000" role="img" aria-label="Mind map of the work's rules and the literature behind them"></svg><div class="tip"><span class="ko">바퀴 모양 지도. 가운데에 작품이 있고, 분야마다 한 칸, 문헌마다 바큇살이 하나씩 있다. 분야에 마우스를 올리면 칸이 열리고, 문헌을 누르면 그 항목으로 간다.</span><span class="en">A wheel: the work in the middle, a field per sector, a work per spoke. Hover a field and its sector opens; click a work to go to its entry.</span></div></div></div>
 
-  </div>
-  </section>
-<div id="entries"></div>
+  
+  <p class="note ko">각 항목의 서지 정보는 원어 그대로 두었다. ‘상속과 통계’ 갈래의 문헌은 10월 판 상속 규칙(폴리아 항아리)의 근거였다. 이 규칙은 지금 꺼져 있다.</p>
+  <p class="note en">Citations are kept in their original language. The literature under Inheritance · statistics grounded the October version's inheritance rule (a Pólya urn), which is now switched off.</p>
+  <div id="entries"></div>
 
-    <section class="row sub" id="press">
-    <button type="button" class="rh" aria-expanded="false"><i></i><span class="rtw"><span class="rt"><span class="ko">보도 · 링크</span><span class="en">Press &amp; links</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
+  
+  <h2 id="press"><span class="ko">보도 · 링크</span><span class="en">Press &amp; links</span></h2>
   <ul class="links-list">
     <li><a href="https://www.nytimes.com/2024/03/05/climate/anthropocene-epoch-vote-rejected.html">Are We in the ‘Anthropocene,’ the Human Age? Nope, Scientists Say.</a><small>The New York Times · Raymond Zhong · 2024-03-05 — the first report of the vote, with McCarthy's quote</small></li>
     <li><a href="https://www.iugs.org/wp-content/uploads/2024/03/Anthropocene_short_IUGS-ICS_Statement-1.pdf">IUGS · ICS statement (PDF)</a><small>International Union of Geological Sciences · 2024-03-20 — the rejection approved; “invaluable descriptor”</small></li>
@@ -601,25 +626,12 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
     <li><a href="https://en.wikipedia.org/wiki/Anthropocene">Anthropocene</a> · <a href="https://ko.wikipedia.org/wiki/%EC%9D%B8%EB%A5%98%EC%84%B8">인류세</a> · <a href="https://en.wikipedia.org/wiki/Global_Boundary_Stratotype_Section_and_Point">GSSP</a> · <a href="https://en.wikipedia.org/wiki/Crawford_Lake">Crawford Lake</a> · <a href="https://en.wikipedia.org/wiki/Trace_fossil">Trace fossil</a> · <a href="https://en.wikipedia.org/wiki/Desire_path">Desire path</a><small>Wikipedia</small></li>
   </ul>
 
-  </div>
-  </section>
-
-  <p class="note"><a href="index.html"><span class="ko">졸업심사 발표 (슬라이드)</span><span class="en">The graduation talk (slides)</span></a></p></div>
-  </section>
+  
+      </article>
     </div>
-  </section>
-  <div id="figstore" hidden>
-  <div class="fig"><div id="fig-crawford"></div><div class="tip"><span class="ko">왼쪽: 크로퍼드 호수의 호상점토 코어. 한 해에 한 쌍씩 쌓이고, 짙은 띠가 골든 스파이크로 제안된 1952년 플루토늄 정점이다. 오른쪽: 스파이크가 갖춰야 할 조건과 SQS의 표결.</span><span class="en">Left: the varved core of Crawford Lake, Ontario — one couplet a year; the dark band is the 1952 plutonium peak proposed as the golden spike. Right: what a spike must satisfy, and the vote of the Subcommission on Quaternary Stratigraphy.</span></div></div>
-  <div class="fig"><div id="fig-event"></div><div class="tip"><span class="ko">시대에는 어디서나 같은 경계 하나가 필요하다. 사건은 장소마다 다른 때 시작되었고 지금도 넓어지고 있다. 작품은 둘을 함께 담는다. 기둥은 그 덩어리이고, 경계선은 미래에서 그어질 것이다.</span><span class="en">An epoch needs one boundary everywhere; an event is diachronous — it began in different places at different times and is still widening. The work keeps both: the column is the mass, and the line would be drawn from the future.</span></div></div>
-  <div class="fig dark"><svg id="fig-ichno" viewBox="0 0 820 140" role="img" aria-label="Seilacher's ethological classes and the work's traces"></svg><div class="tip"><span class="ko">자일라허의 행동 분류(1953, 1964)와, 같은 방식으로 나눈 작품의 흔적. 함께 머물기 → 거주 흔적 → 건물, 거듭 걷기 → 이동 흔적 → 길, 땅 덮기 → 지하 흔적 → 배관.</span><span class="en">Seilacher's ethological classes (1953, 1964) and, in the same grammar, the work's traces: staying together → domichnia → a building; walking again and again → repichnia → a path; sealing the ground → the subterranean trace → pipes.</span></div></div>
-  <div class="fig dark"><svg id="fig-facies" viewBox="0 0 820 300" role="img" aria-label="Seilacher's ichnofacies from the shore to the deep sea"></svg><div class="tip"><span class="ko">자일라허 1967, 「생흔화석의 수심」. 대표 흔적의 이름을 딴 고전적인 해양 생흔상 네 가지를 해안에서 심해까지 늘어놓았다.</span><span class="en">Seilacher 1967, Bathymetry of trace fossils: the four classic marine ichnofacies, named after a type trace, arranged from the shore to the abyss.</span></div></div>
-  <div class="fig dark"><svg id="fig-hyper" viewBox="0 0 820 140" role="img" aria-label="Morton's five traits and the work's devices"></svg><div class="tip"><span class="ko">모턴(2013)이 든 다섯 특성과, 각 특성 아래에 관객이 그 특성을 겪게 하는 작품의 장치.</span><span class="en">Morton 2013, the five traits — and under each, the device by which the work lets a visitor meet them.</span></div></div>
-  <div class="fig dark"><svg id="fig-phasing" viewBox="0 0 820 350" role="img" aria-label="Phasing: a slice moving through the mass, and the whole"></svg><div class="tip"><span class="ko">위상. 왼쪽은 안에 있는 한 사람이 만나는 것으로, 그 사람을 따라 움직이는 덩어리의 한 단면이다. 오른쪽은 벽에서 전체로 읽히는 덩어리다. 화살표는 둘 사이를 오가는 관객이다.</span><span class="en">Phasing. Left: what one person inside meets — a slice of the mass at a time, moving with them. Right: the wall — the mass, read whole. The arrows are the visitor moving between the two.</span></div></div>
-  <div class="fig"><div id="fig-imperv"></div><div class="tip"><span class="ko">불투수면과 하천의 상태. 작품에서도 덮인 땅의 빗물은 스며들지 못하고 배관을 따라 열린 땅으로 간다. 볼티모어는 상류 하천의 3분의 2를 묻었다(Elmore &amp; Kaushal 2008).</span><span class="en">Impervious cover and stream condition. In the work too, rain on sealed ground cannot soak in and runs through pipes to open ground. Baltimore has buried two thirds of its headwaters (Elmore &amp; Kaushal 2008).</span></div></div>
-  <div class="fig"><div id="fig-trail"></div><div class="tip"><span class="ko">능동 보행자 모형. 보행자는 곧은 길 대신 이미 밟힌 땅을 고른다. 땅은 걸을수록 다져지고, 아무도 걷지 않으면 식생과 함께 회복된다. 작품에서 길은 넷 이상이 거듭 지난 곳에 나고, 발길이 끊긴 곳에는 식생이 돌아온다.</span><span class="en">The active-walker model. Walkers trade the straight line for trampled ground; trampling rises under steps and recovers with vegetation. In the work a walkway forms where four or more keep passing, and vegetation returns where the trail fades.</span></div></div>
-  <div class="fig dark"><svg id="sndmap" viewBox="0 0 1600 760" role="img" aria-label="The sound architecture"></svg><div class="tip"><span class="ko">11월 판의 소리 구조. 하나의 사건 기록, 두 규모. 상자는 apps/web/src/lib/sound의 모듈이고, 점선 상자는 NoiseCraft 페이지, 회색 상자는 선택이거나 전시에서 꺼 둔 것이다.</span><span class="en">The sound architecture as of November. One event log, two scales. Boxes are modules of apps/web/src/lib/sound; the dashed box is the NoiseCraft page; grey boxes are optional or off for the show.</span></div></div></div>
-  <footer><span class="sl"><span class="ko">정보</span><span class="en">INFO</span></span><div class="sc"><span>〈발견된 인류〉 <i>Homo inventus</i>, 2026</span><span><span class="ko">참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향</span><span class="en">Participatory media art installation · real-time web · 3D · spatial sound</span></span><span><span class="ko">박하연 · 지도 강이연 · KAIST Graduation Design Studio</span><span class="en">Hayeon Park · supervised by Yiyun Kang · KAIST Graduation Design Studio</span></span></div></footer>
-</main>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
 
 
 <script>
@@ -1006,7 +1018,8 @@ function figInherit(){let o="";
 })();
 </script>
 <script>
-// HOME: one interaction — a row is chosen (pointer, or ↑ ↓ and Enter) and opens where it stands. Esc closes it.
+// HOME: no list of contents. What is further in opens from the place it belongs to: a line with an arrow lays a sheet
+// of paper over the page (the text, the rules and their values, the literature); a node of the map unfolds what it is.
 (function(){
 "use strict";
 // the eroded boundary between the paper and the ground, as on the poster, the deck and the gallery (the same cells and beat)
@@ -1015,53 +1028,59 @@ if(edge){ const ex=edge.getContext("2d"), hash=(x,y)=>{let h=(x*374761393+y*6682
   const drawEdge=t=>{const w=edge.width=edge.clientWidth, c=8; ex.clearRect(0,0,w,40);
     for(let x=0;x<w/c;x++)for(let r=0;r<4;r++){const dn=[0.62,0.34,0.16,0.06][r]; if((hash(x*3+r,11)<dn)!==(hash(x*7+r,t)<0.05)){ex.fillStyle="#fff";ex.fillRect(x*c,r*c,c,c);}}};
   let tick=0; drawEdge(tick); setInterval(()=>drawEdge(++tick),500); addEventListener("resize",()=>drawEdge(tick)); }
-// the literature's branches become rows of the same kind (their number: how many works)
-const E=document.getElementById("entries");
-if(E){ let cur=null;
-  for(const k of [...E.children]){
-    if(k.tagName==="H3"){ cur=document.createElement("section"); cur.className="row sub"; cur.id=k.id; k.removeAttribute("id");
-      const b=document.createElement("button"); b.type="button"; b.className="rh"; b.setAttribute("aria-expanded","false"); b.innerHTML=`<i></i><span class="rt">${k.innerHTML}</span><b class="pm" aria-hidden="true"></b>`;
-      const body=document.createElement("div"); body.className="rb"; cur.append(b,body); E.insertBefore(cur,k); k.remove(); }
-    else if(cur) cur.lastElementChild.appendChild(k);
-  }
-  E.querySelectorAll(".row.sub").forEach(r=>{ r.querySelector(".rh i").textContent=String(r.querySelectorAll(".entry").length).padStart(2,"0"); });
-}
-const tops=[...document.querySelectorAll(".att .sc > .row")], allBtn=document.getElementById("allrows");
-function setOpen(r,on){ if(r.classList.contains("open")===on)return; r.classList.toggle("open",on); r.querySelector(":scope > .rh").setAttribute("aria-expanded",String(on));
-  if(!on) r.querySelectorAll(".deckfig").forEach(stop); later();
-  if(allBtn){ allBtn.setAttribute("aria-pressed",String(tops.every(x=>x.classList.contains("open")))); label(); } }
-function label(){ if(!allBtn)return; const all=allBtn.getAttribute("aria-pressed")==="true"; allBtn.innerHTML=all?'<span class="ko">모두 접기</span><span class="en">CLOSE ALL</span>':'<span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span>'; }
-document.addEventListener("click",e=>{ const h=e.target.closest(".rh"); if(h){ const r=h.parentElement, on=!r.classList.contains("open"); setOpen(r,on);
-    if(on&&tops.includes(r)){ const y=r.getBoundingClientRect().top; if(y<0||y>innerHeight*0.6) r.scrollIntoView({block:"start"}); } return; }
-  const a=e.target.closest('a[href^="#"]'); if(a){ const id=decodeURIComponent(a.getAttribute("href").slice(1)); if(id&&document.getElementById(id)){ e.preventDefault(); history.replaceState(null,"","#"+id); reveal(id); } } });
-// OPEN ALL opens every row, the rows inside rows too (to read straight through, or to print)
-if(allBtn) allBtn.addEventListener("click",()=>{ const on=allBtn.getAttribute("aria-pressed")!=="true"; document.querySelectorAll(".row").forEach(r=>setOpen(r,on)); });
-// ↑ ↓ walk the rows that can be seen, Enter opens (a button's own), Esc closes the row one is in
-const heads=()=>[...document.querySelectorAll(".rh")].filter(h=>h.offsetParent!==null&&getComputedStyle(h).visibility!=="hidden");
-addEventListener("keydown",e=>{ if(e.metaKey||e.ctrlKey||e.altKey)return; const t=e.target; if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
-  if(e.key==="ArrowDown"||e.key==="ArrowUp"){ const hs=heads(); if(!hs.length)return; let i=hs.indexOf(document.activeElement);
-    if(i<0){ if(e.key==="ArrowUp")return; i=-1; } const n=Math.max(0,Math.min(hs.length-1,i+(e.key==="ArrowDown"?1:-1))); if(n===i)return; e.preventDefault(); hs[n].focus(); hs[n].scrollIntoView({block:"nearest"}); }
-  else if(e.key==="Escape"){ const r=(document.activeElement&&document.activeElement.closest(".row.open"))||tops.filter(x=>x.classList.contains("open")).find(x=>{const b=x.getBoundingClientRect();return b.top<innerHeight*0.5&&b.bottom>0;}); if(r){ setOpen(r,false); r.querySelector(":scope > .rh").focus(); r.scrollIntoView({block:"nearest"}); } } });
-// a link to something inside a closed row opens the rows around it (the talk's and the mind map's links: #n-…, #b-…)
-function reveal(id){ const el=document.getElementById(id); if(!el)return; const chain=[]; let p=el.closest(".row"); while(p){ chain.unshift(p); p=p.parentElement.closest(".row"); }
-  chain.forEach(r=>setOpen(r,true)); requestAnimationFrame(()=>el.scrollIntoView({block:"start"})); }
-addEventListener("hashchange",()=>reveal(decodeURIComponent(location.hash.slice(1))));
-// the motion graphic (the talk's diagram, the diagram only): it runs while it is on screen in an open row, and stops when it leaves.
+// THE SHEET. The address says what is open (#text, #rules, #lit, or anything inside one of them: #trace, #n-malm2014),
+// so Back closes it, and a link from outside can open it. From one document to another (a citation's ↓ to its entry)
+// the head offers the way back, and the place one was reading is kept.
+const html=document.documentElement, R=document.getElementById("reader"), rbd=R.querySelector(".rbd"), rwhere=R.querySelector(".rwhere"), rback=R.querySelector(".rback"), rprog=R.querySelector(".rprog");
+const DOCS=Object.fromEntries([...R.querySelectorAll(".doc")].map(d=>[d.id.slice(4),d])), pos={};
+const two=(k,e)=>`<span class="ko">${k}</span><span class="en">${e}</span>`, name=k=>two(DOCS[k].dataset.ko,DOCS[k].dataset.en);
+let open=null, opener=null;
+function target(id){ if(!id)return null; if(DOCS[id])return [id,null]; const el=document.getElementById(id), d=el&&el.closest(".doc"); return d?[d.id.slice(4),el]:null; }
+function show(k,el,restore){ if(open&&open!==k) pos[open]=rbd.scrollTop;
+  const first=!open, same=open===k; open=k; for(const x in DOCS) DOCS[x].classList.toggle("on",x===k);
+  if(first){ opener=document.activeElement; html.classList.add("reading"); R.inert=false; R.setAttribute("aria-hidden","false"); figs.forEach(stop); }
+  R.querySelectorAll(".entry.hit").forEach(x=>x.classList.remove("hit"));
+  if(el){ const en=el.classList.contains("entry"), p=en&&el.previousElementSibling, at=p&&p.tagName==="H3"?p:el; if(en) el.classList.add("hit");   // (an entry is marked; a branch's first comes with its heading)
+    rbd.scrollTop=0; rbd.scrollTop=Math.max(0,at.getBoundingClientRect().top-rbd.getBoundingClientRect().top-24); }
+  else if(!same||!restore) rbd.scrollTop=restore?(pos[k]||0):0;
+  const from=(history.state||{}).from; rback.hidden=!(from&&DOCS[from]&&from!==k); if(!rback.hidden) rback.innerHTML="← "+name(from);
+  where(); if(first) R.querySelector(".rx").focus({preventScroll:true}); }
+function hide(){ if(!open)return; pos[open]=rbd.scrollTop; open=null; html.classList.remove("reading"); R.inert=true; R.setAttribute("aria-hidden","true");
+  if(opener&&opener.focus) opener.focus({preventScroll:true}); opener=null; later(); }
+// the head: which document, which chapter one is in, and a hairline for how far
+function where(){ if(!open)return; const d=DOCS[open], line=rbd.getBoundingClientRect().top+48; let h=null;
+  for(const x of d.querySelectorAll(open==="lit"?"#entries h3, h2":"h2")){ if(x.getBoundingClientRect().top<line) h=x; else break; }
+  const s=name(open)+(h?"<u>/</u>"+[...h.querySelectorAll(":scope > .ko, :scope > .en")].map(x=>x.outerHTML).join(""):""); if(rwhere.innerHTML!==s) rwhere.innerHTML=s;
+  const max=rbd.scrollHeight-rbd.clientHeight; rprog.style.width=(max>0?Math.min(100,rbd.scrollTop/max*100):0).toFixed(2)+"%"; }
+let wq=false; rbd.addEventListener("scroll",()=>{ if(wq)return; wq=true; requestAnimationFrame(()=>{wq=false; where();}); },{passive:true});
+function sync(){ const t=target(decodeURIComponent(location.hash.slice(1))); if(t) show(t[0],t[1],true); else hide(); }
+// (closing steps back out of every step the sheet took; opened straight from an address, there is no step to take back)
+let closing=false; const bare=()=>{ history.replaceState(null,"",location.pathname+location.search); hide(); };
+function close(){ const st=history.state; if(st&&st.reader&&st.depth>0){ closing=true; history.go(-st.depth); } else bare(); }
+addEventListener("popstate",()=>{ if(closing){ closing=false; if(target(decodeURIComponent(location.hash.slice(1)))){ bare(); return; } } sync(); });
+document.addEventListener("click",e=>{ if(e.target.closest(".rx, #scrim")){ close(); return; } if(e.target.closest(".rback")){ history.back(); return; }
+  const a=e.target.closest('a[href^="#"]'); if(!a)return; const id=decodeURIComponent(a.getAttribute("href").slice(1)), t=target(id); if(!t)return; e.preventDefault();
+  const st=history.state||{};
+  if(open===t[0]) history.replaceState(st.reader?st:{reader:1,depth:0},"","#"+id);          // (a jump inside the document one is in: no new step)
+  else history.pushState({reader:1,depth:open?(st.depth||0)+1:1,from:open},"","#"+id);
+  show(t[0],t[1],false); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&open){ e.preventDefault(); close(); } });
+// the motion graphic (the talk's diagram, the diagram only): it runs while it is on screen, and stops when it leaves or the sheet is over it.
 // (the deck draws on a 1920 × 1080 stage; its iframe is 1280 × 720, scaled to the band and lifted so that the diagram — y 118–924 — fills it;
 //  opened as a local file the deck cannot read its data — the browser refuses fetch() from file:// — so say it, not a black box)
 const DECK="index.html", LOCAL=location.protocol==="file:";
-function shownIn(el){ let p=el.closest(".row"); while(p){ if(!p.classList.contains("open"))return false; p=p.parentElement.closest(".row"); } return true; }
 function fit(f){ const w=f.querySelector(".dfw"); f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/1280).toFixed(4)}) translateY(${(-118*720/1080).toFixed(2)}px)`; }
 function play(f){ if(f.dataset.on)return; f.dataset.on="1"; fit(f);
   if(LOCAL){ const w=f.querySelector(".dfw"); if(!w.querySelector(".nofile")){ const n=document.createElement("p"); n.className="nofile"; n.innerHTML='<span class="ko">파일로 열면 이 그림은 재생되지 않습니다. 웹 주소(http)로 열어 주세요.</span><span class="en">This figure does not play from a local file. Open the page from a web address (http).</span>'; w.appendChild(n); } return; }
   f.querySelector("iframe").src=`${DECK}?step=${f.dataset.step}&embed=1&live=0`; }
 function stop(f){ if(!f.dataset.on)return; delete f.dataset.on; f.querySelector("iframe").src="about:blank"; }
 const figs=[...document.querySelectorAll(".deckfig")];
-function watch(){ const vh=innerHeight; for(const f of figs){ const r=f.querySelector(".dfw").getBoundingClientRect(), vis=shownIn(f)&&r.height>0&&r.top<vh*0.8&&r.bottom>vh*0.2; if(vis)play(f); else stop(f); if(f.dataset.on)fit(f); } }
+function watch(){ const vh=innerHeight; for(const f of figs){ const r=f.querySelector(".dfw").getBoundingClientRect(), vis=!open&&r.height>0&&r.top<vh*0.8&&r.bottom>vh*0.2; if(vis)play(f); else stop(f); if(f.dataset.on)fit(f); } }
 let q=false; function later(){ if(q)return; q=true; requestAnimationFrame(()=>{q=false; watch();}); }
 addEventListener("scroll",later,{passive:true}); addEventListener("resize",later);
-// 구조: the work as a map of nodes. A node is chosen (pointer, or Tab and Enter) and what it is unfolds: its values under
-// it, one per beat, and a line about it below the map; the nodes it is joined to stay, the others step back.
+// 구조: the work as a map of nodes. A node is chosen (pointer, or Tab and Enter) and what it is unfolds below the map: a
+// line about it, then its values, one per beat; the nodes it is joined to stay, the others step back. The map itself
+// holds names and joins only (values under a node ran into the joins).
 // (values: the code's defaults, early December 2026 — the same as the attached rules table)
 const NET={ n:[
  ["visitor",70,240,"관객","Visitor","약 3분의 삶을 한 번 산다. 걷고, 머물고, 응답한다. 화면에는 자기 둘레만 보인다.","Lives one life of about three minutes: walks, stays, answers. The screen shows only what is around.",[["삶 180초","LIFE 180 S"],["시야 24","SIGHT 24"],["응답 7초","ANSWER WITHIN 7 S"]]],
@@ -1079,24 +1098,29 @@ const NET={ n:[
  ["future",850,90,"미래층","The future layer","인류가 사라진 뒤 남아서 발견되는 땅. 발굴자들이 그 위를 걷는다.","The ground found after humanity has gone. Excavators walk it.",[["발굴자 6명","6 EXCAVATORS"],["가까움 10 · 발견 4","NEAR 10 · FOUND 4"]]] ],
  l:[["visitor","log"],["bots","log"],["log","build"],["log","path"],["log","veg"],["build","pipe"],["path","pipe"],["build","fossil"],["fossil","wall"],["path","wall"],["pipe","wall"],["veg","wall"],["wall","future"],["visitor","beam"],["beam","future"],["visitor","sound"],["log","sound"],["visitor","card"]] };
 const netEl=document.getElementById("net");
-if(netEl){ const two=(k,e)=>`<span class="ko">${k}</span><span class="en">${e}</span>`, ts=(k,e)=>`<tspan class="ko">${k}</tspan><tspan class="en">${e}</tspan>`; let mode=null, cur=null, tm=null;
+if(netEl){ const lb=document.getElementById("listenbox"), ts=(k,e)=>`<tspan class="ko">${k}</tspan><tspan class="en">${e}</tspan>`; let mode=null, cur=null, tm=null;
   const P=Object.fromEntries(NET.n.map(n=>[n[0],n]));
-  function build(){ const m=innerWidth<760?"list":"map"; if(m===mode)return; mode=m; cur=null; clearInterval(tm);
-    if(m==="list"){ netEl.className="net"; netEl.innerHTML='<ul class="netlist">'+NET.n.map(n=>`<li data-id="${n[0]}"><button type="button">${two(n[3],n[4])}</button><div class="more">${two(n[5],n[6])}${n[7].map(s=>`<i>${two(s[0],s[1])}</i>`).join("")}</div></li>`).join("")+"</ul>"; return; }
+  // (the sound's situations stand under the map; on a phone, inside the list's own item)
+  function listen(on){ if(!lb)return; if(!on&&lb.classList.contains("on")){ const s=document.getElementById("listen-stop"); if(s) s.click(); } lb.classList.toggle("on",on); }
+  function build(){ const m=innerWidth<760?"list":"map"; if(m===mode)return; mode=m; cur=null; clearInterval(tm); if(lb){ listen(false); netEl.after(lb); }
+    if(m==="list"){ netEl.className="net"; netEl.innerHTML='<ul class="netlist">'+NET.n.map(n=>`<li data-id="${n[0]}"><button type="button">${two(n[3],n[4])}</button><div class="more">${two(n[5],n[6])}${n[7].map(s=>`<i>${two(s[0],s[1])}</i>`).join("")}</div></li>`).join("")+"</ul>"; if(lb) netEl.querySelector('li[data-id="sound"]').appendChild(lb); return; }
     netEl.innerHTML=`<svg viewBox="0 0 1000 500" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${P[a][1]}" y1="${P[a][2]}" x2="${P[b][1]}" y2="${P[b][2]}"/>`).join("")
-      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${n[1]},${n[2]})"><rect class="hit" x="-12" y="-16" width="170" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="5">${ts(n[3],n[4])}</text>`
-        +n[7].map((s,i)=>`<text class="sp" x="16" y="${27+i*17}">${ts(s[0],s[1])}</text>`).join("")+"</g>").join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
-  function pick(id){ if(mode==="list"){ netEl.querySelectorAll("li").forEach(li=>li.classList.toggle("on",li.dataset.id===id&&!li.classList.contains("on"))); return; }
+      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${n[1]},${n[2]})"><rect class="hit" x="-12" y="-16" width="170" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
+  function pick(id){ if(mode==="list"){ netEl.querySelectorAll("li").forEach(li=>li.classList.toggle("on",li.dataset.id===id&&!li.classList.contains("on"))); listen(!!netEl.querySelector('li.on[data-id="sound"]')); return; }
     clearInterval(tm); cur=cur===id?null:id; const nb=new Set(); netEl.classList.toggle("sel",!!cur);
     netEl.querySelectorAll("line").forEach(l=>{ const on=!!cur&&(l.dataset.a===cur||l.dataset.b===cur); l.classList.toggle("on",on); if(on){ nb.add(l.dataset.a); nb.add(l.dataset.b); } });
-    netEl.querySelectorAll("g.n").forEach(g=>{ g.classList.toggle("on",g.dataset.id===cur); g.classList.toggle("nb",nb.has(g.dataset.id)&&g.dataset.id!==cur); g.querySelectorAll(".sp").forEach(s=>{s.style.visibility="hidden";}); });
-    const d=netEl.querySelector(".netd"); d.innerHTML=cur?two(P[cur][5],P[cur][6]):"";
-    if(cur){ const sp=[...netEl.querySelector(`g.n[data-id="${cur}"]`).querySelectorAll(".sp")]; let i=0; tm=setInterval(()=>{ if(i>=sp.length){ clearInterval(tm); return; } sp[i++].style.visibility="visible"; },130); } }
-  netEl.addEventListener("click",e=>{ const t=e.target.closest("g.n, .netlist li"); if(t) pick(t.dataset.id); });
+    netEl.querySelectorAll("g.n").forEach(g=>{ g.classList.toggle("on",g.dataset.id===cur); g.classList.toggle("nb",nb.has(g.dataset.id)&&g.dataset.id!==cur); });
+    const d=netEl.querySelector(".netd"); d.innerHTML=cur?two(P[cur][5],P[cur][6])+`<span class="vals">${P[cur][7].map(s=>`<i class="sp">${two(s[0],s[1])}</i>`).join("")}</span>`:""; listen(cur==="sound");
+    if(cur){ const sp=[...d.querySelectorAll(".sp")]; let i=0; tm=setInterval(()=>{ if(i>=sp.length){ clearInterval(tm); return; } sp[i++].style.visibility="visible"; },130); } }
+  netEl.addEventListener("click",e=>{ if(e.target.closest(".listenbox"))return; const t=e.target.closest("g.n, .netlist li"); if(t) pick(t.dataset.id); });
   netEl.addEventListener("keydown",e=>{ if(e.key!=="Enter"&&e.key!==" ")return; const t=e.target.closest("g.n"); if(t){ e.preventDefault(); pick(t.dataset.id); } });
-  build(); addEventListener("resize",build); }
-label(); later();
-if(location.hash.length>1) reveal(decodeURIComponent(location.hash.slice(1)));   // (after everything above exists)
+  // a situation that is playing stops when its own row is pressed again
+  if(lb) lb.addEventListener("click",e=>{ const c=e.target.closest(".lcard"); if(c&&c.classList.contains("on")){ e.stopPropagation(); e.preventDefault(); document.getElementById("listen-stop").click(); } },true);
+  build(); addEventListener("resize",build);
+  // the map says how it is used by being used once: when it first comes on screen the visitor's node is chosen
+  if("IntersectionObserver" in window){ const io=new IntersectionObserver(es=>{ if(!es.some(x=>x.isIntersecting))return; io.disconnect(); if(!cur&&!netEl.querySelector("li.on")) pick("visitor"); },{threshold:.5}); io.observe(netEl); } }
+later();
+if(location.hash.length>1) sync();   // (after everything above exists)
 })();
 </script>
 </body>

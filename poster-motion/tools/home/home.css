@@ -1,13 +1,14 @@
 /* HOME (2026-12-06): the work's page, between an artwork's archive and a paper, in the site's own frame — the paper
    band, the eroded boundary, the ground.
-   LEVELS  put forward (the question and the two ways in; then, on scrolling: 개념, 경험, 구조, 갤러리) · attached (the full
-           text, the rules' values, the sound, the literature — rows that open for whoever wants them).
+   LEVELS  put forward (the question and the two ways in; then, on scrolling: 개념, 경험, 구조, 갤러리) · further in (the
+           full text, the rules' values, the literature): no list of contents — each hangs from the place it belongs
+           to as one line with an arrow, and opens a sheet of paper laid over the page from the content's own axis.
    GRID    twelve columns, 48 px margins, 24 px gutters. A rail of three columns holds each section's small label; the
            content hangs from the fourth column — one axis down the whole page. Only the renders and the motion graphic
            leave it.
    TYPE    three sizes: 12 (labels, the label face, tracked) · 15 (lists, rows, notes) · 22 (what is put forward).
            Regular weight everywhere; short items are tracked, sentences are not. Space in steps of 8.
-   One interaction: choose a row (or a node), it opens where it stands. Her references (xdlab.net, jeanyoon.ch/oi) are
+   One interaction: a line with an arrow opens the sheet; a node of the map unfolds what it is. Her references (xdlab.net, jeanyoon.ch/oi) are
    for the interaction only — not for the look. */
 @font-face{font-family:"PreBlack";font-weight:900;src:url("fonts/Pretendard-Black-title.woff2") format("woff2")}
 html,body{background:#000}
@@ -22,7 +23,6 @@ header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;col
 /* the grid every section stands on */
 .hero2,.sec,main>footer{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;padding-left:48px;padding-right:48px;background:#000;color:var(--white)}
 .sl{grid-column:1/4;display:block;font-family:Neo,monospace;font-size:12px;font-weight:400;letter-spacing:.12em;line-height:1.9;color:#8b8c86;margin:0;padding:0;border:0}
-.sl i{font-style:normal;color:#55564f;margin-right:14px}
 .sc{grid-column:4/13;min-width:0}
 /* the first screen: the question and the two ways in */
 .hero2{min-height:calc(100svh - 103px);align-content:end;padding-top:48px;padding-bottom:72px}
@@ -39,6 +39,13 @@ header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;col
 .claim .sc p,.feel p{margin:0 0 .8em;max-width:30em;font-size:22px;font-weight:400;line-height:1.65;letter-spacing:-.005em;color:#fff}
 .claim .sc p:last-child,.feel p:last-child{margin-bottom:0}
 .claim{padding-bottom:88px}
+/* a way further in: one line with an arrow, at the place it belongs to */
+.sec .sc p.more,.doc p.more{margin:56px 0 0;max-width:none;font-size:15px;line-height:1.4;letter-spacing:.06em}
+.more a{display:inline-flex;align-items:baseline;gap:16px;border:0;border-bottom:1px solid #55564f;padding:0 0 7px;color:#fff}
+.more a i{font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;color:#8b8c86}
+.more a b{font-weight:400}
+.more a:hover,.more a:focus-visible{border-bottom-color:#fff}
+.sys .sc p.more{margin-top:40px}
 .deckfig{margin:0;max-width:none;background:#000}
 .dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
 .dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
@@ -56,17 +63,42 @@ header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;col
 .net g.n .hit{fill:transparent}
 .net g.n .dot{fill:#e9e9e5}
 .net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:15px;letter-spacing:.06em;fill:#e9e9e5;paint-order:stroke;stroke:#000;stroke-width:7px;stroke-linejoin:round}
-.net g.n text.sp{font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;fill:#9b9c97;visibility:hidden}
 .net g.n:hover .dot,.net g.n:focus-visible .dot,.net g.n.on .dot{fill:#000;stroke:#fff;stroke-width:2}
 .net.sel g.n:not(.on):not(.nb){opacity:.3}
 .net.sel line:not(.on){opacity:.35}
-.netd{min-height:3.4em;margin:24px 0 0;max-width:40em;font-size:15px;line-height:1.7;color:#e9e9e5}
+.netd{min-height:5.2em;margin:24px 0 0;max-width:none;font-size:15px;line-height:1.7;color:#e9e9e5}
+.netd .vals{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:10px;font-family:Neo,monospace;font-size:12px;letter-spacing:.08em;line-height:1.9;color:#8b8c86}
+.netd .vals i{font-style:normal;visibility:hidden}
 .netlist{margin:0;padding:0;list-style:none;border-top:1px solid #2a2b29}
 .netlist li{border-bottom:1px solid #1c1d1b;max-width:none}
 .netlist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:14px 0;font-size:15px;letter-spacing:.06em;cursor:pointer}
 .netlist .more{display:none;padding:0 0 16px;font-size:15px;line-height:1.7;color:#c9cac5}
 .netlist .more i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;color:#8b8c86;padding-top:6px}
 .netlist li.on .more{display:block}
+/* the sound is listened to here: its situations open when the 이름과 소리 node is chosen — ▶, the name, one line */
+.listenbox{display:none;margin:32px 0 0}
+.listenbox.on{display:block}
+.listenbox .listen{display:block;margin:0;border-top:1px solid #2a2b29}
+.listenbox .lcard{position:relative;display:grid;grid-template-columns:32px 10em minmax(0,1fr);align-items:baseline;gap:0;border:0;border-bottom:1px solid #1c1d1b;background:none;padding:12px 0 13px;color:#c9cac5}
+.listenbox .lcard b,.listenbox .lcard span{grid-column:2;grid-row:1;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:15px;font-weight:400;letter-spacing:.06em;line-height:1.7;color:inherit}
+html[lang=ko] .listenbox .lcard b,html[lang=en] .listenbox .lcard>span{display:none}
+.listenbox .lcard p{grid-column:3;grid-row:1;margin:0;max-width:none;font-size:15px;line-height:1.7;color:#8b8c86}
+.listenbox .lcard button{all:unset;grid-column:1;grid-row:1;align-self:baseline;font-size:0;color:#6d6e68;cursor:pointer}
+.listenbox .lcard button::before{content:"▶";font-family:Neo,monospace;font-size:12px;line-height:1.7}
+.listenbox .lcard.on button::before{content:"■"}
+.listenbox .lcard button::after{content:"";position:absolute;inset:0}
+.listenbox .lcard:hover,.listenbox .lcard.on{color:#fff}
+.listenbox .lcard:hover button,.listenbox .lcard.on button{color:#fff;background:none}
+.listenbox .lcard.on p{color:#c9cac5}
+.listenbox .lcard button:focus-visible{outline:1px solid #fff;outline-offset:4px}
+/* (while one plays: what the engine decided this bar, and the volume; the row itself stops it) */
+.listenbox .lbar{display:none;margin:14px 0 0;gap:8px 24px;font-size:12px;letter-spacing:.08em;color:#6d6e68}
+.listenbox .listen:has(.lcard.on)+.lbar{display:flex}
+.listenbox .lbar #listen-stop{display:none}
+.listenbox .lbar button{all:unset;cursor:pointer;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;color:#8b8c86;border-bottom:1px solid #3a3b38;padding-bottom:2px}
+.listenbox .lbar button:hover{color:#fff;border-color:#fff}
+.listenbox .lbar #listen-out{flex:1 1 240px;min-width:0}
+.listenbox .lnote{margin:14px 0 0;max-width:44em;font-size:13px;line-height:1.7;color:#6d6e68}
 /* 갤러리: the renders leave the axis and take the whole width */
 .gal .sl{grid-column:1/-1;margin-bottom:32px}
 .gal .sc{grid-column:1/-1}
@@ -77,44 +109,50 @@ header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;col
 .arch img{display:block;width:100%;height:auto;background:#000}
 .arch figure:not(.wide) img{aspect-ratio:3/2;object-fit:cover}
 .arch figcaption{font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:#8b8c86;padding-top:10px}
-/* 첨부: rows on the ground; the chosen one turns to paper, an open one is a sheet laid there */
-.listbar{display:flex;justify-content:flex-end;padding:0 0 12px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em}
-.listbar button{font:inherit;letter-spacing:inherit;color:#8b8c86;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0;line-height:1.9}
-.listbar button:hover{color:#fff;border-color:#fff}
-.row{border-top:1px solid #2a2b29}
-.att .sc>.row:last-of-type{border-bottom:1px solid #2a2b29}
-.rh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:32px 1fr 24px;align-items:baseline;column-gap:8px;width:100%;padding:18px 16px 19px;cursor:pointer;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:400;font-size:15px;letter-spacing:.06em;line-height:1.4;color:var(--white)}
-.rh i{font-family:Neo,monospace;font-style:normal;font-weight:400;font-size:12px;letter-spacing:.1em;color:#6d6e68}
-.rh small{display:none}
-.rh .pm{font-family:Neo,monospace;font-weight:400;font-size:14px;text-align:right}
-.rh .pm::before{content:"+"}
-.row.open>.rh .pm::before{content:"−"}
-.rh:hover,.rh:focus-visible,.row.open>.rh{background:var(--paper0);color:var(--ink)}
-.rh:hover i,.rh:focus-visible i,.row.open>.rh i{color:#5f605c}
-.att .sc>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--rule)}
-.rb{height:0;overflow:hidden;visibility:hidden}
-.row.open>.rb{height:auto;overflow:visible;visibility:visible;background:var(--paper0);color:var(--ink);padding:32px 56px 72px}
-/* a row inside a sheet (the text's chapters, the literature's branches): on paper, so its inverse is ink */
-.row.sub{border-top:1px solid var(--rule)}
-.row.sub:last-of-type{border-bottom:1px solid var(--rule)}
-.row.sub>.rh{padding:14px 12px 15px;margin:0 -12px;width:calc(100% + 24px);color:var(--ink)}
-.row.sub>.rh i{color:var(--dim)}
-.row.sub>.rh:hover,.row.sub>.rh:focus-visible,.row.sub.open>.rh{background:var(--ink);color:#fff}
-.row.sub>.rh:hover i,.row.sub>.rh:focus-visible i,.row.sub.open>.rh i{color:#a9aaa5}
-.row.sub.open>.rb{padding:28px 0 48px 40px}
-/* the long text on a sheet: 15.5 px, a calm measure */
-.rb p{font-size:15.5px;line-height:1.85;max-width:39em;margin:0 0 1em}
-.rb .lead{font-size:18px;line-height:1.75;max-width:34em;color:var(--ink)}
-.rb .note{font-size:13px;line-height:1.7;max-width:44em;color:var(--dim)}
-.rb h3{font-size:14px;font-weight:700;letter-spacing:.02em;margin:40px 0 10px;scroll-margin-top:84px}
-.rb .entry,.rb .row.sub{scroll-margin-top:84px}
-.rb ol,.rb ul,.rb dl{font-size:15.5px;line-height:1.85;max-width:39em}
-.rb table{max-width:100%;font-size:14px}
-.rb .quote{font-size:20px;line-height:1.5;max-width:30em}
+/* THE SHEET: what is further in. Paper, laid over the page from the right; its text stands on the page's own content
+   axis (the fourth column), the label rail stays in the dark beside it. Its head says where one is, a hairline how far. */
+html.reading{overflow:hidden}
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.72);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}
+html.reading .scrim{opacity:1;visibility:visible;transition:opacity .3s ease}
+.reader{position:fixed;z-index:21;top:0;right:0;bottom:0;left:calc(25vw - 26px);display:flex;flex-direction:column;background:var(--paper0);color:var(--ink);transform:translateX(100%);visibility:hidden;transition:transform .34s cubic-bezier(.2,.7,.2,1),visibility 0s .34s}
+html.reading .reader{transform:none;visibility:visible;transition:transform .34s cubic-bezier(.2,.7,.2,1)}
+.rhd{position:relative;flex:none;display:flex;align-items:baseline;gap:8px 24px;padding:20px 48px 18px 56px;border-bottom:1px solid var(--rule);font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;line-height:1.5;color:var(--dim)}
+.rhd button{all:unset;cursor:pointer;color:var(--ink);white-space:nowrap}
+.rhd button:hover{text-decoration:underline;text-underline-offset:4px}
+.rhd button:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+.rhd .rback[hidden]{display:none}
+.rhd .rwhere{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rhd .rwhere u{text-decoration:none;color:var(--faint);margin:0 10px}
+.rhd .rprog{position:absolute;left:0;bottom:-1px;height:1px;width:0;background:var(--ink)}
+.rbd{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 48px 0 56px;outline:0}
+.doc{height:0;overflow:hidden;visibility:hidden}
+.doc.on{height:auto;overflow:visible;visibility:inherit;padding:64px 0 128px}
+/* the long text on the sheet: a title at 22, chapter heads at 15 under a rule of ink, text at 15.5 on a calm measure */
+.doc .et{font-size:22px;font-weight:400;line-height:1.5;letter-spacing:-.005em;margin:0 0 56px;max-width:30em}
+.doc h2{font-size:15px;font-weight:400;letter-spacing:.08em;line-height:1.5;margin:96px 0 28px;padding:14px 0 0;border-top:1px solid var(--ink);max-width:none;scroll-margin-top:24px}
+.doc .et+h2{margin-top:0}
+.doc h2 i{font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:var(--dim);margin-right:16px}
+.doc h3{font-size:15px;font-weight:700;letter-spacing:.01em;margin:44px 0 10px;scroll-margin-top:24px}
+.doc p{font-size:15.5px;line-height:1.85;max-width:39em;margin:0 0 1em}
+.doc .lead{font-size:18px;line-height:1.75;max-width:34em;color:var(--ink)}
+.doc .note,.doc .tip{font-size:13px;line-height:1.7;max-width:44em;color:var(--dim)}
+.doc ol,.doc ul,.doc dl{font-size:15.5px;line-height:1.85;max-width:39em}
+.doc table{max-width:100%;font-size:14px}
+.doc .quote{font-size:20px;line-height:1.5;max-width:30em}
+.doc .entry{scroll-margin-top:24px}
+.doc .entry.hit{background:rgba(11,11,11,.05);box-shadow:-16px 0 0 rgba(11,11,11,.05),16px 0 0 rgba(11,11,11,.05)}
+.doc #entries h3{margin:72px 0 12px;padding:14px 0 0;border-top:1px solid var(--ink);font-weight:400;letter-spacing:.08em}
+.doc #entries h3 small{display:none}
+.doc #mapwrap{margin:0 0 56px}
+.doc .more a{color:var(--ink);border-bottom-color:var(--rule)}
+.doc .more a:hover,.doc .more a:focus-visible{border-bottom-color:var(--ink)}
 th,.cover b,.entry .k small,.lang button,.mono{font-size:12px}
 #map{max-width:100%}
 main>footer{padding-top:40px;padding-bottom:64px;border-top:1px solid #1c1d1b;margin:0;font:inherit}
 main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.7;color:#8b8c86}
+main>footer .flinks{display:flex;gap:8px 28px;flex-wrap:wrap;margin-top:20px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em}
+main>footer .flinks a{border:0;border-bottom:1px solid #3a3b38;padding-bottom:3px;color:#8b8c86}
+main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;border-color:#fff}
 @media (max-width:900px){
   header.top{padding:16px 20px 14px}
   .hero2,.sec,main>footer{display:block;padding-left:20px;padding-right:20px}
@@ -124,7 +162,17 @@ main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-h
   .claim .sc p,.feel p{font-size:19px}
   .exp .sc{display:block}.how{margin-top:40px}
   .arch{grid-template-columns:1fr;gap:32px}
-  .row.open>.rb{padding:24px 16px 56px}.row.sub.open>.rb{padding:20px 0 36px}
+  .sec .sc p.more{margin-top:40px}.more a{gap:12px}
+  .listenbox .lcard{grid-template-columns:32px minmax(0,1fr)}.listenbox .lcard p{grid-column:2;grid-row:2;padding-top:2px}
+  .reader{left:0}.rhd{padding:16px 20px 14px}.rbd{padding:0 20px}.doc.on{padding:40px 0 96px}
+  .doc h2{margin-top:72px}
+  /* (a table on a phone: each rule a block — its name, its line, its values, its grounds — nothing to scroll sideways) */
+  .doc table,.doc tbody{display:block;white-space:normal;overflow:visible;font-size:15px}
+  .doc tr{display:block;padding:14px 0 16px;border-top:1px solid var(--rule)}
+  .doc tr:first-child{display:none}
+  .doc td{display:block;border:0;padding:0;line-height:1.7}
+  #doc-rules td:nth-child(3){font-family:Neo,monospace;font-size:12px;letter-spacing:.04em;line-height:1.9;color:var(--dim);padding-top:6px}
+  #doc-rules td:nth-child(4){font-size:13px;color:var(--dim);padding-top:4px}
   main>footer .sl{margin-bottom:12px}
 }
-@media print{html,body{background:#fff}.hero2,.sec,main>footer{background:#fff;color:#000}.rh{color:#000!important}.rb{height:auto!important;visibility:visible!important;overflow:visible!important;padding:16px 0 32px!important}.rh .pm,.listbar,.deckfig,header.top nav,#edge,.ways,.net{display:none!important}.att .sc>.row.open>.rh{position:static}.claim .sc p,.feel p,.hero2 .line,.how li{color:#000}}
+@media print{html,body{background:#fff}html.reading{overflow:visible}.hero2,.sec,main>footer{background:#fff;color:#000}.reader{position:static;transform:none;visibility:visible}.rbd{overflow:visible;padding:0}.doc{height:auto;visibility:visible;overflow:visible;padding:24px 0}.rhd,.scrim,.deckfig,header.top nav,#edge,.ways,.net,.listenbox,.more,.flinks{display:none!important}.claim .sc p,.feel p,.hero2 .line,.how li{color:#000}}

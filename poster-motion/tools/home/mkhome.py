@@ -8,10 +8,13 @@ Three levels of information, kept apart ("어떤 것까지 내세워야 하고 �
   개념 / 경험 / 구조 — the description stops at the concept (the claim and the one motion graphic); the experience opens on
                 the everyday feeling of hesitating and giving up before a change too large, then says how to try it;
                 the system is a map of nodes — choose one and what it is unfolds (the artist, 2026-12-06).
-  ATTACHED      the full text (the statement and its seven chapters), the rules with their values, the sound, the
-                literature — rows that open for whoever wants them ("궁금하면 알아보되 굳이 내세우지는 않는 방식").
+  FURTHER IN    nothing is listed as a table of contents ("목차가 웹페이지의 경우에 꼭 필요한 게 아니라 UI 조작이나 플로우로
+                충분히 나타낼 수 있는 거잖아", 2026-12-06). What is deeper hangs from the place it belongs to, as one
+                line that opens a sheet of paper over the page: the text from the claim, the rules and their values
+                from the map, the literature from the text's own citations and from the page's end. The sound is
+                listened to where its node is chosen. ("궁금하면 알아보되 굳이 내세우지는 않는 방식")
 Nothing says which class it was handed in to: it is also the web poster on at the show, her archive and her portfolio.
-One interaction: a row is chosen (pointer, or ↑ ↓ and Enter) and opens where it stands.
+One interaction: a line with an arrow opens the sheet; a node of the map unfolds what it is.
 Built from the report page (references.html), so the long text stays in one place.
 Run: python3 tools/home/mkhome.py <poster-motion dir>
 """
@@ -58,12 +61,6 @@ for p in re.split(r'(?=<h2 id=")', body):
     SEC[m.group(1)] = plain(p[m.end():])
 assert len(SEC) == 12, list(SEC)
 
-def head(idx, ko, en):
-    return (f'<button type="button" class="rh" aria-expanded="false"><i>{idx}</i><span class="rtw"><span class="rt">{L(ko, en)}</span></span>'
-            f'<b class="pm" aria-hidden="true"></b></button>')
-def row(sid, idx, ko, en, content, cls="row"):
-    return f'  <section class="{cls}" id="{sid}">\n    {head(idx, ko, en)}\n    <div class="rb">{content}</div>\n  </section>\n'
-
 ENTER = "https://anthropocene-redesign.vercel.app/exhibition/experiment"
 WALL = "https://anthropocene-redesign.vercel.app/exhibition/global"
 
@@ -85,15 +82,20 @@ hero = f'''  <canvas id="edge" height="40" aria-hidden="true"></canvas>
     </div>
   </section>
 '''
-def sec(sid, n, ko, en, inner, cls=""):
-    return (f'  <section class="sec{cls}" id="{sid}">\n    <h2 class="sl"><i>{n}</i>{L(ko, en)}</h2>\n    <div class="sc">\n{inner}    </div>\n  </section>\n')
+def sec(sid, ko, en, inner, cls=""):
+    return (f'  <section class="sec{cls}" id="{sid}">\n    <h2 class="sl">{L(ko, en)}</h2>\n    <div class="sc">\n{inner}    </div>\n  </section>\n')
+# a way further in: one line with an arrow, where it belongs; it opens the sheet (home.js: the reader)
+def more(doc, ko, en, lab=None):
+    k = f'<i>{L(*lab)}</i>' if lab else ""
+    return f'<p class="more"><a href="#{doc}" data-doc="{doc}">{k}<b>{L(ko + " →", en + " →")}</b></a></p>'
+t_ko, t_en = re.search(r'<span class="ko">(.*?)</span>', h1).group(1), re.search(r'<span class="en">(.*?)</span>', h1).group(1)
 # the claim: the fact, the turn, what will be dug up, what the visitor does, what follows
 CLAIM = [("2024년, 인류세는 공식 지질 시대가 되지 못했다.", "In 2024 the Anthropocene failed to become a formal geological epoch."),
          ("시대의 이름은 그 안에 사는 사람이 붙이지 못한다. 미래가 돌아보며 붙인다.", "No one names the epoch they live in. The future does, looking back."),
          ("그때 발굴되는 것은 한 번의 사건이 아니라 우리가 날마다 되풀이한 일이다. 모여 살고, 같은 길을 걷고, 땅을 덮는 일.", "What it digs up will not be one event but what we repeated every day: gathering, walking the same paths, sealing the ground."),
          ("〈발견된 인류〉에서 관객은 약 3분의 삶을 살고, 그 삶이 지층이 되는 것을 미래의 자리에서 내려다본다.", "In <i>Homo inventus</i> a visitor lives a life of about three minutes, and looks down from the future as it becomes strata."),
          ("우리는 세계를 아는 주체이면서, 흔적으로 읽힐 한 종이다.", "We are the subject that knows the world, and a species that will be read by its traces.")]
-claim = sec("concept", "01", "개념", "CONCEPT", "".join(f"      <p>{L(k, e)}</p>\n" for k, e in CLAIM), " claim")
+claim = sec("concept", "개념", "CONCEPT", "".join(f"      <p>{L(k, e)}</p>\n" for k, e in CLAIM) + "      " + more("text", t_ko, t_en, ("글", "TEXT")) + "\n", " claim")
 look = '  <figure class="deckfig look" data-step="2"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>\n'
 
 # ── 경험: the everyday feeling first, then how to try it ───────────────────────────────────────────────────────────────
@@ -106,38 +108,50 @@ HOW = [("휴대폰으로 들어가 이어폰을 끼세요.", "Open it on your ph
        ("걸어 보세요. 누가 곁에 오면 머물러 보세요. 물으면 응답해 보세요.", "Walk. Stay when someone comes near. Answer when asked."),
        ("벽에서 당신의 빛기둥을 찾아보세요.", "Find your column of light on the wall."),
        ("삶이 끝나면 표본 카드를 받으세요.", "When the life ends, take your specimen card.")]
-exp = sec("experience", "02", "경험", "EXPERIENCE", '      <div class="feel">' + "".join(f"<p>{L(k, e)}</p>" for k, e in FEEL) + '</div>\n      <ol class="how">' + "".join(f"<li>{L(k, e)}</li>" for k, e in HOW) + "</ol>\n", " exp")
+exp = sec("experience", "경험", "EXPERIENCE", '      <div class="feel">' + "".join(f"<p>{L(k, e)}</p>" for k, e in FEEL) + '</div>\n      <ol class="how">' + "".join(f"<li>{L(k, e)}</li>" for k, e in HOW) + "</ol>\n", " exp")
 # ── 구조: a map of nodes; choosing one unfolds what it is (home.js NET) ─────────────────────────────────────────────────
-sysmap = sec("system", "03", "구조", "SYSTEM", '      <div class="net" id="net"></div>\n', " sys")
+# the sound is listened to in the map: its situations open under the map when the 이름과 소리 node is chosen
+# (the report's cards, as plain rows: ▶, the situation's name, one line)
+_s = SEC["sound"]
+_a, _b = _s.index('<div id="listen-cards"'), _s.index('<div class="lbar">')
+_c = _s.index("</div>", _b) + len("</div>")
+LISTEN = re.sub(r"<span>(.*?) · [^<]*</span>", r"<span>\1</span>", _s[_a:_c]).replace("▶ PLAY", "▶")
+assert LISTEN.count('class="lcard"') == 7 and LISTEN.count(">▶<") == 7, LISTEN[:200]
+SOUND_TEXT = _s[:_s.index('<h3 id="listen">')] + _s[_c:]
+LNOTE = L("녹음이 아니라 작품의 엔진이 이 페이지에서 연주한다. 헤드폰으로 들으면 다른 이의 소리가 머리 둘레에 놓인다.",
+          "Not a recording: the work's engine, playing in this page. With headphones, the others are placed around your head.")
+sysmap = sec("system", "구조", "SYSTEM", '      <div class="net" id="net"></div>\n      <div class="listenbox" id="listenbox">' + LISTEN + f'<p class="lnote">{LNOTE}</p></div>\n      '
+             + more("rules", "규칙과 값", "The rules and their values") + "\n", " sys")
 facts = exp + sysmap
 
 def shot(n, h, ko, en, cls=""):
     return (f'<figure{cls}><a href="assets/gallery/shot{n}-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot{n}-2560.webp" srcset="assets/gallery/shot{n}-1280.webp 1280w, assets/gallery/shot{n}-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 50vw" width="2560" height="{h}" loading="lazy" alt="{en}"></a>'
             f'<figcaption>{L(ko, en.upper())}</figcaption></figure>\n    ')
-gallery = sec("gallery", "04", "갤러리", "GALLERY", '      <div class="arch">\n    ' + shot(3, 1818, "기둥 전체 · 렌더 · 2026-11-03", "The whole column · render · 2026-11-03", ' class="wide"')
+gallery = sec("gallery", "갤러리", "GALLERY", '      <div class="arch">\n    ' + shot(3, 1818, "기둥 전체 · 렌더 · 2026-11-03", "The whole column · render · 2026-11-03", ' class="wide"')
            + shot(2, 1646, "기둥 안 · 렌더 · 2026-11-03", "Inside the column · render · 2026-11-03") + shot(1, 1443, "위에서 본 땅 · 렌더 · 2026-11-03", "The ground from above · render · 2026-11-03") + "\n      </div>\n", " gal")
 
-# ── ATTACHED: for whoever wants it ──────────────────────────────────────────────────────────────────────────
+# ── THE SHEET: what is further in, to read. Three documents; each is opened from the place it belongs to ────────────────
 CH = ["work", "start", "object", "trace", "hyper", "nature", "limits"]
-text = "".join(row(s, str(i + 1), *TITLE[s], SEC[s], "row sub chap") for i, s in enumerate(CH))
-lit = SEC["lit"]
-i = lit.index('<div id="entries">')
-lit = ("\n  " + note + lit[:i] + row("mindmap", "", "마인드맵", "Mind map", SEC["mindmap"], "row sub") + lit[i:] + row("press", "", "보도 · 링크", "Press &amp; links", SEC["press"], "row sub")
-       + f'\n  <p class="note"><a href="index.html">{L("졸업심사 발표 (슬라이드)", "The graduation talk (slides)")}</a></p>')
-t_ko, t_en = re.search(r'<span class="ko">(.*?)</span>', h1).group(1), re.search(r'<span class="en">(.*?)</span>', h1).group(1)
-rows = sec("attached", "05", "첨부", "ATTACHED",
-           f'      <div class="listbar"><button type="button" id="allrows" aria-pressed="false">{L("모두 펼치기", "OPEN ALL")}</button></div>\n'
-           + row("text", "A", f"글 · {t_ko}", f"Text · {t_en}", "\n" + text)
-           + row("rules", "B", "규칙과 값", "The rules and their values", SEC["rules"])
-           + row("sound", "C", "소리", "Sound", SEC["sound"])
-           + row("lit", "D", "문헌", "Literature", lit), " att")
+# (the text's chapters keep their numbers: the literature's entries point to them — "04장")
+def chap(sid, ko, en, content, n=""): return f'\n  <h2 id="{sid}">{f"<i>{n}</i>" if n else ""}{L(ko, en)}</h2>{content}'
+doc_text = (f'<h1 class="et">{h1}</h1>' + "".join(chap(s, *TITLE[s], SEC[s], f"{i + 1:02d}") for i, s in enumerate(CH))
+            + "\n  " + more("lit", "문헌", "Literature"))
+doc_rules = (f'<h1 class="et">{L("규칙과 값", "The rules and their values")}</h1>' + SEC["rules"] + chap("sound", "소리", "Sound", SOUND_TEXT)
+             + "\n  " + more("lit", "문헌", "Literature"))
+doc_lit = (f'<h1 class="et">{L("문헌", "Literature")}</h1>\n  ' + note + SEC["mindmap"] + SEC["lit"] + chap("press", "보도 · 링크", "Press &amp; links", SEC["press"]))
+def doc(name, ko, en, content): return f'      <article class="doc" id="doc-{name}" data-ko="{ko}" data-en="{en}">{content}\n      </article>\n'
+reader = ('  <aside class="reader" id="reader" aria-hidden="true" inert>\n'
+          f'    <div class="rhd"><button type="button" class="rback" hidden></button><span class="rwhere"></span><button type="button" class="rx">{L("닫기 ×", "CLOSE ×")}</button><i class="rprog"></i></div>\n'
+          '    <div class="rbd" tabindex="-1">\n' + doc("text", "글", "TEXT", doc_text) + doc("rules", "규칙과 값", "RULES AND VALUES", doc_rules) + doc("lit", "문헌", "LITERATURE", doc_lit)
+          + '    </div>\n  </aside>\n  <div class="scrim" id="scrim"></div>\n')
 store = '  <div id="figstore" hidden>' + "".join(STORE) + "</div>\n"
 footer = (f'<footer><span class="sl">{L("정보", "INFO")}</span><div class="sc"><span>〈발견된 인류〉 <i>Homo inventus</i>, 2026</span>'
           f'<span>{L("참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향", "Participatory media art installation · real-time web · 3D · spatial sound")}</span>'
-          f'<span>{L("박하연 · 지도 강이연 · KAIST Graduation Design Studio", "Hayeon Park · supervised by Yiyun Kang · KAIST Graduation Design Studio")}</span></div></footer>\n')
+          f'<span>{L("박하연 · 지도 강이연 · KAIST Graduation Design Studio", "Hayeon Park · supervised by Yiyun Kang · KAIST Graduation Design Studio")}</span>'
+          f'<span class="flinks"><a href="#lit" data-doc="lit">{L("문헌 →", "LITERATURE →")}</a><a href="index.html">{L("졸업심사 발표 ↗", "THE GRADUATION TALK ↗")}</a></span></div></footer>\n')
 css = "<style>\n" + (HERE / "home.css").read_text() + "</style>\n"
 js = "<script>\n" + (HERE / "home.js").read_text() + "</script>\n"
-out = src[:head_end] + css + src[head_end:h0] + top + "<main>\n" + hero + claim + look + facts + gallery + rows + store + "  " + footer + "</main>" + tail
+out = src[:head_end] + css + src[head_end:h0] + top + "<main>\n" + hero + claim + look + facts + gallery + store + "  " + footer + "</main>\n" + reader + tail
 out = out.replace("</body>", js + "</body>")
 assert 'fonts/neodgm.woff2' in out or 'fonts/GalmuriMono11.woff2' in out
 out = out.replace('url("fonts/neodgm.woff2")', 'url("fonts/GalmuriMono11.woff2")')   # (family name "Neo" kept as the label face's alias)

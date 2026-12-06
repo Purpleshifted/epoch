@@ -1,4 +1,5 @@
-// HOME: one interaction — a row is chosen (pointer, or ↑ ↓ and Enter) and opens where it stands. Esc closes it.
+// HOME: no list of contents. What is further in opens from the place it belongs to: a line with an arrow lays a sheet
+// of paper over the page (the text, the rules and their values, the literature); a node of the map unfolds what it is.
 (function(){
 "use strict";
 // the eroded boundary between the paper and the ground, as on the poster, the deck and the gallery (the same cells and beat)
@@ -7,53 +8,59 @@ if(edge){ const ex=edge.getContext("2d"), hash=(x,y)=>{let h=(x*374761393+y*6682
   const drawEdge=t=>{const w=edge.width=edge.clientWidth, c=8; ex.clearRect(0,0,w,40);
     for(let x=0;x<w/c;x++)for(let r=0;r<4;r++){const dn=[0.62,0.34,0.16,0.06][r]; if((hash(x*3+r,11)<dn)!==(hash(x*7+r,t)<0.05)){ex.fillStyle="#fff";ex.fillRect(x*c,r*c,c,c);}}};
   let tick=0; drawEdge(tick); setInterval(()=>drawEdge(++tick),500); addEventListener("resize",()=>drawEdge(tick)); }
-// the literature's branches become rows of the same kind (their number: how many works)
-const E=document.getElementById("entries");
-if(E){ let cur=null;
-  for(const k of [...E.children]){
-    if(k.tagName==="H3"){ cur=document.createElement("section"); cur.className="row sub"; cur.id=k.id; k.removeAttribute("id");
-      const b=document.createElement("button"); b.type="button"; b.className="rh"; b.setAttribute("aria-expanded","false"); b.innerHTML=`<i></i><span class="rt">${k.innerHTML}</span><b class="pm" aria-hidden="true"></b>`;
-      const body=document.createElement("div"); body.className="rb"; cur.append(b,body); E.insertBefore(cur,k); k.remove(); }
-    else if(cur) cur.lastElementChild.appendChild(k);
-  }
-  E.querySelectorAll(".row.sub").forEach(r=>{ r.querySelector(".rh i").textContent=String(r.querySelectorAll(".entry").length).padStart(2,"0"); });
-}
-const tops=[...document.querySelectorAll(".att .sc > .row")], allBtn=document.getElementById("allrows");
-function setOpen(r,on){ if(r.classList.contains("open")===on)return; r.classList.toggle("open",on); r.querySelector(":scope > .rh").setAttribute("aria-expanded",String(on));
-  if(!on) r.querySelectorAll(".deckfig").forEach(stop); later();
-  if(allBtn){ allBtn.setAttribute("aria-pressed",String(tops.every(x=>x.classList.contains("open")))); label(); } }
-function label(){ if(!allBtn)return; const all=allBtn.getAttribute("aria-pressed")==="true"; allBtn.innerHTML=all?'<span class="ko">모두 접기</span><span class="en">CLOSE ALL</span>':'<span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span>'; }
-document.addEventListener("click",e=>{ const h=e.target.closest(".rh"); if(h){ const r=h.parentElement, on=!r.classList.contains("open"); setOpen(r,on);
-    if(on&&tops.includes(r)){ const y=r.getBoundingClientRect().top; if(y<0||y>innerHeight*0.6) r.scrollIntoView({block:"start"}); } return; }
-  const a=e.target.closest('a[href^="#"]'); if(a){ const id=decodeURIComponent(a.getAttribute("href").slice(1)); if(id&&document.getElementById(id)){ e.preventDefault(); history.replaceState(null,"","#"+id); reveal(id); } } });
-// OPEN ALL opens every row, the rows inside rows too (to read straight through, or to print)
-if(allBtn) allBtn.addEventListener("click",()=>{ const on=allBtn.getAttribute("aria-pressed")!=="true"; document.querySelectorAll(".row").forEach(r=>setOpen(r,on)); });
-// ↑ ↓ walk the rows that can be seen, Enter opens (a button's own), Esc closes the row one is in
-const heads=()=>[...document.querySelectorAll(".rh")].filter(h=>h.offsetParent!==null&&getComputedStyle(h).visibility!=="hidden");
-addEventListener("keydown",e=>{ if(e.metaKey||e.ctrlKey||e.altKey)return; const t=e.target; if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
-  if(e.key==="ArrowDown"||e.key==="ArrowUp"){ const hs=heads(); if(!hs.length)return; let i=hs.indexOf(document.activeElement);
-    if(i<0){ if(e.key==="ArrowUp")return; i=-1; } const n=Math.max(0,Math.min(hs.length-1,i+(e.key==="ArrowDown"?1:-1))); if(n===i)return; e.preventDefault(); hs[n].focus(); hs[n].scrollIntoView({block:"nearest"}); }
-  else if(e.key==="Escape"){ const r=(document.activeElement&&document.activeElement.closest(".row.open"))||tops.filter(x=>x.classList.contains("open")).find(x=>{const b=x.getBoundingClientRect();return b.top<innerHeight*0.5&&b.bottom>0;}); if(r){ setOpen(r,false); r.querySelector(":scope > .rh").focus(); r.scrollIntoView({block:"nearest"}); } } });
-// a link to something inside a closed row opens the rows around it (the talk's and the mind map's links: #n-…, #b-…)
-function reveal(id){ const el=document.getElementById(id); if(!el)return; const chain=[]; let p=el.closest(".row"); while(p){ chain.unshift(p); p=p.parentElement.closest(".row"); }
-  chain.forEach(r=>setOpen(r,true)); requestAnimationFrame(()=>el.scrollIntoView({block:"start"})); }
-addEventListener("hashchange",()=>reveal(decodeURIComponent(location.hash.slice(1))));
-// the motion graphic (the talk's diagram, the diagram only): it runs while it is on screen in an open row, and stops when it leaves.
+// THE SHEET. The address says what is open (#text, #rules, #lit, or anything inside one of them: #trace, #n-malm2014),
+// so Back closes it, and a link from outside can open it. From one document to another (a citation's ↓ to its entry)
+// the head offers the way back, and the place one was reading is kept.
+const html=document.documentElement, R=document.getElementById("reader"), rbd=R.querySelector(".rbd"), rwhere=R.querySelector(".rwhere"), rback=R.querySelector(".rback"), rprog=R.querySelector(".rprog");
+const DOCS=Object.fromEntries([...R.querySelectorAll(".doc")].map(d=>[d.id.slice(4),d])), pos={};
+const two=(k,e)=>`<span class="ko">${k}</span><span class="en">${e}</span>`, name=k=>two(DOCS[k].dataset.ko,DOCS[k].dataset.en);
+let open=null, opener=null;
+function target(id){ if(!id)return null; if(DOCS[id])return [id,null]; const el=document.getElementById(id), d=el&&el.closest(".doc"); return d?[d.id.slice(4),el]:null; }
+function show(k,el,restore){ if(open&&open!==k) pos[open]=rbd.scrollTop;
+  const first=!open, same=open===k; open=k; for(const x in DOCS) DOCS[x].classList.toggle("on",x===k);
+  if(first){ opener=document.activeElement; html.classList.add("reading"); R.inert=false; R.setAttribute("aria-hidden","false"); figs.forEach(stop); }
+  R.querySelectorAll(".entry.hit").forEach(x=>x.classList.remove("hit"));
+  if(el){ const en=el.classList.contains("entry"), p=en&&el.previousElementSibling, at=p&&p.tagName==="H3"?p:el; if(en) el.classList.add("hit");   // (an entry is marked; a branch's first comes with its heading)
+    rbd.scrollTop=0; rbd.scrollTop=Math.max(0,at.getBoundingClientRect().top-rbd.getBoundingClientRect().top-24); }
+  else if(!same||!restore) rbd.scrollTop=restore?(pos[k]||0):0;
+  const from=(history.state||{}).from; rback.hidden=!(from&&DOCS[from]&&from!==k); if(!rback.hidden) rback.innerHTML="← "+name(from);
+  where(); if(first) R.querySelector(".rx").focus({preventScroll:true}); }
+function hide(){ if(!open)return; pos[open]=rbd.scrollTop; open=null; html.classList.remove("reading"); R.inert=true; R.setAttribute("aria-hidden","true");
+  if(opener&&opener.focus) opener.focus({preventScroll:true}); opener=null; later(); }
+// the head: which document, which chapter one is in, and a hairline for how far
+function where(){ if(!open)return; const d=DOCS[open], line=rbd.getBoundingClientRect().top+48; let h=null;
+  for(const x of d.querySelectorAll(open==="lit"?"#entries h3, h2":"h2")){ if(x.getBoundingClientRect().top<line) h=x; else break; }
+  const s=name(open)+(h?"<u>/</u>"+[...h.querySelectorAll(":scope > .ko, :scope > .en")].map(x=>x.outerHTML).join(""):""); if(rwhere.innerHTML!==s) rwhere.innerHTML=s;
+  const max=rbd.scrollHeight-rbd.clientHeight; rprog.style.width=(max>0?Math.min(100,rbd.scrollTop/max*100):0).toFixed(2)+"%"; }
+let wq=false; rbd.addEventListener("scroll",()=>{ if(wq)return; wq=true; requestAnimationFrame(()=>{wq=false; where();}); },{passive:true});
+function sync(){ const t=target(decodeURIComponent(location.hash.slice(1))); if(t) show(t[0],t[1],true); else hide(); }
+// (closing steps back out of every step the sheet took; opened straight from an address, there is no step to take back)
+let closing=false; const bare=()=>{ history.replaceState(null,"",location.pathname+location.search); hide(); };
+function close(){ const st=history.state; if(st&&st.reader&&st.depth>0){ closing=true; history.go(-st.depth); } else bare(); }
+addEventListener("popstate",()=>{ if(closing){ closing=false; if(target(decodeURIComponent(location.hash.slice(1)))){ bare(); return; } } sync(); });
+document.addEventListener("click",e=>{ if(e.target.closest(".rx, #scrim")){ close(); return; } if(e.target.closest(".rback")){ history.back(); return; }
+  const a=e.target.closest('a[href^="#"]'); if(!a)return; const id=decodeURIComponent(a.getAttribute("href").slice(1)), t=target(id); if(!t)return; e.preventDefault();
+  const st=history.state||{};
+  if(open===t[0]) history.replaceState(st.reader?st:{reader:1,depth:0},"","#"+id);          // (a jump inside the document one is in: no new step)
+  else history.pushState({reader:1,depth:open?(st.depth||0)+1:1,from:open},"","#"+id);
+  show(t[0],t[1],false); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&open){ e.preventDefault(); close(); } });
+// the motion graphic (the talk's diagram, the diagram only): it runs while it is on screen, and stops when it leaves or the sheet is over it.
 // (the deck draws on a 1920 × 1080 stage; its iframe is 1280 × 720, scaled to the band and lifted so that the diagram — y 118–924 — fills it;
 //  opened as a local file the deck cannot read its data — the browser refuses fetch() from file:// — so say it, not a black box)
 const DECK="index.html", LOCAL=location.protocol==="file:";
-function shownIn(el){ let p=el.closest(".row"); while(p){ if(!p.classList.contains("open"))return false; p=p.parentElement.closest(".row"); } return true; }
 function fit(f){ const w=f.querySelector(".dfw"); f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/1280).toFixed(4)}) translateY(${(-118*720/1080).toFixed(2)}px)`; }
 function play(f){ if(f.dataset.on)return; f.dataset.on="1"; fit(f);
   if(LOCAL){ const w=f.querySelector(".dfw"); if(!w.querySelector(".nofile")){ const n=document.createElement("p"); n.className="nofile"; n.innerHTML='<span class="ko">파일로 열면 이 그림은 재생되지 않습니다. 웹 주소(http)로 열어 주세요.</span><span class="en">This figure does not play from a local file. Open the page from a web address (http).</span>'; w.appendChild(n); } return; }
   f.querySelector("iframe").src=`${DECK}?step=${f.dataset.step}&embed=1&live=0`; }
 function stop(f){ if(!f.dataset.on)return; delete f.dataset.on; f.querySelector("iframe").src="about:blank"; }
 const figs=[...document.querySelectorAll(".deckfig")];
-function watch(){ const vh=innerHeight; for(const f of figs){ const r=f.querySelector(".dfw").getBoundingClientRect(), vis=shownIn(f)&&r.height>0&&r.top<vh*0.8&&r.bottom>vh*0.2; if(vis)play(f); else stop(f); if(f.dataset.on)fit(f); } }
+function watch(){ const vh=innerHeight; for(const f of figs){ const r=f.querySelector(".dfw").getBoundingClientRect(), vis=!open&&r.height>0&&r.top<vh*0.8&&r.bottom>vh*0.2; if(vis)play(f); else stop(f); if(f.dataset.on)fit(f); } }
 let q=false; function later(){ if(q)return; q=true; requestAnimationFrame(()=>{q=false; watch();}); }
 addEventListener("scroll",later,{passive:true}); addEventListener("resize",later);
-// 구조: the work as a map of nodes. A node is chosen (pointer, or Tab and Enter) and what it is unfolds: its values under
-// it, one per beat, and a line about it below the map; the nodes it is joined to stay, the others step back.
+// 구조: the work as a map of nodes. A node is chosen (pointer, or Tab and Enter) and what it is unfolds below the map: a
+// line about it, then its values, one per beat; the nodes it is joined to stay, the others step back. The map itself
+// holds names and joins only (values under a node ran into the joins).
 // (values: the code's defaults, early December 2026 — the same as the attached rules table)
 const NET={ n:[
  ["visitor",70,240,"관객","Visitor","약 3분의 삶을 한 번 산다. 걷고, 머물고, 응답한다. 화면에는 자기 둘레만 보인다.","Lives one life of about three minutes: walks, stays, answers. The screen shows only what is around.",[["삶 180초","LIFE 180 S"],["시야 24","SIGHT 24"],["응답 7초","ANSWER WITHIN 7 S"]]],
@@ -71,22 +78,27 @@ const NET={ n:[
  ["future",850,90,"미래층","The future layer","인류가 사라진 뒤 남아서 발견되는 땅. 발굴자들이 그 위를 걷는다.","The ground found after humanity has gone. Excavators walk it.",[["발굴자 6명","6 EXCAVATORS"],["가까움 10 · 발견 4","NEAR 10 · FOUND 4"]]] ],
  l:[["visitor","log"],["bots","log"],["log","build"],["log","path"],["log","veg"],["build","pipe"],["path","pipe"],["build","fossil"],["fossil","wall"],["path","wall"],["pipe","wall"],["veg","wall"],["wall","future"],["visitor","beam"],["beam","future"],["visitor","sound"],["log","sound"],["visitor","card"]] };
 const netEl=document.getElementById("net");
-if(netEl){ const two=(k,e)=>`<span class="ko">${k}</span><span class="en">${e}</span>`, ts=(k,e)=>`<tspan class="ko">${k}</tspan><tspan class="en">${e}</tspan>`; let mode=null, cur=null, tm=null;
+if(netEl){ const lb=document.getElementById("listenbox"), ts=(k,e)=>`<tspan class="ko">${k}</tspan><tspan class="en">${e}</tspan>`; let mode=null, cur=null, tm=null;
   const P=Object.fromEntries(NET.n.map(n=>[n[0],n]));
-  function build(){ const m=innerWidth<760?"list":"map"; if(m===mode)return; mode=m; cur=null; clearInterval(tm);
-    if(m==="list"){ netEl.className="net"; netEl.innerHTML='<ul class="netlist">'+NET.n.map(n=>`<li data-id="${n[0]}"><button type="button">${two(n[3],n[4])}</button><div class="more">${two(n[5],n[6])}${n[7].map(s=>`<i>${two(s[0],s[1])}</i>`).join("")}</div></li>`).join("")+"</ul>"; return; }
+  // (the sound's situations stand under the map; on a phone, inside the list's own item)
+  function listen(on){ if(!lb)return; if(!on&&lb.classList.contains("on")){ const s=document.getElementById("listen-stop"); if(s) s.click(); } lb.classList.toggle("on",on); }
+  function build(){ const m=innerWidth<760?"list":"map"; if(m===mode)return; mode=m; cur=null; clearInterval(tm); if(lb){ listen(false); netEl.after(lb); }
+    if(m==="list"){ netEl.className="net"; netEl.innerHTML='<ul class="netlist">'+NET.n.map(n=>`<li data-id="${n[0]}"><button type="button">${two(n[3],n[4])}</button><div class="more">${two(n[5],n[6])}${n[7].map(s=>`<i>${two(s[0],s[1])}</i>`).join("")}</div></li>`).join("")+"</ul>"; if(lb) netEl.querySelector('li[data-id="sound"]').appendChild(lb); return; }
     netEl.innerHTML=`<svg viewBox="0 0 1000 500" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${P[a][1]}" y1="${P[a][2]}" x2="${P[b][1]}" y2="${P[b][2]}"/>`).join("")
-      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${n[1]},${n[2]})"><rect class="hit" x="-12" y="-16" width="170" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="5">${ts(n[3],n[4])}</text>`
-        +n[7].map((s,i)=>`<text class="sp" x="16" y="${27+i*17}">${ts(s[0],s[1])}</text>`).join("")+"</g>").join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
-  function pick(id){ if(mode==="list"){ netEl.querySelectorAll("li").forEach(li=>li.classList.toggle("on",li.dataset.id===id&&!li.classList.contains("on"))); return; }
+      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${n[1]},${n[2]})"><rect class="hit" x="-12" y="-16" width="170" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
+  function pick(id){ if(mode==="list"){ netEl.querySelectorAll("li").forEach(li=>li.classList.toggle("on",li.dataset.id===id&&!li.classList.contains("on"))); listen(!!netEl.querySelector('li.on[data-id="sound"]')); return; }
     clearInterval(tm); cur=cur===id?null:id; const nb=new Set(); netEl.classList.toggle("sel",!!cur);
     netEl.querySelectorAll("line").forEach(l=>{ const on=!!cur&&(l.dataset.a===cur||l.dataset.b===cur); l.classList.toggle("on",on); if(on){ nb.add(l.dataset.a); nb.add(l.dataset.b); } });
-    netEl.querySelectorAll("g.n").forEach(g=>{ g.classList.toggle("on",g.dataset.id===cur); g.classList.toggle("nb",nb.has(g.dataset.id)&&g.dataset.id!==cur); g.querySelectorAll(".sp").forEach(s=>{s.style.visibility="hidden";}); });
-    const d=netEl.querySelector(".netd"); d.innerHTML=cur?two(P[cur][5],P[cur][6]):"";
-    if(cur){ const sp=[...netEl.querySelector(`g.n[data-id="${cur}"]`).querySelectorAll(".sp")]; let i=0; tm=setInterval(()=>{ if(i>=sp.length){ clearInterval(tm); return; } sp[i++].style.visibility="visible"; },130); } }
-  netEl.addEventListener("click",e=>{ const t=e.target.closest("g.n, .netlist li"); if(t) pick(t.dataset.id); });
+    netEl.querySelectorAll("g.n").forEach(g=>{ g.classList.toggle("on",g.dataset.id===cur); g.classList.toggle("nb",nb.has(g.dataset.id)&&g.dataset.id!==cur); });
+    const d=netEl.querySelector(".netd"); d.innerHTML=cur?two(P[cur][5],P[cur][6])+`<span class="vals">${P[cur][7].map(s=>`<i class="sp">${two(s[0],s[1])}</i>`).join("")}</span>`:""; listen(cur==="sound");
+    if(cur){ const sp=[...d.querySelectorAll(".sp")]; let i=0; tm=setInterval(()=>{ if(i>=sp.length){ clearInterval(tm); return; } sp[i++].style.visibility="visible"; },130); } }
+  netEl.addEventListener("click",e=>{ if(e.target.closest(".listenbox"))return; const t=e.target.closest("g.n, .netlist li"); if(t) pick(t.dataset.id); });
   netEl.addEventListener("keydown",e=>{ if(e.key!=="Enter"&&e.key!==" ")return; const t=e.target.closest("g.n"); if(t){ e.preventDefault(); pick(t.dataset.id); } });
-  build(); addEventListener("resize",build); }
-label(); later();
-if(location.hash.length>1) reveal(decodeURIComponent(location.hash.slice(1)));   // (after everything above exists)
+  // a situation that is playing stops when its own row is pressed again
+  if(lb) lb.addEventListener("click",e=>{ const c=e.target.closest(".lcard"); if(c&&c.classList.contains("on")){ e.stopPropagation(); e.preventDefault(); document.getElementById("listen-stop").click(); } },true);
+  build(); addEventListener("resize",build);
+  // the map says how it is used by being used once: when it first comes on screen the visitor's node is chosen
+  if("IntersectionObserver" in window){ const io=new IntersectionObserver(es=>{ if(!es.some(x=>x.isIntersecting))return; io.disconnect(); if(!cur&&!netEl.querySelector("li.on")) pick("visitor"); },{threshold:.5}); io.observe(netEl); } }
+later();
+if(location.hash.length>1) sync();   // (after everything above exists)
 })();
