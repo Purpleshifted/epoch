@@ -156,6 +156,7 @@ main>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(-
 .dfw{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;outline:1px solid var(--rule)}
 .dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
 .rb .fig,.rb #mapwrap,.rb table{max-width:1180px}
+.dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
 .deckfig .cap{display:flex;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;font-family:Neo,monospace;font-size:11px;letter-spacing:.1em;color:var(--dim);padding-top:8px}
 .deckfig .cap>span:first-child{margin-right:auto}
 .deckfig .cap button,.deckfig .cap a{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--rule);cursor:pointer;padding:0}
@@ -965,7 +966,10 @@ if(location.hash.length>1) reveal(decodeURIComponent(location.hash.slice(1)));
 // the talk's screens: one plays while it is on screen in an open row, and stops when it leaves
 const DECK="index.html";
 function fit(f){ const w=f.querySelector(".dfw"); f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/1280).toFixed(4)})`; }
-function play(f){ if(f.dataset.on)return; f.dataset.on="1"; fit(f); f.querySelector("iframe").src=`${DECK}?step=${f.dataset.step}&embed=1&live=0`; }
+// (opened as a local file the deck cannot read its data — the browser refuses fetch() from file:// — so say it, not a black box)
+const LOCAL=location.protocol==="file:";
+function play(f){ if(f.dataset.on)return; f.dataset.on="1"; fit(f);
+  if(LOCAL){ const w=f.querySelector(".dfw"); if(!w.querySelector(".nofile")){ const n=document.createElement("p"); n.className="nofile"; n.innerHTML='<span class="ko">파일로 열면 이 그림은 재생되지 않습니다. 웹 주소(http)로 열어 주세요.</span><span class="en">This figure does not play from a local file. Open the page from a web address (http).</span>'; w.appendChild(n); } return; } f.querySelector("iframe").src=`${DECK}?step=${f.dataset.step}&embed=1&live=0`; }
 function stop(f){ if(!f.dataset.on)return; delete f.dataset.on; f.querySelector("iframe").src="about:blank"; }
 const figs=[...document.querySelectorAll(".deckfig")];
 function watch(){ const vh=innerHeight; for(const f of figs){ const r=f.querySelector(".dfw").getBoundingClientRect(); const shown=f.closest(".rb")&&![...parents(f)].some(x=>!x.classList.contains("open"));

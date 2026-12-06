@@ -42,7 +42,10 @@ if(location.hash.length>1) reveal(decodeURIComponent(location.hash.slice(1)));
 // the talk's screens: one plays while it is on screen in an open row, and stops when it leaves
 const DECK="index.html";
 function fit(f){ const w=f.querySelector(".dfw"); f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/1280).toFixed(4)})`; }
-function play(f){ if(f.dataset.on)return; f.dataset.on="1"; fit(f); f.querySelector("iframe").src=`${DECK}?step=${f.dataset.step}&embed=1&live=0`; }
+// (opened as a local file the deck cannot read its data — the browser refuses fetch() from file:// — so say it, not a black box)
+const LOCAL=location.protocol==="file:";
+function play(f){ if(f.dataset.on)return; f.dataset.on="1"; fit(f);
+  if(LOCAL){ const w=f.querySelector(".dfw"); if(!w.querySelector(".nofile")){ const n=document.createElement("p"); n.className="nofile"; n.innerHTML='<span class="ko">파일로 열면 이 그림은 재생되지 않습니다. 웹 주소(http)로 열어 주세요.</span><span class="en">This figure does not play from a local file. Open the page from a web address (http).</span>'; w.appendChild(n); } return; } f.querySelector("iframe").src=`${DECK}?step=${f.dataset.step}&embed=1&live=0`; }
 function stop(f){ if(!f.dataset.on)return; delete f.dataset.on; f.querySelector("iframe").src="about:blank"; }
 const figs=[...document.querySelectorAll(".deckfig")];
 function watch(){ const vh=innerHeight; for(const f of figs){ const r=f.querySelector(".dfw").getBoundingClientRect(); const shown=f.closest(".rb")&&![...parents(f)].some(x=>!x.classList.contains("open"));

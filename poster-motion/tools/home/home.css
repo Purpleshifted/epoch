@@ -46,6 +46,7 @@ main>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(-
 .dfw{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;outline:1px solid var(--rule)}
 .dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
 .rb .fig,.rb #mapwrap,.rb table{max-width:1180px}
+.dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
 .deckfig .cap{display:flex;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;font-family:Neo,monospace;font-size:11px;letter-spacing:.1em;color:var(--dim);padding-top:8px}
 .deckfig .cap>span:first-child{margin-right:auto}
 .deckfig .cap button,.deckfig .cap a{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--rule);cursor:pointer;padding:0}
