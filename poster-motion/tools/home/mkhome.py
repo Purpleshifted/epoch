@@ -76,8 +76,8 @@ hero = f'''  <canvas id="edge" height="40" aria-hidden="true"></canvas>
     <div class="hb">
       <p class="line">{L("미래의 고고학자들이 멸망한 인류를 발굴 중입니다.<br>현재의 당신은 무엇을 남기시겠습니까?", "Future archaeologists are excavating extinct humanity.<br>You, in the present: what will you leave?")}</p>
       <div class="ways">
-        <a class="way" href="{ENTER}" target="_blank" rel="noopener"><i>{L("체험", "ONE LIFE")}</i><b>{L("태어나기 ↗", "Be born ↗")}</b></a>
-        <a class="way" href="{WALL}" target="_blank" rel="noopener"><i>{L("벽", "THE WALL")}</i><b>{L("발굴하기 ↗", "Excavate ↗")}</b></a>
+        <a class="way" href="{ENTER}" target="_blank" rel="noopener"><i>{L("체험", "ONE LIFE")}</i><b>{L("태어나기", "Be born")}</b><u aria-hidden="true">↗</u></a>
+        <a class="way" href="{WALL}" target="_blank" rel="noopener"><i>{L("벽", "THE WALL")}</i><b>{L("발굴하기", "Excavate")}</b><u aria-hidden="true">↗</u></a>
       </div>
     </div>
   </section>
@@ -99,10 +99,12 @@ claim = sec("concept", "개념", "CONCEPT", "".join(f"      <p>{L(k, e)}</p>\n" 
 look = '  <figure class="deckfig look" data-step="2"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>\n'
 
 # ── 경험: the everyday feeling first, then how to try it ───────────────────────────────────────────────────────────────
-FEEL = [("더운 날은 느끼지만, 기후는 보이지 않는다.", "You feel a hot day, but you never see the climate."),
-        ("변화가 너무 크면 내가 무엇을 해도 달라질 것 같지 않다. 그래서 망설이고, 체념한다.", "When a change is too large, nothing one does seems to matter. So we hesitate, and give up."),
-        ("여기서는 3분 동안 한 사람으로 살아 본다.", "Here you live as one person, for three minutes."),
-        ("그리고 내가 한 작은 일이 보이지 않던 전체에 들어가는 것을 벽에서 본다.", "And on the wall you watch your small act enter a whole you could not see.")]
+# (a sentence a line; the artist's own words, 2026-12-06, smoothed at her asking — "이거 좀 부드럽게 고쳐봐"; the first line, on tipping points, was
+#  asked for by her and worded here: hers to change)
+FEEL = [("기후에는 한번 넘으면 되돌릴 수 없는 문턱이 있다.<br>티핑 포인트라고 부른다.", "The climate has thresholds that cannot be uncrossed.<br>They are called tipping points."),
+        ("그 앞에서 한 사람의 삶은 너무 작아진다.<br>겨우 이런 것으로는 아무것도 바꿀 수 없을지도 모른다.", "Before them one person's life becomes very small.<br>Something this slight may change nothing."),
+        ("그래도 태어난 이상, 우리는 무엇을 하며 살아갈지 매 순간 생각하고 결정한다.<br>그리고 그 작은 파문이 세상으로 퍼져 나가는 것을 지켜볼 수 있어야 한다.", "Still, having been born, we think and decide at every moment what to do with a life.<br>And we should be able to watch that small ripple spread into the world."),
+        ("나는 그 관찰의 순간을 붙잡아 다시 보여 주고 싶다.", "I want to catch that moment of watching, and show it again.")]
 HOW = [("휴대폰으로 들어가 이어폰을 끼세요.", "Open it on your phone and put in earphones."),
        ("태어나세요.", "Be born."),
        ("걸어 보세요. 누가 곁에 오면 머물러 보세요. 물으면 응답해 보세요.", "Walk. Stay when someone comes near. Answer when asked."),
