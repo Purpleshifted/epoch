@@ -67,7 +67,52 @@ function vote(){ if(!V)return; const r=V.getBoundingClientRect(), vis=shownIn(V)
   if(!vis){ if(r.bottom<0||r.top>innerHeight||!shownIn(V)){ clearInterval(vT); vT=null; vN=0; Vs.forEach(s=>{s.className="";}); Vn[0].textContent="0"; Vn[1].textContent="0"; } return; }
   if(!vT&&vN<16) vT=setInterval(()=>{ Vs[vN].className=vN<4?"for":"ag"; vN++; Vn[0].textContent=String(Math.min(vN,4)); Vn[1].textContent=String(Math.max(0,vN-4)); if(vN>=16){ clearInterval(vT); vT=null; } },BEAT); }
 function shownIn(el){ let p=el.closest(".row"); while(p){ if(!p.classList.contains("open"))return false; p=p.parentElement.closest(".row"); } return true; }
-let q=false; const later=()=>{ if(q)return; q=true; requestAnimationFrame(()=>{q=false; watch(); strata(); vote();}); };
+// THE OTHER ROWS' GRAPHICS, the same way (the artist, 2026-12-06: "'질문'처럼 바꾸고"): elements of the page, ink on the sheet.
+// a sequence on the beat while its element is on screen in an open row; it starts again when it comes back
+function seq(el,steps,reset){ let n=0, tm=null;
+  return ()=>{ if(!el)return; const r=el.getBoundingClientRect(), on=shownIn(el)&&r.bottom>0&&r.top<innerHeight;
+    if(!on){ clearInterval(tm); tm=null; if(n){ n=0; reset(); } return; }
+    if(r.top<innerHeight*0.86&&!tm&&n<steps.length) tm=setInterval(()=>{ steps[n++](); if(n>=steps.length){ clearInterval(tm); tm=null; } },BEAT); }; }
+const nop=()=>{};
+// 객체가 된 인류: the three names, then the fourth
+const NM=document.getElementById("g-names"), NMp=NM?[...NM.querySelectorAll("p")]:[];
+const names=seq(NM,[()=>NMp[0].classList.add("on"),nop,()=>NMp[1].classList.add("on"),nop,()=>NMp[2].classList.add("on"),nop,nop,nop,()=>NMp[3].classList.add("on")],()=>NMp.forEach(x=>x.classList.remove("on")));
+// …and the epoch: filled with acts from below, the future's layer on top, then the line that joins one of them to it
+const EP=document.getElementById("g-epoch"), EPb=EP?[...EP.querySelectorAll(".col i")]:[];
+const epoch=seq(EP,[...EPb.map(b=>()=>b.classList.add("on")),()=>EP.classList.add("full"),nop,nop,()=>EP.classList.add("s2")],()=>{ EPb.forEach(b=>b.classList.remove("on")); EP.classList.remove("full","s2"); });
+// 인간과 자연: the two crops, one after the other
+const PR=document.getElementById("g-pair"), PRd=PR?[...PR.children]:[];
+const pair=seq(PR,[()=>PRd[0].classList.add("on"),nop,nop,()=>PRd[1].classList.add("on")],()=>PRd.forEach(x=>x.classList.remove("on")));
+// 작품: the screen shows the step the reader is at (the step nearest the middle of the window, or the one under the pointer)
+const SC=document.getElementById("g-screen"), SCd=SC?SC.closest(".duo"):null; let scHover=null;
+const scSteps=()=>[...SCd.querySelectorAll("ol li")].filter(li=>li.offsetParent!==null);
+function screen(){ if(!SC||!shownIn(SC))return; const lis=scSteps(); if(!lis.length)return;
+  let n=scHover!=null?scHover:0; if(scHover==null){ const y=innerHeight*0.5; lis.forEach((li,i)=>{ if(li.getBoundingClientRect().top<y) n=i; }); }
+  n=Math.min(n,5); SC.dataset.s=String(n+1); SC.querySelector(".lab b").textContent=String(n+1); lis.forEach((li,i)=>li.classList.toggle("cur",i===n)); }
+if(SCd){ SCd.addEventListener("mouseover",e=>{ const li=e.target.closest("ol li"); if(!li)return; const i=scSteps().indexOf(li); if(i>=0){ scHover=i; screen(); } });
+  SCd.addEventListener("mouseleave",()=>{ scHover=null; screen(); }); }
+// 작품: the wall, as recorded — it runs while it is on screen
+const WV=document.querySelector("#g-wallv video");
+function wallv(){ if(!WV)return; const r=WV.getBoundingClientRect(), on=shownIn(WV)&&r.bottom>innerHeight*0.2&&r.top<innerHeight*0.8;
+  if(on){ if(WV.paused) WV.play().catch(()=>{}); } else if(!WV.paused) WV.pause(); }
+// 생흔화석: the track of one life from the work's own record, drawn point by point
+const TR=document.getElementById("g-trace"); let trP=null, trN=0, trT=null, trLoad=false;
+function trace(){ if(!TR)return; const r=TR.getBoundingClientRect(), on=shownIn(TR)&&r.bottom>0&&r.top<innerHeight;
+  if(!on){ clearInterval(trT); trT=null; trN=0; return; }
+  if(!trP){ if(!trLoad&&!LOCAL){ trLoad=true; fetch("data/traces.json").then(x=>x.json()).then(d=>{ trP=(d.find(x=>x.o==="bot7")||d[0]).pts; later(); }).catch(()=>{}); } return; }
+  if(trT||trN>=trP.length)return; const cv=TR.querySelector("canvas"), c=cv.getContext("2d"), W=cv.width;
+  const xs=trP.map(p=>p[0]), zs=trP.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), z0=Math.min(...zs), z1=Math.max(...zs), k=(W-90)/Math.max(x1-x0,z1-z0,1e-6), ox=(W-(x1-x0)*k)/2, oz=(W-(z1-z0)*k)/2;
+  const X=p=>ox+(p[0]-x0)*k, Z=p=>oz+(p[1]-z0)*k;
+  if(trN===0) c.clearRect(0,0,W,W);
+  trT=setInterval(()=>{ for(let i=0;i<4&&trN<trP.length;i++,trN++){ const a=trP[trN]; if(trN){ const b=trP[trN-1]; c.strokeStyle="#c6c7c2"; c.lineWidth=2; c.beginPath(); c.moveTo(X(b),Z(b)); c.lineTo(X(a),Z(a)); c.stroke(); }
+      c.fillStyle="#0b0b0b"; c.fillRect(Math.round(X(a))-3,Math.round(Z(a))-3,6,6); } if(trN>=trP.length){ clearInterval(trT); trT=null; } },BEAT/2); }
+// every drawn figure arrives in steps, in the order it was drawn (about fourteen beats), and starts again when it comes back
+const figU=[...document.querySelectorAll(".rb .fig svg")].map(svg=>{ let n=0, tm=null, kids=null, chunk=1; const hide=()=>kids.forEach(k=>{k.style.visibility="hidden";});
+  return ()=>{ if(!kids){ kids=[...svg.children]; if(kids.length===1&&kids[0].tagName.toLowerCase()==="g") kids=[...kids[0].children]; if(kids.length<4) kids=[]; chunk=Math.max(1,Math.ceil(kids.length/14)); hide(); }
+    const r=svg.getBoundingClientRect(), on=shownIn(svg)&&r.bottom>0&&r.top<innerHeight;
+    if(!on){ clearInterval(tm); tm=null; if(n){ n=0; hide(); } return; }
+    if(r.top<innerHeight*0.86&&!tm&&n<kids.length) tm=setInterval(()=>{ for(let i=0;i<chunk&&n<kids.length;i++) kids[n++].style.visibility="visible"; if(n>=kids.length){ clearInterval(tm); tm=null; } },BEAT); }; });
+let q=false; const later=()=>{ if(q)return; q=true; requestAnimationFrame(()=>{q=false; watch(); strata(); vote(); names(); epoch(); pair(); screen(); wallv(); trace(); figU.forEach(f=>f());}); };
 addEventListener("scroll",later,{passive:true}); addEventListener("resize",later);
-label();
+label(); later();
 })();

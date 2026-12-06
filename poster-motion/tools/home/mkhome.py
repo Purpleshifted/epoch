@@ -46,8 +46,7 @@ for p in re.split(r'(?=<h2 id=")', body):
 assert len(SEC) == 12, list(SEC)
 
 # ── the talk's diagrams still shown as bands (until each is rebuilt as page elements, as 질문's are) ───────────────────
-FIGS = {"work": [(5, None), (7, '<h3><span class="ko">벽</span>')], "object": [(2, None)],
-        "trace": [(3, None), (4, '<h3><span class="ko">도시 인류라는 개체군</span>')], "hyper": [(6, None)], "nature": [(10, None)]}
+FIGS = {}   # (none left: every row's graphics are elements of the page now — the artist, 2026-12-06: "'질문'처럼 바꾸고")
 def fig(step):
     return (f'<figure class="deckfig" data-step="{step}"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div>'
             f'<figcaption class="cap"><a href="index.html?step={step}" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a>'
@@ -75,6 +74,68 @@ def questions(c):
     a, b = c.index('<h3 id="gssp">'), c.index('<h3 id="questions">')
     return c[:a] + '<div class="duo"><div class="duo-t">\n  ' + c[a:b] + "</div>\n  " + STRATA + "  </div>\n  " + c[b:]
 
+# ── 작품: a screen that shows each step of a life as the list is read, and the wall (the earlier recording) ──────────────
+def L(ko, en): return f'<span class="ko">{ko}</span><span class="en">{en}</span>'
+GLYPH = "".join(f'<u style="--h:{h}"></u>' for h in (2, 3, 1, 4, 2, 0, 3, 1))
+SCREEN = f"""<aside class="duo-g" aria-hidden="true"><div class="screen" id="g-screen" data-s="1">
+    <div class="scr">
+      <div class="sc s1"><p class="chips"><b>{L("휴대폰 · QR", "PHONE · QR")}</b><b>{L("노트북 · 헤드셋", "LAPTOP · HEADSET")}</b></p><p class="chips"><b class="inv">KR</b><b>EN</b></p></div>
+      <div class="sc s2"><p>{L("미래의 고고학자들이 멸망한 인류를 발굴 중입니다.", "Future archaeologists are excavating extinct humanity.")}</p><p>{L("현재의 당신은 무엇을 남기시겠습니까?", "You, in the present: what will you leave?")}</p><p class="q">{L("태어나시겠습니까?", "Will you be born?")}</p><p class="chips"><b class="inv">{L("예", "YES")}</b><s>{L("아니요", "NO")}</s></p></div>
+      <div class="sc s3"><div class="glyph">{GLYPH}</div><p class="cap">{L("이름 · 여덟 박의 멜로디", "A NAME · A MELODY OF EIGHT STEPS")}</p></div>
+      <div class="sc s4"><div class="field"><i class="ring"></i><i class="me"></i><i class="o o1"></i><i class="o o2"></i><i class="o o3"></i></div><p class="cap">{L("걷기 · 머물기 · 응답하기", "WALK · STAY · ANSWER")}</p></div>
+      <div class="sc s5"><div class="field"><i class="beam"></i><i class="me"></i></div><p>{L("미래가 당신의 삶을 발견했습니다.", "The future has found your life.")}</p></div>
+      <div class="sc s6"><div class="card"><b>No. 5051</b><svg viewBox="0 0 100 60" preserveAspectRatio="none"><polyline points="4,50 14,44 20,47 31,30 38,34 47,18 58,26 66,12 78,20 96,6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><em>{L("03:00 · 출토", "03:00 · EXCAVATED")}</em></div><p class="cap">{L("표본 카드", "THE SPECIMEN CARD")}</p></div>
+    </div>
+    <span class="lab"><b>1</b> / 6</span>
+  </div></aside>
+"""
+WALLV = f"""<figure class="vband" id="g-wallv"><video muted loop playsinline preload="none" poster="assets/shot4.jpg?v=3"><source media="(max-width:760px)" src="assets/shot4-phone.mp4" type="video/mp4"><source src="assets/shot4.mp4?v=3" type="video/mp4"></video>
+  <figcaption>{L("벽 · 한 무리가 작품의 규칙대로 사는 모습 · 2026-11-05 녹화", "THE WALL · ONE CROWD UNDER THE WORK'S OWN RULES · RECORDED 2026-11-05")}</figcaption></figure>
+  """
+def work_row(c):
+    a, b = c.index('<h3><span class="ko">관람 경험</span>'), c.index('<h3><span class="ko">벽</span>')
+    c = c[:a] + '<div class="duo"><div class="duo-t">\n  ' + c[a:b] + "</div>\n  " + SCREEN + "  </div>\n  " + c[b:]
+    k = c.index('<h3><span class="ko">하나의 공유된 세계</span>')
+    return c[:k] + WALLV + c[k:]
+
+# ── 글 › 객체가 된 인류: the three names and the fourth, in the page's type; the epoch as a block filled from below ───────
+NAMES = f"""<div class="names" id="g-names" role="img" aria-label="Homo sapiens, Homo faber, Homo ludens, Homo inventus">
+    <p><b>Homo sapiens</b><i>1758</i><span>{L("아는 인간", "the knowing")}</span></p>
+    <p><b>Homo faber</b><i>1907</i><span>{L("만드는 인간", "the making")}</span></p>
+    <p><b>Homo ludens</b><i>1938</i><span>{L("노는 인간", "the playing")}</span></p>
+    <p class="inv"><b>Homo inventus</b><i></i><span>{L("발견된 인간", "the found")}</span></p>
+  </div>
+  """
+EPOCH = f"""<aside class="duo-g" aria-hidden="true"><div class="strata epoch" id="g-epoch">
+    <span class="lab">{L("미래 · 이름을 붙이는 쪽", "THE FUTURE · NAMES IT")}</span>
+    <div class="col">{"<i></i>" * 14}<div class="layer"></div><div class="beam"></div></div>
+    <span class="lab">{L("현재 · 행위하는 쪽", "THE PRESENT · ACTS")}</span>
+    <p class="capg">{L("시대의 속은 아래에서부터 행위로 채워지고, 이름은 위에서 붙는다.", "An epoch fills with acts from below; its name is given from above.")}</p>
+  </div></aside>
+"""
+def object_row(c):
+    a = c.index('<h3 id="found">')
+    return c[:a] + NAMES + '<div class="duo"><div class="duo-t">\n  ' + c[a:] + "</div>\n  " + EPOCH + "  </div>\n"
+
+# ── 글 › 생흔화석: the track of one life, drawn from the work's own record (data/traces.json) ────────────────────────────
+TRACE = f"""<aside class="duo-g" aria-hidden="true"><div class="tracebox" id="g-trace"><canvas width="560" height="560"></canvas>
+    <span class="lab">{L("한 삶이 걸은 자취 · 작품의 기록에서", "THE TRACK OF ONE LIFE · FROM THE WORK'S RECORD")}</span></div></aside>
+"""
+def trace_row(c):
+    k = c.index('<div class="fig dark"><svg id="fig-ichno"')
+    return '\n  <div class="duo"><div class="duo-t">' + c[:k] + "</div>\n  " + TRACE + "  </div>\n  " + c[k:]
+
+# ── 글 › 인간과 자연: the two crops of one render, side by side ──────────────────────────────────────────────────────────
+PAIR = f"""<figure class="pair" id="g-pair">
+    <div><img src="assets/record/present.jpg" alt="" loading="lazy"><figcaption><b>{L("현재", "THE PRESENT")}</b>{L("사람이 남긴 것은 무채색, 식생만 색.", "What people left is grey; only vegetation has colour.")}</figcaption></div>
+    <div><img src="assets/record/record.jpg" alt="" loading="lazy"><figcaption><b>{L("더 아래", "LOWER DOWN")}</b>{L("무엇이 지어졌고 무엇이 자랐는지 가르기 어렵다. (같은 렌더, 2026-11-03)", "What was built and what grew are hard to tell apart. (the same render, 2026-11-03)")}</figcaption></div>
+  </figure>
+  """
+def nature_row(c):
+    k = c.index('<p class="ko">모턴(2007)')
+    return c[:k] + PAIR + c[k:]
+ROWFIX = {"object": object_row, "trace": trace_row, "nature": nature_row}
+
 def head(idx, ko, en, dko="", den=""):
     d = f'<span class="rd"><span class="ko">{dko}</span><span class="en">{den}</span></span>' if dko else ""
     return (f'<button type="button" class="rh" aria-expanded="false"><i>{idx}</i><span class="rtw"><span class="rt"><span class="ko">{ko}</span><span class="en">{en}</span></span>{d}</span>'
@@ -87,14 +148,16 @@ def sub(sid, idx, content, cls="row sub chap"):
 
 work = SEC["work"][2]
 work = re.sub(r'\s*<p class="lead ko">관객은 자기 화면에서.*?</p>\s*<p class="lead en">A visitor lives one life.*?</p>', "", work, flags=re.S)
-work = with_figs("work", "\n  " + lead + work)
+lead_work = re.sub(r" 이 글은 작품이 인류세 논쟁에서.*?싣는다\.", "", lead)
+lead_work, n = re.subn(r" This statement sets out.*?lean on\.", "", lead_work); assert n == 1 and "이 글은" not in lead_work
+work = work_row("\n  " + lead_work + work)
 
 essay = (f'''
   <div class="essayhead"><h2 class="et">{h1}</h2>
   <p class="by"><span class="ko">박하연 20220875 · 인류세 인문학 기말과제 작품설명 · 2026-12-06</span><span class="en">HAYEON PARK 20220875 · ANTHROPOCENE HUMANITIES, FINAL PROJECT STATEMENT · 2026-12-06</span></p>
   <p class="lead ko">〈발견된 인류〉가 인류세 논쟁에서 어디에 서는지를 다섯 장으로 밝힌다. 출발점은 위 「질문」 줄의 2024년 부결과 세 질문이다.</p>
   <p class="lead en">Where <i>Homo inventus</i> stands in the Anthropocene debate, in five chapters. It starts from the 2024 vote and the three questions in the row above.</p></div>
-''' + "".join(sub(s, str(i + 1), with_figs(s, SEC[s][2])) for i, s in enumerate(["object", "trace", "hyper", "nature", "limits"])))
+''' + "".join(sub(s, str(i + 1), ROWFIX.get(s, lambda c: c)(SEC[s][2])) for i, s in enumerate(["object", "trace", "hyper", "nature", "limits"])))
 
 lit = SEC["lit"][2]
 i = lit.index('<div id="entries">')
@@ -127,13 +190,15 @@ top = f'''<header class="top">
 '''
 hero = f'''  <canvas id="edge" height="40" aria-hidden="true"></canvas>
   <section class="hero2">
-    <video class="hv" muted loop playsinline autoplay preload="metadata" poster="assets/shot4.jpg?v=3" aria-label="The wall: one crowd under the work's own rules, recorded from the work"><source media="(max-width:760px)" src="assets/shot4-phone.mp4" type="video/mp4"><source src="assets/shot4.mp4?v=3" type="video/mp4"></video>
     <div class="hb">
       <h1>발견된 인류<em>Homo inventus</em></h1>
       <div class="hl">
         <p class="ko">미래의 고고학자들이 멸망한 인류를 발굴 중입니다.<br>현재의 당신은 무엇을 남기시겠습니까?</p>
         <p class="en">Future archaeologists are excavating extinct humanity.<br>You, in the present: what will you leave?</p>
-        <a class="enter" href="{ENTER}" target="_blank" rel="noopener"><span class="ko">작품 입장 ↗</span><span class="en">ENTER THE WORK ↗</span></a>
+        <div class="ways">
+          <a class="way" href="{ENTER}" target="_blank" rel="noopener"><b><span class="ko">태어나기 ↗</span><span class="en">Be born ↗</span></b><span class="ko">현재에서 한 번의 삶을 산다 · 약 3분 · 소리</span><span class="en">live one life in the present · about 3 min · with sound</span></a>
+          <a class="way" href="{WALL}" target="_blank" rel="noopener"><b><span class="ko">발굴하기 ↗</span><span class="en">Excavate ↗</span></b><span class="ko">미래에서 모두가 남긴 것을 본다 · 벽</span><span class="en">see from the future what everyone left · the wall</span></a>
+        </div>
       </div>
     </div>
   </section>
@@ -143,6 +208,8 @@ css = "<style>\n" + (HERE / "home.css").read_text() + "</style>\n"
 js = "<script>\n" + (HERE / "home.js").read_text() + "</script>\n"
 out = src[:head_end] + css + src[head_end:h0] + top + "<main>\n" + hero + rows + "  " + footer + "</main>" + tail
 out = out.replace("</body>", js + "</body>")
+assert 'fonts/neodgm.woff2' in out or 'fonts/GalmuriMono11.woff2' in out
+out = out.replace('url("fonts/neodgm.woff2")', 'url("fonts/GalmuriMono11.woff2")')   # (family name "Neo" kept as the label face's alias)
 out = out.replace("<title>Homo inventus — 작품설명 · Statement and references</title>", "<title>발견된 인류 — Homo inventus</title>")
 (D / "home.html").write_text(out)
 print("ok", len(out))
