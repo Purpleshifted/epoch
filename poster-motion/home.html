@@ -108,12 +108,13 @@ document.querySelectorAll(".lang button").forEach(function(b){b.setAttribute("ar
 document.addEventListener("DOMContentLoaded",function(){setLang(document.documentElement.lang);document.querySelectorAll(".lang button").forEach(function(b){b.addEventListener("click",function(){setLang(b.dataset.l)})});});
 </script>
 <style>
-/* HOME (2026-12-06): the work's archive, in the site's own frame — the paper band, the eroded boundary, the ground
-   (as on the poster, the deck and gallery.html). The work's two sentences and the two ways in; then three rows on the
-   ground: 갤러리 · 작품 설명 · 배경 · 정보. A row that is chosen turns to paper, and an open row is a sheet laid there.
-   One interaction: choose a row, it opens where it stands.
-   Type is small, regular and tracked (the artist, 2026-12-06: "자간 좀 늘리고 사이즈 줄여서 미니멀한 맛 … 너무 볼드함 제목이나
-   목록"). Her references (xdlab.net, jeanyoon.ch/oi) are for the interaction only — not for the look. */
+/* HOME (2026-12-06): the work's page, between an artwork's archive and a paper, in the site's own frame — the paper
+   band, the eroded boundary, the ground. Three levels, kept apart: PUT FORWARD (the work's two sentences, the two ways
+   in, the claim in five lines, the one motion graphic, the renders), LISTED (the work, the experience, the rules — a
+   line each), ATTACHED (the full text, the rules' values, the sound, the literature — rows that open for whoever wants
+   them). One interaction: choose a row, it opens where it stands.
+   Type is small, regular and tracked (the artist: "자간 좀 늘리고 사이즈 줄여서 미니멀한 맛 … 너무 볼드함 제목이나 목록").
+   Her references (xdlab.net, jeanyoon.ch/oi) are for the interaction only — not for the look. */
 html,body{background:#000}
 body{color:var(--ink)}
 header.top{position:static;display:flex;justify-content:space-between;align-items:baseline;gap:16px 24px;flex-wrap:wrap;padding:22px 60px 20px;border:0;background:var(--paper0);backdrop-filter:none}
@@ -125,15 +126,46 @@ main{max-width:none;margin:0;padding:0}
 #edge{display:block;width:100%;height:40px;background:#000}
 /* the home: the work's own two sentences and the two ways in — nothing else */
 .hero2{background:#000;color:var(--white)}
-.hero2 .hb{display:flex;justify-content:space-between;align-items:flex-end;gap:36px 64px;flex-wrap:wrap;padding:15vh 60px 12vh}
+.hero2 .hb{display:flex;justify-content:space-between;align-items:flex-end;gap:36px 64px;flex-wrap:wrap;padding:15vh 60px 13vh}
 .hero2 .line{margin:0;max-width:none;font-size:17px;font-weight:400;line-height:1.9;letter-spacing:.08em;color:#fff}
 .ways{display:flex;gap:10px;flex-wrap:wrap}
 .way{display:block;min-width:150px;background:#fff;color:var(--ink);padding:11px 14px 12px;border:0;outline:1px solid #fff}
 .way i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:var(--dim);margin-bottom:7px}
 .way b{display:block;font-size:14px;font-weight:400;letter-spacing:.1em;line-height:1.2}
 .way:hover,.way:focus-visible{background:#000;color:#fff}.way:hover i,.way:focus-visible i{color:#a9aaa5}
-.listbar{display:flex;justify-content:flex-end;gap:16px;padding:14px 60px 12px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;color:#6d6e68}
-.listbar button{font:inherit;letter-spacing:inherit;color:#9b9c97;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0}
+/* the sections put forward, on the ground: a small label, then few words */
+.sec{background:#000;color:var(--white);padding:10vh 60px 11vh}
+.sl{display:block;font-family:Neo,monospace;font-size:12px;font-weight:400;letter-spacing:.14em;line-height:1.2;color:#8b8c86;margin:0 0 30px;padding:0;border:0}
+.claim{padding-top:1vh;padding-bottom:9vh}
+.claim p,.feel p{margin:0 0 .9em;max-width:34em;font-size:clamp(17px,1.55vw,21px);font-weight:400;line-height:1.75;letter-spacing:.05em;color:#fff}
+.claim p:last-child,.feel p:last-child{margin-bottom:0}
+/* 경험: the everyday feeling first, then how to try it */
+.exp .two{display:grid;grid-template-columns:1.15fr 1fr;gap:40px 80px;align-items:start}
+.how{margin:0;padding:0;list-style:none;counter-reset:h;border-top:1px solid #2a2b29}
+.how li{counter-increment:h;display:grid;grid-template-columns:30px 1fr;font-size:14.5px;line-height:1.7;letter-spacing:.05em;padding:10px 0;border-bottom:1px solid #1c1d1b;max-width:none}
+.how li::before{content:counter(h);font-family:Neo,monospace;font-size:12px;color:#6d6e68;padding-top:2px}
+/* 구조: a map of nodes; the chosen one unfolds, the others step back */
+.net svg{display:block;width:100%;height:auto;overflow:visible}
+.net line{stroke:#3a3b38;stroke-width:1}
+.net line.on{stroke:#e9e9e5}
+.net g.n{cursor:pointer;outline:none}
+.net g.n .hit{fill:transparent}
+.net g.n .dot{fill:#e9e9e5}
+.net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:14px;letter-spacing:.1em;fill:#e9e9e5;paint-order:stroke;stroke:#000;stroke-width:7px;stroke-linejoin:round}
+.net g.n text.sp{font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;fill:#9b9c97;visibility:hidden}
+.net g.n:hover .dot,.net g.n:focus-visible .dot,.net g.n.on .dot{fill:#000;stroke:#fff;stroke-width:2}
+.net.sel g.n:not(.on):not(.nb){opacity:.3}
+.net.sel line:not(.on){opacity:.35}
+.netd{min-height:3.6em;margin:22px 0 0;max-width:40em;font-size:14.5px;line-height:1.75;letter-spacing:.05em;color:#e9e9e5}
+.netlist{margin:0;padding:0;list-style:none;border-top:1px solid #2a2b29}
+.netlist li{border-bottom:1px solid #1c1d1b;max-width:none}
+.netlist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:13px 0;font-size:15px;letter-spacing:.1em;cursor:pointer}
+.netlist .more{display:none;padding:0 0 14px;font-size:14px;line-height:1.7;letter-spacing:.04em;color:#c9cac5}
+.netlist .more i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;color:#8b8c86;padding-top:6px}
+.netlist li.on .more{display:block}
+.listbar{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9vh 60px 14px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;color:#8b8c86}
+.listbar .sl{margin:0}
+.listbar button{font:inherit;letter-spacing:.12em;color:#9b9c97;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0}
 .listbar button:hover{color:#fff;border-color:#fff}
 /* a row on the ground */
 .row{border-top:1px solid #2a2b29}
@@ -165,8 +197,7 @@ main>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(-
 .rb table{max-width:1180px}
 th,.cover b,.entry .k small,.lang button,.mono{font-size:12px}
 #map{max-width:1180px}
-/* 갤러리: the renders as they are, on the ground, each with what it is and its date */
-#images.open>.rb{background:#000;color:var(--white);padding:26px 60px 72px}
+/* the renders as they are, on the ground, each with what it is and its date */
 .arch{display:grid;grid-template-columns:1fr 1fr;gap:30px 18px}
 .arch figure{margin:0}
 .arch .wide{grid-column:1/-1}
@@ -175,19 +206,20 @@ th,.cover b,.entry .k small,.lang button,.mono{font-size:12px}
 .arch figcaption{font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:#8b8c86;padding-top:9px}
 /* the one motion graphic (the future looking down into the past): a band of the ground across the sheet, the diagram only */
 .deckfig{margin:30px -60px 34px -126px;max-width:none;background:#000}
+.deckfig.look{margin:0}
 .row.sub>.rb>.deckfig{margin:26px -72px 30px -192px}
 .row.sub>.rb>.deckfig:first-child{margin-top:-26px}
 .dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
 .dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
 .dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
-main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
+main>footer{margin:0;padding:34px 60px 56px;border-top:0;color:#6d6e68;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;line-height:1.9;display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap}
 @media (max-width:760px){
   header.top{padding:16px 16px 14px}
   .hero2 .hb{padding:9vh 16px 8vh}.hero2 .line{font-size:15.5px;letter-spacing:.05em}.way{flex:1 1 130px;min-width:0}
-  .listbar{padding:10px 16px}
+  .listbar{padding:7vh 16px 10px}.sec{padding:8vh 16px 9vh}.claim{padding-top:1vh}.claim p,.feel p{font-size:16px;letter-spacing:.03em}.exp .two{grid-template-columns:1fr}
   .rh{grid-template-columns:30px 1fr 22px;padding:17px 16px 18px;font-size:15.5px}
   .row.open>.rb{padding:22px 16px 54px}
-  #images.open>.rb{padding:18px 16px 54px}.arch{grid-template-columns:1fr}
+  .arch{grid-template-columns:1fr}
   .row.sub>.rh{grid-template-columns:26px 1fr 20px;padding:12px 8px;font-size:14.5px}.row.sub.open>.rb{padding:16px 8px 30px}
   .row.sub>.rb>.deckfig{margin:16px -24px 22px}.row.sub>.rb>.deckfig:first-child{margin-top:-16px}
   main>footer{padding:26px 16px 44px}
@@ -212,48 +244,42 @@ main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-fami
       </div>
     </div>
   </section>
-  <div class="listbar"><button type="button" id="allrows" aria-pressed="false"><span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span></button></div>
-  <section class="row" id="images">
-    <button type="button" class="rh" aria-expanded="false"><i>01</i><span class="rtw"><span class="rt"><span class="ko">갤러리</span><span class="en">Gallery</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
-  <div class="arch">
+  <section class="sec claim" id="concept">
+    <h2 class="sl"><span class="ko">개념</span><span class="en">CONCEPT</span></h2>
+    <p><span class="ko">2024년, 인류세는 공식 지질 시대가 되지 못했다.</span><span class="en">In 2024 the Anthropocene failed to become a formal geological epoch.</span></p>
+    <p><span class="ko">시대의 이름은 그 안에 사는 사람이 붙이지 못한다. 미래가 돌아보며 붙인다.</span><span class="en">No one names the epoch they live in. The future does, looking back.</span></p>
+    <p><span class="ko">그때 발굴되는 것은 한 번의 사건이 아니라 우리가 날마다 되풀이한 일이다. 모여 살고, 같은 길을 걷고, 땅을 덮는 일.</span><span class="en">What it digs up will not be one event but what we repeated every day: gathering, walking the same paths, sealing the ground.</span></p>
+    <p><span class="ko">〈발견된 인류〉에서 관객은 약 3분의 삶을 살고, 그 삶이 지층이 되는 것을 미래의 자리에서 내려다본다.</span><span class="en">In <i>Homo inventus</i> a visitor lives a life of about three minutes, and looks down from the future as it becomes strata.</span></p>
+    <p><span class="ko">우리는 세계를 아는 주체이면서, 흔적으로 읽힐 한 종이다.</span><span class="en">We are the subject that knows the world, and a species that will be read by its traces.</span></p>
+  </section>
+  <figure class="deckfig look" data-step="2"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>
+  <section class="sec exp" id="experience">
+    <h2 class="sl"><span class="ko">경험</span><span class="en">EXPERIENCE</span></h2>
+    <div class="two"><div class="feel"><p><span class="ko">더운 날은 느끼지만, 기후는 보이지 않는다.</span><span class="en">You feel a hot day, but you never see the climate.</span></p><p><span class="ko">변화가 너무 크면 내가 무엇을 해도 달라질 것 같지 않다. 그래서 망설이고, 체념한다.</span><span class="en">When a change is too large, nothing one does seems to matter. So we hesitate, and give up.</span></p><p><span class="ko">여기서는 3분 동안 한 사람으로 살아 본다.</span><span class="en">Here you live as one person, for three minutes.</span></p><p><span class="ko">그리고 내가 한 작은 일이 보이지 않던 전체에 들어가는 것을 벽에서 본다.</span><span class="en">And on the wall you watch your small act enter a whole you could not see.</span></p></div>
+    <div><ol class="how"><li><span class="ko">휴대폰으로 들어가 이어폰을 끼세요.</span><span class="en">Open it on your phone and put in earphones.</span></li><li><span class="ko">태어나세요.</span><span class="en">Be born.</span></li><li><span class="ko">걸어 보세요. 누가 곁에 오면 머물러 보세요. 물으면 응답해 보세요.</span><span class="en">Walk. Stay when someone comes near. Answer when asked.</span></li><li><span class="ko">벽에서 당신의 빛기둥을 찾아보세요.</span><span class="en">Find your column of light on the wall.</span></li><li><span class="ko">삶이 끝나면 표본 카드를 받으세요.</span><span class="en">When the life ends, take your specimen card.</span></li></ol></div></div>
+  </section>
+  <section class="sec sys" id="system">
+    <h2 class="sl"><span class="ko">구조</span><span class="en">SYSTEM</span></h2>
+    <div class="net" id="net"></div>
+  </section>
+  <section class="sec" id="gallery">
+    <h2 class="sl"><span class="ko">갤러리</span><span class="en">GALLERY</span></h2>
+    <div class="arch">
     <figure class="wide"><a href="assets/gallery/shot3-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot3-2560.webp" srcset="assets/gallery/shot3-1280.webp 1280w, assets/gallery/shot3-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 50vw" width="2560" height="1818" loading="lazy" alt="The whole column · render · 2026-11-03"></a><figcaption><span class="ko">기둥 전체 · 렌더 · 2026-11-03</span><span class="en">THE WHOLE COLUMN · RENDER · 2026-11-03</span></figcaption></figure>
     <figure><a href="assets/gallery/shot2-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot2-2560.webp" srcset="assets/gallery/shot2-1280.webp 1280w, assets/gallery/shot2-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 50vw" width="2560" height="1646" loading="lazy" alt="Inside the column · render · 2026-11-03"></a><figcaption><span class="ko">기둥 안 · 렌더 · 2026-11-03</span><span class="en">INSIDE THE COLUMN · RENDER · 2026-11-03</span></figcaption></figure>
     <figure><a href="assets/gallery/shot1-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot1-2560.webp" srcset="assets/gallery/shot1-1280.webp 1280w, assets/gallery/shot1-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 50vw" width="2560" height="1443" loading="lazy" alt="The ground from above · render · 2026-11-03"></a><figcaption><span class="ko">위에서 본 땅 · 렌더 · 2026-11-03</span><span class="en">THE GROUND FROM ABOVE · RENDER · 2026-11-03</span></figcaption></figure>
     
-  </div>
-</div>
+    </div>
   </section>
-  <section class="row" id="about">
-    <button type="button" class="rh" aria-expanded="false"><i>02</i><span class="rtw"><span class="rt"><span class="ko">작품 설명</span><span class="en">The work</span></span></span><b class="pm" aria-hidden="true"></b></button>
+  <div class="listbar"><h2 class="sl"><span class="ko">첨부</span><span class="en">ATTACHED</span></h2><button type="button" id="allrows" aria-pressed="false"><span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span></button></div>
+  <section class="row" id="text">
+    <button type="button" class="rh" aria-expanded="false"><i>A</i><span class="rtw"><span class="rt"><span class="ko">글 · 시대는 상상되는 한편 해석된다</span><span class="en">Text · An epoch, imagined and interpreted</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <div class="essayhead"><h2 class="et"><span class="ko">시대는 상상되는 한편 해석된다</span><span class="en">An epoch, imagined and interpreted</span></h2>
-  <p class="lead ko">〈발견된 인류〉는 우리 시대를 미래에 발굴될 지층으로 놓고, 한 사람의 짧은 삶이 그 지층의 일부가 되는 과정을 겪게 하는 인터랙티브 미디어 설치 작품이다.</p>
-  <p class="lead en"><i>Homo inventus</i> (발견된 인류, “discovered humanity”) is an interactive media installation that sets our age as strata a future will excavate, and lets one person live through a short life becoming part of them.</p></div>
-  <section class="row sub chap" id="object">
-    <button type="button" class="rh" aria-expanded="false"><i>1</i><span class="rtw"><span class="rt"><span class="ko">개념</span><span class="en">Concept</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
-  <figure class="deckfig" data-step="2"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>
-  
-  <p class="lead ko">이 작품의 의의는 인류를 스스로를 설명하는 주체가 아니라 미래에 발견될 한 종으로 놓고, 그 시선을 자기 삶 안에서 겪게 한다는 데 있다.</p>
-  <p class="lead en">The work sets humanity not as the subject that explains itself but as one species to be found in the future, and lets a visitor meet that gaze inside a life of their own.</p>
-  <h3 id="title"><span class="ko">제목의 뜻</span><span class="en">The title</span></h3>
-  <p class="ko">미래의 시선에서 인류가 어떤 종일지 상상하는 순간, 인류는 자신을 설명하는 주체가 아니라 관찰되는 객체가 된다. <i>Homo sapiens</i>(린네 1758), <i>Homo faber</i>(베르그송 1907), <i>Homo ludens</i>(하위징아 1938)는 인류가 하는 일로 스스로 붙인 이름이다. 라틴어 <i>inventus</i>는 ‘발견된’, ‘마주친’이라는 뜻의 수동형이고, 같은 낱말이 ‘발명된’이라는 뜻도 지닌다. <i>Homo inventus</i>는 어떻게 발견될지로 붙인 이름이다. 시대에 이름을 붙이는 것도 바로 그 미래의 시선이다.</p>
-  <p class="en">The moment we imagine what species humanity will have been in the eyes of the future, humanity stops being the subject that explains itself and becomes an object observed. <i>Homo sapiens</i> (Linnaeus 1758), <i>Homo faber</i> (Bergson 1907) and <i>Homo ludens</i> (Huizinga 1938) name a species by what it does. <i>Inventus</i> is passive — found, come upon; and, in the same word, invented. <i>Homo inventus</i>: a humanity named by how it will be found — by the gaze from the future, which is also what names the epoch.</p>
-  <h3 id="found"><span class="ko">작품 안의 미래의 시선</span><span class="en">The gaze from the future inside the work</span></h3>
-  <p class="ko">작품 곳곳에 이 미래의 시선이 놓여 있다. 삶이 시작되기 전 첫 문장은 “미래의 고고학자들이 멸망한 인류를 발굴 중입니다.”이고, 관객은 그 발굴의 대상으로 태어난다. 벽의 기둥 위에는 <b>미래층</b>이 있다. 인류가 사라진 뒤 남아서 발견되는 것들, 곧 남은 건물 부재와 길과 물길과 식물이 있고, 그 아래에 둔덕과 검은 흙과 묻힌 관이 있다. 미래의 발굴자들이 이 땅을 걸어 다닌다. 발굴자가 관객 가까이 오면 관객의 화면에 “미래가 당신의 삶을 발견했습니다.”가 뜨고, 벽에서는 그 관객의 빛기둥이 미래의 땅까지 이어진다. 삶이 끝나면 관객은 표본 카드를 받는다. 카드에는 개체 번호와 존속 시간, “세지갤러리 · 날짜 출토”, 그 삶의 세계선, 그리고 사인으로 끝나는 기록이 적혀 있다. 관객은 자기 삶을 다른 종의 표본처럼 읽는다.</p>
-  <p class="en">The work places that gaze in several spots. Before a life begins, the first sentence is “Future archaeologists are excavating extinct humanity”, and the visitor is born as the object of that dig. Above the wall's column stands <b>the future layer</b>: what is left and found after humanity has gone — remaining building parts, paths, waterways and plants, with mounds, dark earth and buried pipes beneath. Future excavators walk that ground. When one comes near a visitor, their screen says “The future has found your life”, and on the wall that visitor's column of light reaches up to the future's ground. When the life ends the visitor receives a specimen card: a specimen number and span, “excavated · Seji Gallery · date”, the worldline of that life, and a record that ends with the cause of death. The visitor reads their own life as a specimen of another species.</p>
-  <p class="ko">상상된 미래와 해석된 과거가 한 덩어리 안에 있다. 관객이 행위하는 현재는 그 덩어리의 아랫면이고, 이름을 붙이는 시선은 위에서 내려온다.</p>
-  <p class="en">An imagined future and an interpreted past sit in one mass. The present, where the visitor acts, is its underside; the gaze that names it comes down from above.</p>
-
-  </div>
-  </section>
   <section class="row sub chap" id="work">
-    <button type="button" class="rh" aria-expanded="false"><i>2</i><span class="rtw"><span class="rt"><span class="ko">경험</span><span class="en">Experience</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>1</i><span class="rtw"><span class="rt"><span class="ko">작품</span><span class="en">The work</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <p class="lead ko">관객은 자기 화면 안에서 고르고 행위하지만, 같은 순간 벽에서 그 행위는 이미 발견될 흔적이 되어 있다. 관객은 자기 삶을 사는 동시에 그 삶이 발굴되는 쪽에 선다.</p>
-  <p class="lead en">Inside their own screen the visitor chooses and acts; at the same moment, on the wall, that act is already a trace waiting to be found. The visitor lives a life and, at once, stands where that life is excavated.</p>
-  
+  <p class="lead ko">관객은 자기 화면에서 가상의 세계를 약 3분 동안 한 번 살고, 그 삶에서 한 일은 벽의 기둥에 흔적으로 남는다. 벽의 시점은 미래에 이 지층을 발굴하는 사람의 시점이다.</p>
+  <p class="lead en">A visitor lives one life of about three minutes in a virtual world on their own screen, and what they do in it is left as traces in the column on the wall. The wall looks from where a future excavator of these strata would stand.</p>
   <h3><span class="ko">관람 경험</span><span class="en">What a visitor goes through</span></h3>
   <ol class="ko">
     <li><b>들어가기.</b> 전시장의 QR로 자기 휴대폰에서, 또는 갤러리의 노트북에서 헤드셋을 쓰고 들어간다. 첫 화면에서 한국어와 영어를 고른다.</li>
@@ -274,83 +300,14 @@ main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-fami
   <h3><span class="ko">벽</span><span class="en">The wall</span></h3>
   <p class="ko">벽은 큰 세로 화면 하나에 서 있는 시공간의 기둥이다. 아래로 갈수록 과거이고, 맨 위가 현재다. 여럿이 한자리에 머문 곳에는 건물이 오르고, 여럿이 거듭 지난 곳에는 길이 나고, 덮인 땅의 빗물은 배관으로 흘러가고, 사람이 떠난 곳에는 식생이 돌아온다. 지어진 부재는 지어진 때부터 저마다 시간을 세며 깎이고, 한 덩어리로 엉기고, 화석이 되었다가 마침내 사라진다. 지금 살고 있는 관객은 한 사람마다 벽에 빛기둥 하나로 나타나고, 이 빛기둥은 기둥 꼭대기를 넘어 미래의 땅까지 이어진다.</p>
   <p class="en">The wall is a column of spacetime standing on one large portrait screen: the past below, the present at the top. Where several people stay together a building rises; where several pass again and again a path forms; the rain on sealed ground runs into pipes; where people leave, vegetation returns. Each built part ages on its own clock: it erodes, fuses into one mass, becomes a fossil and finally leaves. Every visitor alive at the moment stands on the wall as a column of light, reaching above the top of the block to the ground of the future.</p>
-  <h3><span class="ko">전체를 감추지 않는다: 부분과 전체 사이를 오가기</span><span class="en">Not a refusal of the whole: a part, the whole, and the way between</span></h3>
-  <p class="ko">하이퍼객체는 누구도 한꺼번에 지각할 수 없다. 지각되는 것은 늘 어느 한 곳의 모습뿐이다. 그렇다고 작품이 전체를 감추지는 않는다. 관객에게 <b>둘 다</b> 준다. 하나는 부분만 보이는 상태다. 개인 화면에서는 둘레 24까지만 보이고, 삶은 약 3분이다. 다른 하나는 벽에 있는 <b>전체</b>, 곧 모두의 흔적을 먼 미래가 읽듯 읽어 낸 기둥이다. 관객은 둘 사이를 오간다. 작은 부분에서 행위하는 한 삶이 끝내 볼 수 없는 전체에 어떻게 들어가는지, 그리고 그 전체가 어떻게 그런 삶들로만 이루어지는지. 작품은 이 연결을 생각해 보자고 내놓는다.</p>
-  <p class="en">A hyperobject is never perceived whole by anyone — only its local manifestations are. The work does not conclude from this that the whole must be withheld. It gives the visitor <b>both</b>: a state in which only a part is perceivable (the personal screen — sight to 24 around, one life of about three minutes), and <b>the whole</b> on the wall, everyone's traces read as a far future would read them. The visitor moves between the two. The connection — how a partial, acting life enters a whole it can never see, and how that whole is made of nothing but such lives — is what the work offers to think about.</p>
-  <p class="ko">이 둘은 같은 순간에 일어난다. 곁에 누군가 머물러 묻고 답하면 두 멜로디가 대위로 얽히고, 바로 그때 벽에서는 그 자리에 건물이 오른다. 같은 사건이 한 사람에게는 음악이고 전체에게는 구조다.</p>
-  <p class="en">The two happen at the same moment. When someone stays near and a question is answered, two melodies weave into counterpoint; at that very moment a building rises at that spot on the wall. The same event is music to the one and structure to the whole.</p>
-  <h3><span class="ko">통제가 아니라, 그래도 고를 수 있는 것</span><span class="en">Not control, but what can still be chosen</span></h3>
-  <p class="ko">책임만 강조하면 한 사람이 전부를 바꿀 수 있는 것처럼 되고, 규모만 강조하면 무력해진다. 작품이 제시하는 행위성은 그 사이에 있다. 한 사람이 할 수 있는 일은 작고 무엇이 남을지 정할 수도 없다. 그래도 그 삶은 이미 전체의 일부이고, 고를 수 있는 것은 남아 있다.</p>
-  <p class="en">Stress responsibility alone and it seems one person could change everything; stress scale alone and people are left powerless. The agency the work offers lies between: not control, but what can still be chosen. What one person can do is small, and they cannot decide what will remain. Yet that life is already part of the whole, and something is still theirs to choose.</p>
-
-  </div>
-  </section>
-  <section class="row sub chap" id="rules">
-    <button type="button" class="rh" aria-expanded="false"><i>3</i><span class="rtw"><span class="rt"><span class="ko">구조</span><span class="en">System</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb"><h3><span class="ko">하나의 공유된 세계</span><span class="en">One shared world</span></h3>
+  <h3><span class="ko">하나의 공유된 세계</span><span class="en">One shared world</span></h3>
   <p class="ko">작품 속 세계는 서버에 하나만 있고, 휴대폰과 갤러리 노트북과 벽이 모두 이 세계에 접속한다. 관객이 없어도 세계는 비지 않는다. 무리 지어 마을을 이룬 봇들이 그 세계를 계속 살아가고, 관객 한 사람은 봇 열만큼의 무게를 가진다. 작품은 건물도 길도 지층도 저장하지 않는다. 누가 언제 어디에 있었는지만 기록해 두고, 화면을 그릴 때마다 이 기록을 땅의 모양으로 접어 낸다.</p>
   <p class="en">The work runs as one world on a server; phones, the gallery laptop and the wall all join the same world. It is not empty when nobody is there: bots living in herds and villages go on living in it, and one visitor weighs as much as ten bots. The work stores no buildings, paths or strata. It stores only a list of events — who, when, where — and folds that list into ground every time it draws.</p>
 
-  
-  <p class="ko">규칙마다 한 줄로 적고, 그 규칙이 기대는 분야를 함께 달았다. 값은 코드의 기본값이고, 작가가 전시 중에 조정한다(2026년 12월 초 기준).</p>
-  <p class="en">One line per rule, and the field it leans on. Values are the code's defaults; the artist tunes them during the show (as of early December 2026).</p>
-  <table class="ko">
-    <tr><th>규칙</th><th>한 줄</th><th>값</th><th>근거</th></tr>
-    <tr><td><b>건물</b></td><td>서로 다른 여럿이 가까이 함께 머문 곳에 건물이 오른다. 관객 한 사람은 봇 열의 무게를 갖고, 혼자서도 지을 수 있다.</td><td>4명 이상 · 반경 2.75 · 60초 안 · 무게 합 40 · 사람 = 봇 × 10</td><td>생흔화석(거주 흔적) <a href="#n-ichnology">↓</a>, 기술화석 <a href="#n-zalasiewicz2014">↓</a></td></tr>
-    <tr><td><b>길</b></td><td>여럿이 거듭 지난 곳에 길이 난다. 발길이 끊기면 식생이 돌아온다.</td><td>보행자 4명 이상</td><td>능동 보행자 모형 <a href="#n-helbing1997">↓</a>, 욕망의 길 <a href="#n-desire">↓</a></td></tr>
-    <tr><td><b>배관</b></td><td>건물과 길이 땅을 덮는다. 덮인 땅의 빗물은 스며들지 못하고 배관을 따라 열린 땅으로 간다.</td><td>덮인 칸 → 배관 → 열린 칸</td><td>불투수면 모형 <a href="#n-schueler1994">↓</a>, 합리식 <a href="#n-rational">↓</a>, 도시 하천 매몰 <a href="#n-elmore2008">↓</a></td></tr>
-    <tr><td><b>식생</b></td><td>사람과 반대로 움직인다. 건물 가까이에서는 듬성해지고, 발길이 끊긴 곳으로 돌아온다.</td><td>—</td><td>밟기 실험 <a href="#n-cole1995">↓</a>, 회복 메타분석 <a href="#n-pescott2014">↓</a></td></tr>
-    <tr><td><b>시간과 화석</b></td><td>기둥은 몇 초마다 한 단씩 쌓인다. 부재는 지어진 때부터 저마다 시간을 센다. 잠시 기다렸다가 깎이고(사람이 덜 머문 곳일수록 빨리), 한 덩어리로 엉기고, 화석이 되고, 삭아서 떠난다.</td><td>한 단 20초(작가 값 12초, 11월 말) · 12초 뒤 깎이기 시작, 180초 동안 · 화석 2.5분 → 삭기 5.5분 → 사라짐 8.5분</td><td>타포노미 <a href="#n-taphonomy">↓</a>, 인공 지반 <a href="#n-edgeworth2015">↓</a></td></tr>
-    <tr><td><b>미래층</b></td><td>기둥 꼭대기 위, 인류가 사라진 뒤 남아서 발견되는 땅. 남은 부재, 길, 물길, 식물, 그 아래 둔덕과 흙과 묻힌 관. 발굴자가 그 위를 걷는다. 벽에서는 기본으로 꺼 두며, 발굴 구덩이의 빛기둥만 늘 켜져 있다.</td><td>발굴자 6명 · 가까움 10 / 발견 4</td><td>형성 과정 <a href="#n-schiffer1987">↓</a>, 기술화석 <a href="#n-zalasiewicz2014">↓</a></td></tr>
-    <tr><td><b>나 · 빛기둥</b></td><td>지금 살고 있는 관객은 한 사람마다 벽에 빛기둥 하나로 나타나고, 이 빛기둥은 미래의 땅까지 이어진다. 마지막 위치가 들어온 뒤 30초 동안 남는다.</td><td>위치 초당 8회 · 30초 유지</td><td>하이퍼객체 <a href="#hyper">↑</a></td></tr>
-    <tr><td><b>삶 · 시야</b></td><td>삶은 약 3분, 한 번뿐이다. 화면에는 둘레만 보인다. 물음에는 7초 안에 응답할 수 있다. 삶을 그만두려면 1초 동안 누르고, 곁에 있는 이가 많을수록 성공하기 어렵다.</td><td>180초 · 시야 24 · 응답 7초 · 그만두기 확률 0.35 × 0.5<sup>곁의 수</sup></td><td>하이퍼객체 <a href="#hyper">↑</a></td></tr>
-    <tr><td><b>이름 · 응답</b></td><td>이름은 그 삶만의 멜로디다. 함께 머물러 묻고 답하면 두 멜로디가 대위로 얽히고, 응답은 벽에 홀씨를 남긴다.</td><td>—</td><td>자리의 화음 <a href="#n-placechord">↓</a></td></tr>
-    <tr><td><b>표본 카드</b></td><td>삶이 끝나면 표본 기록처럼 쓴 카드 한 장을 받는다. 개체 번호, 존속 시간, 출토지와 날짜, 세계선, 사인으로 끝나는 기록이 적힌다. 갤러리에서 출력한다.</td><td>50 × 90 mm 라벨</td><td>형성 과정 <a href="#n-schiffer1987">↓</a></td></tr>
-    <tr><td><b>공유 세계 · 봇</b></td><td>세계는 서버에 하나만 있다. 관객이 없어도 봇들이 무리와 마을을 이루어 그 세계를 산다.</td><td>무리 6(4–6마리) + 외톨이 2 · 마을 5, 400초마다 옮김</td><td>—</td></tr>
-  </table>
-  <table class="en">
-    <tr><th>RULE</th><th>IN ONE LINE</th><th>VALUES</th><th>LEANS ON</th></tr>
-    <tr><td><b>Buildings</b></td><td>A building rises where several different people stay close together. One visitor weighs as much as ten bots and can build alone.</td><td>4 or more · radius 2.75 · within 60 s · weight 40 · person = bot × 10</td><td>Trace fossils (dwelling) <a href="#n-ichnology">↓</a>, technofossils <a href="#n-zalasiewicz2014">↓</a></td></tr>
-    <tr><td><b>Paths</b></td><td>A walkway forms where several keep passing. When the steps stop, vegetation returns.</td><td>4 walkers or more</td><td>Active walker model <a href="#n-helbing1997">↓</a>, desire paths <a href="#n-desire">↓</a></td></tr>
-    <tr><td><b>Pipes</b></td><td>Buildings and paths seal the ground; rain on sealed ground cannot soak in and runs through pipes to open ground.</td><td>sealed cells → pipes → open cells</td><td>Impervious-cover model <a href="#n-schueler1994">↓</a>, the rational method <a href="#n-rational">↓</a>, urban stream burial <a href="#n-elmore2008">↓</a></td></tr>
-    <tr><td><b>Vegetation</b></td><td>The opposite of people: thin near buildings, returning where the trails fade.</td><td>—</td><td>Trampling experiments <a href="#n-cole1995">↓</a>, recovery meta-analysis <a href="#n-pescott2014">↓</a></td></tr>
-    <tr><td><b>Time and fossils</b></td><td>The column grows one slot every few seconds. Every part has its own clock: it waits, erodes (faster where people stayed less), fuses into one mass, becomes a fossil, decays and leaves.</td><td>slot 20 s (artist's value 12 s, late Nov.) · erosion starts after 12 s, over 180 s · fossil 2.5 min → decay 5.5 min → gone 8.5 min</td><td>Taphonomy <a href="#n-taphonomy">↓</a>, artificial ground <a href="#n-edgeworth2015">↓</a></td></tr>
-    <tr><td><b>The future layer</b></td><td>Above the top of the column, the ground found after humanity has gone: remaining parts, paths, waterways, plants, with mounds, earth and buried pipes beneath. Excavators walk it. Off by default on the wall; the pit's pillar of light always stands.</td><td>6 excavators · near 10 / found 4</td><td>Formation processes <a href="#n-schiffer1987">↓</a>, technofossils <a href="#n-zalasiewicz2014">↓</a></td></tr>
-    <tr><td><b>“Me” · light column</b></td><td>Every visitor alive stands on the wall as a column of light reaching the future's ground. It holds 30 s after the last place heard.</td><td>places 8 times a second · held 30 s</td><td>Hyperobjects <a href="#hyper">↑</a></td></tr>
-    <tr><td><b>Life · sight</b></td><td>One life of about three minutes. The screen shows only the surroundings. A question can be answered within 7 s. To stop living, hold for 1 s; the more beings nearby, the harder it succeeds.</td><td>180 s · sight 24 · answer 7 s · stop chance 0.35 × 0.5<sup>nearby</sup></td><td>Hyperobjects <a href="#hyper">↑</a></td></tr>
-    <tr><td><b>Name · answer</b></td><td>A name is the melody of that life alone. Staying together and answering weaves two melodies into counterpoint; an answer leaves a seed head on the wall.</td><td>—</td><td>The place chord <a href="#n-placechord">↓</a></td></tr>
-    <tr><td><b>Specimen card</b></td><td>When a life ends, one card in the voice of someone recording a specimen: number, span, site and date of excavation, worldline, and a record ending with the cause of death. Printed at the gallery.</td><td>50 × 90 mm label</td><td>Formation processes <a href="#n-schiffer1987">↓</a></td></tr>
-    <tr><td><b>Shared world · bots</b></td><td>There is one world, on a server. Even with no visitors, bots live it in herds and villages.</td><td>6 herds (4–6 each) + 2 loners · 5 villages, moving every 400 s</td><td>—</td></tr>
-  </table>
-
-  
-  <h3 id="sound"><span class="ko">소리</span><span class="en">Sound</span></h3>
-  <p class="ko">소리는 브라우저가 만든다. 녹음 파일은 쓰지 않는다. 관객의 휴대폰이나 노트북에서 Web Audio 엔진이 벽과 같은 사건 기록을 읽어 연주하고, 작가가 NoiseCraft로 만든 패치가 숨은 페이지에서 두 번째 악기로 함께 돈다. 이름은 그 삶의 멜로디이고, 곁에 누가 머물러 묻고 답하면 두 멜로디가 대위로 얽힌다. 함께 지으면 합주가 되고, 미래가 지나가면 몽상 같은 소리가 겹친다. 벽이 있는 방의 스피커는 같은 기록을 전체의 규모에서 소리로 바꾼다. Google Magenta의 기계학습 변주는 연결만 해 두고 꺼 두었다.</p>
-  <p class="en">The sound is made by the browser; no recordings are used. On the visitor's phone or laptop a Web Audio engine plays from the same event record as the wall, and the artist's NoiseCraft patch runs alongside as a second instrument in a hidden page. A name is the melody of a life; when someone stays near and a question is answered, two melodies weave into counterpoint. Building together becomes an ensemble, and when the future passes, a daydream-like sound joins. The speakers in the wall's room read the same record at the scale of the whole. Google Magenta's machine-learned variation is wired in and switched off.</p>
-  <h3 id="listen"><span class="ko">들어보기: 엔진이 이 페이지에서 연주한다</span><span class="en">Listen — the engine, running here</span></h3>
-  <p class="ko">개인 화면의 엔진(11월 판, <code>apps/web/src/lib/sound</code>)을 그대로 이 페이지에 넣고, 한 번에 한 상황씩 만들어 낸 신호를 넣어 준다. 녹음이 아니라, 작품 안에서처럼 마디마다 다음 소리를 정하는 바로 그 코드다. ▶를 누르고 한두 마디 기다리면 아래 줄에 시퀀서의 결정이 보인다. 헤드폰으로 들으면 다른 이의 소리가 머리 둘레에 놓인다.</p>
-  <p class="en">The personal view's engine (the November version, <code>apps/web/src/lib/sound</code>) is bundled into this page unchanged and fed one situation at a time, as synthetic signals: not a recording — the same code, deciding each bar as it would inside the work. Press ▶ and wait a bar or two; the readout shows what the sequencer decided. Headphones help: others are placed around the head.</p>
-  <div id="listen-cards" class="listen">
-    <div class="lcard" data-kind="name"><b>Receiving a name</b><span>이름 받기 · 모티프</span><p class="ko">삶은 이름 대신 멜로디로 시작한다. 한 번 그려진 8단의 윤곽이 먼저 홀로 울리고, 그 뒤 이 삶의 목소리가 된다.</p><p class="en">A life begins with a melody instead of a name: an eight-step contour drawn once, announced on its own, then carried as the voice of this life.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="walk"><b>Walking on open ground</b><span>걷기 · 열린 땅</span><p class="ko">그 자리의 화음 위에서 내 모티프가 울린다. 빠르기는 걸음을 따르고, 땅은 밝으며(저역 통과가 열림), 둘레에 풀 소리가 조금 있다.</p><p class="en">My motif on the key's chord of the place; the tempo follows my pace, the ground is bright (the low-pass open), a little grass noise around.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="path"><b>Following a path</b><span>길 위 · 베이스</span><p class="ko">땅이 단단히 밟힌 곳에서는 걸음 아래 심장 소리가 시작된다. 낮은 근음이 한 마디에 두 번 울리고, 그때마다 다른 목소리가 살짝 물러난다.</p><p class="en">Where the ground is trodden hard, a heartbeat starts under my steps: the root, low, twice a bar, ducking the voices as it comes.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="stay"><b>Staying beside someone</b><span>곁에 머묾 · lock → 화음 · 집</span><p class="ko">누군가 가까이 와서 머문다. 6초 뒤 두 멜로디가 화음에 묶이고 마디가 번갈아 간다. 부름과 응답. 패드가 화음을 붙든다. 함께 짓기 시작하면 홀이 열린다.</p><p class="en">Someone comes near and stays. After six seconds the two melodies lock into harmony and the bars alternate — call and answer; a pad holds the chord. Once we are building together, the hall opens.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="concrete"><b>On concrete</b><span>콘크리트 곁 · 먹먹함</span><p class="ko">슬래브 위에 서면 소리가 먹먹해지고(저역 통과가 닫힘), 방이 딱딱하고 가까워진다. 그 건물의 조성이 들어선다.</p><p class="en">Standing on a slab: the sound goes dull (the low-pass closes), the room turns hard and close — the building's own tonality takes the place.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="grass"><b>In the grass</b><span>식생 · 노이즈</span><p class="ko">둘레에 풀이 무성하다. 필터를 거친 잡음이 풀이 짙을수록 밝아지고, 목소리는 부드럽게 남는다.</p><p class="en">Deep vegetation around: a filtered noise brightens with the grass and sends into the open room; the voices stay soft.</p><button type="button">▶ PLAY</button></div>
-    <div class="lcard" data-kind="places"><b>From one gathering to the next</b><span>자리마다 조성 · 진행</span><p class="ko">건물마다 지은 이들에게서 고른 조성이 있다. 한 모임에서 다른 모임으로 걸으면 화음이 전조한다. A 안에서는 A의 조성, 열린 땅에서는 자리별 진행, B 안에서는 다른 조성, 그리고 다시 돌아온다(24초 한 바퀴).</p><p class="en">Every building has a key of its own, chosen from who built it. Walk from one gathering to another and the chord modulates: inside A its key; across the open ground the world's own progression by place; inside B a different key — then back. Watch the chord in the readout change as the walker crosses (a 24-second round).</p><button type="button">▶ PLAY</button></div>
-  </div>
-  <div class="lbar"><button type="button" id="listen-stop">■ STOP</button><span id="listen-out">not playing · ▶ on a card starts the engine (audio needs a click)</span><label>volume <input id="listen-vol" type="range" min="0" max="1" step="0.05" value="0.5"></label></div>
-  <p class="tip ko">들려주지 않는 것: 방 전체의 소리(모든 모티프가 두 옥타브 아래 한 덩어리로)는 돌고 있는 세계의 사건 기록이 있어야 해서 여기 묶지 않았다. NoiseCraft 패치와 Magenta도 꺼져 있다. 카드 하나는 듣는 동안 이어지는 한 가지 상황이다.</p><p class="tip en">What it is not: the whole room's sound (every motif two octaves down into one mass) needs the event log of a running world and is not bundled here; the NoiseCraft patch and Magenta are off. Each card is one situation held for as long as you listen.</p>
-
   </div>
   </section>
-</div>
-  </section>
-  <section class="row" id="background">
-    <button type="button" class="rh" aria-expanded="false"><i>03</i><span class="rtw"><span class="rt"><span class="ko">배경</span><span class="en">Background</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
   <section class="row sub chap" id="start">
-    <button type="button" class="rh" aria-expanded="false"><i>1</i><span class="rtw"><span class="rt"><span class="ko">인류세</span><span class="en">The Anthropocene</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>2</i><span class="rtw"><span class="rt"><span class="ko">출발점: 2024년 부결과 세 질문</span><span class="en">The starting point: the 2024 vote and three questions</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
   <p class="lead ko">2024년 3월, 인류세를 공식 지질 시대로 정하자는 제안이 부결되었다. 부결 뒤에도 인류세는 비공식 용어로 계속 쓰이고, 개념과 지층 기록 사이의 틈이 그대로 남았다. 이 작품은 그 틈에서 시작한다.</p>
   <p class="lead en">In March 2024 the proposal to make the Anthropocene a formal geological epoch was voted down. The term goes on being used informally, and the gap between the concept and its record in the strata remains. The work begins in that gap.</p>
@@ -416,8 +373,24 @@ main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-fami
 
   </div>
   </section>
+  <section class="row sub chap" id="object">
+    <button type="button" class="rh" aria-expanded="false"><i>3</i><span class="rtw"><span class="rt"><span class="ko">객체가 된 인류: 미래의 시선과 제목</span><span class="en">Humanity as an object: the gaze from the future, and the title</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <div class="rb">
+  <p class="lead ko">이 작품의 의의는 인류를 스스로를 설명하는 주체가 아니라 미래에 발견될 한 종으로 놓고, 그 시선을 자기 삶 안에서 겪게 한다는 데 있다.</p>
+  <p class="lead en">The work sets humanity not as the subject that explains itself but as one species to be found in the future, and lets a visitor meet that gaze inside a life of their own.</p>
+  <h3 id="title"><span class="ko">제목의 뜻</span><span class="en">The title</span></h3>
+  <p class="ko">미래의 시선에서 인류가 어떤 종일지 상상하는 순간, 인류는 자신을 설명하는 주체가 아니라 관찰되는 객체가 된다. <i>Homo sapiens</i>(린네 1758), <i>Homo faber</i>(베르그송 1907), <i>Homo ludens</i>(하위징아 1938)는 인류가 하는 일로 스스로 붙인 이름이다. 라틴어 <i>inventus</i>는 ‘발견된’, ‘마주친’이라는 뜻의 수동형이고, 같은 낱말이 ‘발명된’이라는 뜻도 지닌다. <i>Homo inventus</i>는 어떻게 발견될지로 붙인 이름이다. 시대에 이름을 붙이는 것도 바로 그 미래의 시선이다.</p>
+  <p class="en">The moment we imagine what species humanity will have been in the eyes of the future, humanity stops being the subject that explains itself and becomes an object observed. <i>Homo sapiens</i> (Linnaeus 1758), <i>Homo faber</i> (Bergson 1907) and <i>Homo ludens</i> (Huizinga 1938) name a species by what it does. <i>Inventus</i> is passive — found, come upon; and, in the same word, invented. <i>Homo inventus</i>: a humanity named by how it will be found — by the gaze from the future, which is also what names the epoch.</p>
+  <h3 id="found"><span class="ko">작품 안의 미래의 시선</span><span class="en">The gaze from the future inside the work</span></h3>
+  <p class="ko">작품 곳곳에 이 미래의 시선이 놓여 있다. 삶이 시작되기 전 첫 문장은 “미래의 고고학자들이 멸망한 인류를 발굴 중입니다.”이고, 관객은 그 발굴의 대상으로 태어난다. 벽의 기둥 위에는 <b>미래층</b>이 있다. 인류가 사라진 뒤 남아서 발견되는 것들, 곧 남은 건물 부재와 길과 물길과 식물이 있고, 그 아래에 둔덕과 검은 흙과 묻힌 관이 있다. 미래의 발굴자들이 이 땅을 걸어 다닌다. 발굴자가 관객 가까이 오면 관객의 화면에 “미래가 당신의 삶을 발견했습니다.”가 뜨고, 벽에서는 그 관객의 빛기둥이 미래의 땅까지 이어진다. 삶이 끝나면 관객은 표본 카드를 받는다. 카드에는 개체 번호와 존속 시간, “세지갤러리 · 날짜 출토”, 그 삶의 세계선, 그리고 사인으로 끝나는 기록이 적혀 있다. 관객은 자기 삶을 다른 종의 표본처럼 읽는다.</p>
+  <p class="en">The work places that gaze in several spots. Before a life begins, the first sentence is “Future archaeologists are excavating extinct humanity”, and the visitor is born as the object of that dig. Above the wall's column stands <b>the future layer</b>: what is left and found after humanity has gone — remaining building parts, paths, waterways and plants, with mounds, dark earth and buried pipes beneath. Future excavators walk that ground. When one comes near a visitor, their screen says “The future has found your life”, and on the wall that visitor's column of light reaches up to the future's ground. When the life ends the visitor receives a specimen card: a specimen number and span, “excavated · Seji Gallery · date”, the worldline of that life, and a record that ends with the cause of death. The visitor reads their own life as a specimen of another species.</p>
+  <p class="ko">상상된 미래와 해석된 과거가 한 덩어리 안에 있다. 관객이 행위하는 현재는 그 덩어리의 아랫면이고, 이름을 붙이는 시선은 위에서 내려온다.</p>
+  <p class="en">An imagined future and an interpreted past sit in one mass. The present, where the visitor acts, is its underside; the gaze that names it comes down from above.</p>
+
+  </div>
+  </section>
   <section class="row sub chap" id="trace">
-    <button type="button" class="rh" aria-expanded="false"><i>2</i><span class="rtw"><span class="rt"><span class="ko">생흔화석</span><span class="en">Trace fossils</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>4</i><span class="rtw"><span class="rt"><span class="ko">인류의 생흔화석과 도시 인류라는 개체군</span><span class="en">Humanity's trace fossil, and urban humanity as a population</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
   <p class="lead ko">고생물학의 <b>생흔화석</b>은 몸이 아니라 동물이 거듭한 행동의 자취다. 발자국과 굴은 누구의 몸이었는지보다 그 동물이 어떻게 살았는지를 말해 준다. 이 작품은 같은 방식으로 인류를 읽는다. 남는 것은 개인의 이름이나 업적이 아니라, 살아가며 반복한 일이다.</p>
   <p class="lead en">In palaeontology a <b>trace fossil</b> keeps not the body but what an animal kept doing. Footprints and burrows say less about whose body it was than about how the animal lived. The work reads humanity in the same way: what remains is not a person's name or achievements but what they repeated in living.</p>
@@ -445,8 +418,10 @@ main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-fami
   </div>
   </section>
   <section class="row sub chap" id="hyper">
-    <button type="button" class="rh" aria-expanded="false"><i>3</i><span class="rtw"><span class="rt"><span class="ko">하이퍼객체</span><span class="en">Hyperobjects</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>5</i><span class="rtw"><span class="rt"><span class="ko">규모의 문제: 발견되는 입장과 행위하는 입장</span><span class="en">The problem of scale: being found and acting, at once</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
+  <p class="lead ko">관객은 자기 화면 안에서 고르고 행위하지만, 같은 순간 벽에서 그 행위는 이미 발견될 흔적이 되어 있다. 관객은 자기 삶을 사는 동시에 그 삶이 발굴되는 쪽에 선다.</p>
+  <p class="lead en">Inside their own screen the visitor chooses and acts; at the same moment, on the wall, that act is already a trace waiting to be found. The visitor lives a life and, at once, stands where that life is excavated.</p>
   <h3><span class="ko">누구도 종으로 살아 볼 수는 없다</span><span class="en">No one can experience the species</span></h3>
   <p class="ko">차크라바르티(2009)는 인간이 종으로서 지질학적 힘이 되었고 자연사와 인간사의 경계가 무너졌지만, 누구도 자신을 종으로 경험할 수는 없다고 지적했다. 벽의 규모를 읽을 수는 있어도 살아 볼 수는 없는 까닭이다. 라투르(2017)는 지구 시스템을 바깥에서 내려다볼 자리가 없다고 말한다. 우리는 지표의 얇은 층인 임계 영역 안에 살고, 전체를 내려다보는 시선은 모두 만들어진 것이다. 벽은 그렇게 만들어진 시선이고, 개인 화면은 그 안쪽이다. 해프(2014)는 기술권을 개인이 거의 움직일 수 없는, 반쯤 스스로 굴러가는 체계로 본다. 칭(2015)은 폐허 속에서 한 삶의 눈높이로 주변을 알아차리는 법을 보여 준다.</p>
   <p class="en">Dipesh Chakrabarty (2009) argues that humans have become a geological force, that natural and human history have collapsed into each other, and that the species is a figure no one can experience from inside a life — which is why the wall's scale can only be read, never lived. Bruno Latour (2017) insists there is no outside from which to view the Earth system: we are inside the critical zone, and every overview is constructed — the wall is such a construction, and the personal screen is the inside. Peter Haff (2014) describes the technosphere as a quasi-autonomous system individuals barely steer; Anna Tsing (2015) practises noticing at the scale of a life among ruins.</p>
@@ -465,10 +440,19 @@ main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-fami
     <tr><td><b>Temporal undulation</b></td><td>Time at scales that dwarf a life.</td><td>A life of about three minutes; the parts it built age on their own clocks over tens of minutes, fossilise and leave; the future layer above.</td></tr>
     <tr><td><b>Phasing</b></td><td>We see only a slice of a higher-dimensional thing.</td><td>The personal screen shows 24 around; the wall shows the whole column.</td></tr>
     <tr><td><b>Interobjectivity</b></td><td>It exists between objects, in the mesh.</td><td>One world on a server: visitors, bots and answers written into one record, read at two scales.</td></tr></table>
+  <h3><span class="ko">전체를 감추지 않는다: 부분과 전체 사이를 오가기</span><span class="en">Not a refusal of the whole: a part, the whole, and the way between</span></h3>
+  <p class="ko">하이퍼객체는 누구도 한꺼번에 지각할 수 없다. 지각되는 것은 늘 어느 한 곳의 모습뿐이다. 그렇다고 작품이 전체를 감추지는 않는다. 관객에게 <b>둘 다</b> 준다. 하나는 부분만 보이는 상태다. 개인 화면에서는 둘레 24까지만 보이고, 삶은 약 3분이다. 다른 하나는 벽에 있는 <b>전체</b>, 곧 모두의 흔적을 먼 미래가 읽듯 읽어 낸 기둥이다. 관객은 둘 사이를 오간다. 작은 부분에서 행위하는 한 삶이 끝내 볼 수 없는 전체에 어떻게 들어가는지, 그리고 그 전체가 어떻게 그런 삶들로만 이루어지는지. 작품은 이 연결을 생각해 보자고 내놓는다.</p>
+  <p class="en">A hyperobject is never perceived whole by anyone — only its local manifestations are. The work does not conclude from this that the whole must be withheld. It gives the visitor <b>both</b>: a state in which only a part is perceivable (the personal screen — sight to 24 around, one life of about three minutes), and <b>the whole</b> on the wall, everyone's traces read as a far future would read them. The visitor moves between the two. The connection — how a partial, acting life enters a whole it can never see, and how that whole is made of nothing but such lives — is what the work offers to think about.</p>
+  <p class="ko">이 둘은 같은 순간에 일어난다. 곁에 누군가 머물러 묻고 답하면 두 멜로디가 대위로 얽히고, 바로 그때 벽에서는 그 자리에 건물이 오른다. 같은 사건이 한 사람에게는 음악이고 전체에게는 구조다.</p>
+  <p class="en">The two happen at the same moment. When someone stays near and a question is answered, two melodies weave into counterpoint; at that very moment a building rises at that spot on the wall. The same event is music to the one and structure to the whole.</p>
+  <h3><span class="ko">통제가 아니라, 그래도 고를 수 있는 것</span><span class="en">Not control, but what can still be chosen</span></h3>
+  <p class="ko">책임만 강조하면 한 사람이 전부를 바꿀 수 있는 것처럼 되고, 규모만 강조하면 무력해진다. 작품이 제시하는 행위성은 그 사이에 있다. 한 사람이 할 수 있는 일은 작고 무엇이 남을지 정할 수도 없다. 그래도 그 삶은 이미 전체의 일부이고, 고를 수 있는 것은 남아 있다.</p>
+  <p class="en">Stress responsibility alone and it seems one person could change everything; stress scale alone and people are left powerless. The agency the work offers lies between: not control, but what can still be chosen. What one person can do is small, and they cannot decide what will remain. Yet that life is already part of the whole, and something is still theirs to choose.</p>
+
   </div>
   </section>
   <section class="row sub chap" id="nature">
-    <button type="button" class="rh" aria-expanded="false"><i>4</i><span class="rtw"><span class="rt"><span class="ko">인간과 자연</span><span class="en">Human and nature</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>6</i><span class="rtw"><span class="rt"><span class="ko">기록 속에서 사라지는 인간과 자연의 구분</span><span class="en">The line between human and nature, lost in the record</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
   <p class="lead ko">작품의 맨 위, 현재는 인간의 흔적을 무채색으로, 식생만 색으로 그린다. 우리가 보통 세계를 나누는 방식을 따른 것이다. 시간이 지나면 이 구분은 흐려진다.</p>
   <p class="lead en">At the top, the present, the work draws human traces in greyscale and only vegetation in colour, following the way we usually divide the world. With time the division blurs.</p>
@@ -480,7 +464,7 @@ main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-fami
   </div>
   </section>
   <section class="row sub chap" id="limits">
-    <button type="button" class="rh" aria-expanded="false"><i>5</i><span class="rtw"><span class="rt"><span class="ko">누구의 인류인가</span><span class="en">Whose humanity</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>7</i><span class="rtw"><span class="rt"><span class="ko">한계: 이 작품의 ‘인류’는 누구인가</span><span class="en">Limits: whose humanity is this?</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
   <p class="lead ko">작품은 도시 인류라는 개체군을 다루지만, 그 안의 모든 관객에게 같은 규칙을 적용해 하나의 주어로 쓴다. 이 묶음이 무엇을 가리는지가 이 작품의 한계다.</p>
   <p class="lead en">The work deals with a population, urban humanity, but applies the same rules to every visitor in it and writes them as one subject. What that grouping hides is the work's limit.</p>
@@ -499,8 +483,68 @@ main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-fami
   <p class="en">The work does not solve this limit. It leaves two things: the personal screen and the specimen card record what one person's life did, as it was; and the wall shows the whole into which that life is mixed. Bringing into the rules the difference between who builds and who is pushed out is the question this work leaves for what comes next.</p>
   </div>
   </section>
-  <section class="row sub chap" id="lit">
-    <button type="button" class="rh" aria-expanded="false"><i>6</i><span class="rtw"><span class="rt"><span class="ko">문헌</span><span class="en">Literature</span></span></span><b class="pm" aria-hidden="true"></b></button>
+</div>
+  </section>
+  <section class="row" id="rules">
+    <button type="button" class="rh" aria-expanded="false"><i>B</i><span class="rtw"><span class="rt"><span class="ko">규칙과 값</span><span class="en">The rules and their values</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <div class="rb">
+  <p class="ko">규칙마다 한 줄로 적고, 그 규칙이 기대는 분야를 함께 달았다. 값은 코드의 기본값이고, 작가가 전시 중에 조정한다(2026년 12월 초 기준).</p>
+  <p class="en">One line per rule, and the field it leans on. Values are the code's defaults; the artist tunes them during the show (as of early December 2026).</p>
+  <table class="ko">
+    <tr><th>규칙</th><th>한 줄</th><th>값</th><th>근거</th></tr>
+    <tr><td><b>건물</b></td><td>서로 다른 여럿이 가까이 함께 머문 곳에 건물이 오른다. 관객 한 사람은 봇 열의 무게를 갖고, 혼자서도 지을 수 있다.</td><td>4명 이상 · 반경 2.75 · 60초 안 · 무게 합 40 · 사람 = 봇 × 10</td><td>생흔화석(거주 흔적) <a href="#n-ichnology">↓</a>, 기술화석 <a href="#n-zalasiewicz2014">↓</a></td></tr>
+    <tr><td><b>길</b></td><td>여럿이 거듭 지난 곳에 길이 난다. 발길이 끊기면 식생이 돌아온다.</td><td>보행자 4명 이상</td><td>능동 보행자 모형 <a href="#n-helbing1997">↓</a>, 욕망의 길 <a href="#n-desire">↓</a></td></tr>
+    <tr><td><b>배관</b></td><td>건물과 길이 땅을 덮는다. 덮인 땅의 빗물은 스며들지 못하고 배관을 따라 열린 땅으로 간다.</td><td>덮인 칸 → 배관 → 열린 칸</td><td>불투수면 모형 <a href="#n-schueler1994">↓</a>, 합리식 <a href="#n-rational">↓</a>, 도시 하천 매몰 <a href="#n-elmore2008">↓</a></td></tr>
+    <tr><td><b>식생</b></td><td>사람과 반대로 움직인다. 건물 가까이에서는 듬성해지고, 발길이 끊긴 곳으로 돌아온다.</td><td>—</td><td>밟기 실험 <a href="#n-cole1995">↓</a>, 회복 메타분석 <a href="#n-pescott2014">↓</a></td></tr>
+    <tr><td><b>시간과 화석</b></td><td>기둥은 몇 초마다 한 단씩 쌓인다. 부재는 지어진 때부터 저마다 시간을 센다. 잠시 기다렸다가 깎이고(사람이 덜 머문 곳일수록 빨리), 한 덩어리로 엉기고, 화석이 되고, 삭아서 떠난다.</td><td>한 단 20초(작가 값 12초, 11월 말) · 12초 뒤 깎이기 시작, 180초 동안 · 화석 2.5분 → 삭기 5.5분 → 사라짐 8.5분</td><td>타포노미 <a href="#n-taphonomy">↓</a>, 인공 지반 <a href="#n-edgeworth2015">↓</a></td></tr>
+    <tr><td><b>미래층</b></td><td>기둥 꼭대기 위, 인류가 사라진 뒤 남아서 발견되는 땅. 남은 부재, 길, 물길, 식물, 그 아래 둔덕과 흙과 묻힌 관. 발굴자가 그 위를 걷는다. 벽에서는 기본으로 꺼 두며, 발굴 구덩이의 빛기둥만 늘 켜져 있다.</td><td>발굴자 6명 · 가까움 10 / 발견 4</td><td>형성 과정 <a href="#n-schiffer1987">↓</a>, 기술화석 <a href="#n-zalasiewicz2014">↓</a></td></tr>
+    <tr><td><b>나 · 빛기둥</b></td><td>지금 살고 있는 관객은 한 사람마다 벽에 빛기둥 하나로 나타나고, 이 빛기둥은 미래의 땅까지 이어진다. 마지막 위치가 들어온 뒤 30초 동안 남는다.</td><td>위치 초당 8회 · 30초 유지</td><td>하이퍼객체 <a href="#hyper">↑</a></td></tr>
+    <tr><td><b>삶 · 시야</b></td><td>삶은 약 3분, 한 번뿐이다. 화면에는 둘레만 보인다. 물음에는 7초 안에 응답할 수 있다. 삶을 그만두려면 1초 동안 누르고, 곁에 있는 이가 많을수록 성공하기 어렵다.</td><td>180초 · 시야 24 · 응답 7초 · 그만두기 확률 0.35 × 0.5<sup>곁의 수</sup></td><td>하이퍼객체 <a href="#hyper">↑</a></td></tr>
+    <tr><td><b>이름 · 응답</b></td><td>이름은 그 삶만의 멜로디다. 함께 머물러 묻고 답하면 두 멜로디가 대위로 얽히고, 응답은 벽에 홀씨를 남긴다.</td><td>—</td><td>자리의 화음 <a href="#n-placechord">↓</a></td></tr>
+    <tr><td><b>표본 카드</b></td><td>삶이 끝나면 표본 기록처럼 쓴 카드 한 장을 받는다. 개체 번호, 존속 시간, 출토지와 날짜, 세계선, 사인으로 끝나는 기록이 적힌다. 갤러리에서 출력한다.</td><td>50 × 90 mm 라벨</td><td>형성 과정 <a href="#n-schiffer1987">↓</a></td></tr>
+    <tr><td><b>공유 세계 · 봇</b></td><td>세계는 서버에 하나만 있다. 관객이 없어도 봇들이 무리와 마을을 이루어 그 세계를 산다.</td><td>무리 6(4–6마리) + 외톨이 2 · 마을 5, 400초마다 옮김</td><td>—</td></tr>
+  </table>
+  <table class="en">
+    <tr><th>RULE</th><th>IN ONE LINE</th><th>VALUES</th><th>LEANS ON</th></tr>
+    <tr><td><b>Buildings</b></td><td>A building rises where several different people stay close together. One visitor weighs as much as ten bots and can build alone.</td><td>4 or more · radius 2.75 · within 60 s · weight 40 · person = bot × 10</td><td>Trace fossils (dwelling) <a href="#n-ichnology">↓</a>, technofossils <a href="#n-zalasiewicz2014">↓</a></td></tr>
+    <tr><td><b>Paths</b></td><td>A walkway forms where several keep passing. When the steps stop, vegetation returns.</td><td>4 walkers or more</td><td>Active walker model <a href="#n-helbing1997">↓</a>, desire paths <a href="#n-desire">↓</a></td></tr>
+    <tr><td><b>Pipes</b></td><td>Buildings and paths seal the ground; rain on sealed ground cannot soak in and runs through pipes to open ground.</td><td>sealed cells → pipes → open cells</td><td>Impervious-cover model <a href="#n-schueler1994">↓</a>, the rational method <a href="#n-rational">↓</a>, urban stream burial <a href="#n-elmore2008">↓</a></td></tr>
+    <tr><td><b>Vegetation</b></td><td>The opposite of people: thin near buildings, returning where the trails fade.</td><td>—</td><td>Trampling experiments <a href="#n-cole1995">↓</a>, recovery meta-analysis <a href="#n-pescott2014">↓</a></td></tr>
+    <tr><td><b>Time and fossils</b></td><td>The column grows one slot every few seconds. Every part has its own clock: it waits, erodes (faster where people stayed less), fuses into one mass, becomes a fossil, decays and leaves.</td><td>slot 20 s (artist's value 12 s, late Nov.) · erosion starts after 12 s, over 180 s · fossil 2.5 min → decay 5.5 min → gone 8.5 min</td><td>Taphonomy <a href="#n-taphonomy">↓</a>, artificial ground <a href="#n-edgeworth2015">↓</a></td></tr>
+    <tr><td><b>The future layer</b></td><td>Above the top of the column, the ground found after humanity has gone: remaining parts, paths, waterways, plants, with mounds, earth and buried pipes beneath. Excavators walk it. Off by default on the wall; the pit's pillar of light always stands.</td><td>6 excavators · near 10 / found 4</td><td>Formation processes <a href="#n-schiffer1987">↓</a>, technofossils <a href="#n-zalasiewicz2014">↓</a></td></tr>
+    <tr><td><b>“Me” · light column</b></td><td>Every visitor alive stands on the wall as a column of light reaching the future's ground. It holds 30 s after the last place heard.</td><td>places 8 times a second · held 30 s</td><td>Hyperobjects <a href="#hyper">↑</a></td></tr>
+    <tr><td><b>Life · sight</b></td><td>One life of about three minutes. The screen shows only the surroundings. A question can be answered within 7 s. To stop living, hold for 1 s; the more beings nearby, the harder it succeeds.</td><td>180 s · sight 24 · answer 7 s · stop chance 0.35 × 0.5<sup>nearby</sup></td><td>Hyperobjects <a href="#hyper">↑</a></td></tr>
+    <tr><td><b>Name · answer</b></td><td>A name is the melody of that life alone. Staying together and answering weaves two melodies into counterpoint; an answer leaves a seed head on the wall.</td><td>—</td><td>The place chord <a href="#n-placechord">↓</a></td></tr>
+    <tr><td><b>Specimen card</b></td><td>When a life ends, one card in the voice of someone recording a specimen: number, span, site and date of excavation, worldline, and a record ending with the cause of death. Printed at the gallery.</td><td>50 × 90 mm label</td><td>Formation processes <a href="#n-schiffer1987">↓</a></td></tr>
+    <tr><td><b>Shared world · bots</b></td><td>There is one world, on a server. Even with no visitors, bots live it in herds and villages.</td><td>6 herds (4–6 each) + 2 loners · 5 villages, moving every 400 s</td><td>—</td></tr>
+  </table>
+
+  </div>
+  </section>
+  <section class="row" id="sound">
+    <button type="button" class="rh" aria-expanded="false"><i>C</i><span class="rtw"><span class="rt"><span class="ko">소리</span><span class="en">Sound</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <div class="rb">
+  <p class="ko">소리는 브라우저가 만든다. 녹음 파일은 쓰지 않는다. 관객의 휴대폰이나 노트북에서 Web Audio 엔진이 벽과 같은 사건 기록을 읽어 연주하고, 작가가 NoiseCraft로 만든 패치가 숨은 페이지에서 두 번째 악기로 함께 돈다. 이름은 그 삶의 멜로디이고, 곁에 누가 머물러 묻고 답하면 두 멜로디가 대위로 얽힌다. 함께 지으면 합주가 되고, 미래가 지나가면 몽상 같은 소리가 겹친다. 벽이 있는 방의 스피커는 같은 기록을 전체의 규모에서 소리로 바꾼다. Google Magenta의 기계학습 변주는 연결만 해 두고 꺼 두었다.</p>
+  <p class="en">The sound is made by the browser; no recordings are used. On the visitor's phone or laptop a Web Audio engine plays from the same event record as the wall, and the artist's NoiseCraft patch runs alongside as a second instrument in a hidden page. A name is the melody of a life; when someone stays near and a question is answered, two melodies weave into counterpoint. Building together becomes an ensemble, and when the future passes, a daydream-like sound joins. The speakers in the wall's room read the same record at the scale of the whole. Google Magenta's machine-learned variation is wired in and switched off.</p>
+  <h3 id="listen"><span class="ko">들어보기: 엔진이 이 페이지에서 연주한다</span><span class="en">Listen — the engine, running here</span></h3>
+  <p class="ko">개인 화면의 엔진(11월 판, <code>apps/web/src/lib/sound</code>)을 그대로 이 페이지에 넣고, 한 번에 한 상황씩 만들어 낸 신호를 넣어 준다. 녹음이 아니라, 작품 안에서처럼 마디마다 다음 소리를 정하는 바로 그 코드다. ▶를 누르고 한두 마디 기다리면 아래 줄에 시퀀서의 결정이 보인다. 헤드폰으로 들으면 다른 이의 소리가 머리 둘레에 놓인다.</p>
+  <p class="en">The personal view's engine (the November version, <code>apps/web/src/lib/sound</code>) is bundled into this page unchanged and fed one situation at a time, as synthetic signals: not a recording — the same code, deciding each bar as it would inside the work. Press ▶ and wait a bar or two; the readout shows what the sequencer decided. Headphones help: others are placed around the head.</p>
+  <div id="listen-cards" class="listen">
+    <div class="lcard" data-kind="name"><b>Receiving a name</b><span>이름 받기 · 모티프</span><p class="ko">삶은 이름 대신 멜로디로 시작한다. 한 번 그려진 8단의 윤곽이 먼저 홀로 울리고, 그 뒤 이 삶의 목소리가 된다.</p><p class="en">A life begins with a melody instead of a name: an eight-step contour drawn once, announced on its own, then carried as the voice of this life.</p><button type="button">▶ PLAY</button></div>
+    <div class="lcard" data-kind="walk"><b>Walking on open ground</b><span>걷기 · 열린 땅</span><p class="ko">그 자리의 화음 위에서 내 모티프가 울린다. 빠르기는 걸음을 따르고, 땅은 밝으며(저역 통과가 열림), 둘레에 풀 소리가 조금 있다.</p><p class="en">My motif on the key's chord of the place; the tempo follows my pace, the ground is bright (the low-pass open), a little grass noise around.</p><button type="button">▶ PLAY</button></div>
+    <div class="lcard" data-kind="path"><b>Following a path</b><span>길 위 · 베이스</span><p class="ko">땅이 단단히 밟힌 곳에서는 걸음 아래 심장 소리가 시작된다. 낮은 근음이 한 마디에 두 번 울리고, 그때마다 다른 목소리가 살짝 물러난다.</p><p class="en">Where the ground is trodden hard, a heartbeat starts under my steps: the root, low, twice a bar, ducking the voices as it comes.</p><button type="button">▶ PLAY</button></div>
+    <div class="lcard" data-kind="stay"><b>Staying beside someone</b><span>곁에 머묾 · lock → 화음 · 집</span><p class="ko">누군가 가까이 와서 머문다. 6초 뒤 두 멜로디가 화음에 묶이고 마디가 번갈아 간다. 부름과 응답. 패드가 화음을 붙든다. 함께 짓기 시작하면 홀이 열린다.</p><p class="en">Someone comes near and stays. After six seconds the two melodies lock into harmony and the bars alternate — call and answer; a pad holds the chord. Once we are building together, the hall opens.</p><button type="button">▶ PLAY</button></div>
+    <div class="lcard" data-kind="concrete"><b>On concrete</b><span>콘크리트 곁 · 먹먹함</span><p class="ko">슬래브 위에 서면 소리가 먹먹해지고(저역 통과가 닫힘), 방이 딱딱하고 가까워진다. 그 건물의 조성이 들어선다.</p><p class="en">Standing on a slab: the sound goes dull (the low-pass closes), the room turns hard and close — the building's own tonality takes the place.</p><button type="button">▶ PLAY</button></div>
+    <div class="lcard" data-kind="grass"><b>In the grass</b><span>식생 · 노이즈</span><p class="ko">둘레에 풀이 무성하다. 필터를 거친 잡음이 풀이 짙을수록 밝아지고, 목소리는 부드럽게 남는다.</p><p class="en">Deep vegetation around: a filtered noise brightens with the grass and sends into the open room; the voices stay soft.</p><button type="button">▶ PLAY</button></div>
+    <div class="lcard" data-kind="places"><b>From one gathering to the next</b><span>자리마다 조성 · 진행</span><p class="ko">건물마다 지은 이들에게서 고른 조성이 있다. 한 모임에서 다른 모임으로 걸으면 화음이 전조한다. A 안에서는 A의 조성, 열린 땅에서는 자리별 진행, B 안에서는 다른 조성, 그리고 다시 돌아온다(24초 한 바퀴).</p><p class="en">Every building has a key of its own, chosen from who built it. Walk from one gathering to another and the chord modulates: inside A its key; across the open ground the world's own progression by place; inside B a different key — then back. Watch the chord in the readout change as the walker crosses (a 24-second round).</p><button type="button">▶ PLAY</button></div>
+  </div>
+  <div class="lbar"><button type="button" id="listen-stop">■ STOP</button><span id="listen-out">not playing · ▶ on a card starts the engine (audio needs a click)</span><label>volume <input id="listen-vol" type="range" min="0" max="1" step="0.05" value="0.5"></label></div>
+  <p class="tip ko">들려주지 않는 것: 방 전체의 소리(모든 모티프가 두 옥타브 아래 한 덩어리로)는 돌고 있는 세계의 사건 기록이 있어야 해서 여기 묶지 않았다. NoiseCraft 패치와 Magenta도 꺼져 있다. 카드 하나는 듣는 동안 이어지는 한 가지 상황이다.</p><p class="tip en">What it is not: the whole room's sound (every motif two octaves down into one mass) needs the event log of a running world and is not bundled here; the NoiseCraft patch and Magenta are off. Each card is one situation held for as long as you listen.</p>
+
+  </div>
+  </section>
+  <section class="row" id="lit">
+    <button type="button" class="rh" aria-expanded="false"><i>D</i><span class="rtw"><span class="rt"><span class="ko">문헌</span><span class="en">Literature</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
   <p class="note ko">서지 정보(저자, 연도, 학술지, DOI)는 검색과 DOI로 확인했다. 문헌 요약은 초록과 2차 문헌을 바탕으로 썼다. 작품의 수치(문턱, 반경, 비율)는 작가가 정한 것이며 문헌이 정한 값이 아니다.</p>
   <p class="note en">Bibliographic data (authors, year, journal, DOI) were checked by search and DOI; the summaries of the literature are written from abstracts and secondary sources. The work's numbers (thresholds, radii, ratios) are the artist's choices, not values the literature fixes.</p>
@@ -535,20 +579,8 @@ main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-fami
 
   </div>
   </section>
-</div>
-  </section>
-</div>
-  </section>
-  <section class="row" id="info">
-    <button type="button" class="rh" aria-expanded="false"><i>04</i><span class="rtw"><span class="rt"><span class="ko">정보</span><span class="en">Info</span></span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
-  <div class="cover">
-    <div><b><span class="ko">작품</span><span class="en">WORK</span></b>〈발견된 인류〉 <i>Homo inventus</i>, 2026<br><span class="ko">참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향</span><span class="en">participatory media art installation · real-time web · 3D · spatial sound</span></div>
-    <div><b><span class="ko">작가</span><span class="en">ARTIST</span></b><span class="ko">박하연</span><span class="en">Hayeon Park</span><br><span class="ko">지도 강이연</span><span class="en">supervised by Yiyun Kang</span></div>
-    <div><b><span class="ko">전시</span><span class="en">SHOWN</span></b>KAIST · Graduation Design Studio, 2026</div>
-    <div><b><span class="ko">더 보기</span><span class="en">MORE</span></b><a href="index.html"><span class="ko">졸업심사 발표</span><span class="en">the graduation talk</span></a></div>
-  </div>
-</div>
+
+  <p class="note"><a href="index.html"><span class="ko">졸업심사 발표 (슬라이드)</span><span class="en">The graduation talk (slides)</span></a></p></div>
   </section>
   <div id="figstore" hidden>
   <div class="fig"><div id="fig-crawford"></div><div class="tip"><span class="ko">왼쪽: 크로퍼드 호수의 호상점토 코어. 한 해에 한 쌍씩 쌓이고, 짙은 띠가 골든 스파이크로 제안된 1952년 플루토늄 정점이다. 오른쪽: 스파이크가 갖춰야 할 조건과 SQS의 표결.</span><span class="en">Left: the varved core of Crawford Lake, Ontario — one couplet a year; the dark band is the 1952 plutonium peak proposed as the golden spike. Right: what a spike must satisfy, and the vote of the Subcommission on Quaternary Stratigraphy.</span></div></div>
@@ -560,7 +592,7 @@ main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-fami
   <div class="fig"><div id="fig-imperv"></div><div class="tip"><span class="ko">불투수면과 하천의 상태. 작품에서도 덮인 땅의 빗물은 스며들지 못하고 배관을 따라 열린 땅으로 간다. 볼티모어는 상류 하천의 3분의 2를 묻었다(Elmore &amp; Kaushal 2008).</span><span class="en">Impervious cover and stream condition. In the work too, rain on sealed ground cannot soak in and runs through pipes to open ground. Baltimore has buried two thirds of its headwaters (Elmore &amp; Kaushal 2008).</span></div></div>
   <div class="fig"><div id="fig-trail"></div><div class="tip"><span class="ko">능동 보행자 모형. 보행자는 곧은 길 대신 이미 밟힌 땅을 고른다. 땅은 걸을수록 다져지고, 아무도 걷지 않으면 식생과 함께 회복된다. 작품에서 길은 넷 이상이 거듭 지난 곳에 나고, 발길이 끊긴 곳에는 식생이 돌아온다.</span><span class="en">The active-walker model. Walkers trade the straight line for trampled ground; trampling rises under steps and recovers with vegetation. In the work a walkway forms where four or more keep passing, and vegetation returns where the trail fades.</span></div></div>
   <div class="fig dark"><svg id="sndmap" viewBox="0 0 1600 760" role="img" aria-label="The sound architecture"></svg><div class="tip"><span class="ko">11월 판의 소리 구조. 하나의 사건 기록, 두 규모. 상자는 apps/web/src/lib/sound의 모듈이고, 점선 상자는 NoiseCraft 페이지, 회색 상자는 선택이거나 전시에서 꺼 둔 것이다.</span><span class="en">The sound architecture as of November. One event log, two scales. Boxes are modules of apps/web/src/lib/sound; the dashed box is the NoiseCraft page; grey boxes are optional or off for the show.</span></div></div></div>
-  <footer><span><span class="ko">박하연 · KAIST · 2026</span><span class="en">Hayeon Park · KAIST · 2026</span></span></footer>
+  <footer><span><span class="ko">참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향 · 2026</span><span class="en">PARTICIPATORY MEDIA ART INSTALLATION · REAL-TIME WEB · 3D · SPATIAL SOUND · 2026</span></span><span><span class="ko">박하연 · 지도 강이연 · KAIST Graduation Design Studio</span><span class="en">HAYEON PARK · SUPERVISED BY YIYUN KANG · KAIST GRADUATION DESIGN STUDIO</span></span></footer>
 </main>
 
 
@@ -1002,6 +1034,41 @@ const figs=[...document.querySelectorAll(".deckfig")];
 function watch(){ const vh=innerHeight; for(const f of figs){ const r=f.querySelector(".dfw").getBoundingClientRect(), vis=shownIn(f)&&r.height>0&&r.top<vh*0.8&&r.bottom>vh*0.2; if(vis)play(f); else stop(f); if(f.dataset.on)fit(f); } }
 let q=false; function later(){ if(q)return; q=true; requestAnimationFrame(()=>{q=false; watch();}); }
 addEventListener("scroll",later,{passive:true}); addEventListener("resize",later);
+// 구조: the work as a map of nodes. A node is chosen (pointer, or Tab and Enter) and what it is unfolds: its values under
+// it, one per beat, and a line about it below the map; the nodes it is joined to stay, the others step back.
+// (values: the code's defaults, early December 2026 — the same as the attached rules table)
+const NET={ n:[
+ ["visitor",70,240,"관객","Visitor","약 3분의 삶을 한 번 산다. 걷고, 머물고, 응답한다. 화면에는 자기 둘레만 보인다.","Lives one life of about three minutes: walks, stays, answers. The screen shows only what is around.",[["삶 180초","LIFE 180 S"],["시야 24","SIGHT 24"],["응답 7초","ANSWER WITHIN 7 S"]]],
+ ["bots",70,400,"봇","Bots","관객이 없을 때도 무리 지어 마을을 이루고 이 세계를 산다.","Live this world in herds and villages, also when no visitor is there.",[["무리 6 · 외톨이 2","6 HERDS · 2 LONERS"],["마을 5","5 VILLAGES"],["사람 1 = 봇 10","1 PERSON = 10 BOTS"]]],
+ ["card",250,110,"표본 카드","Specimen card","삶이 끝나면 받는 기록 한 장. 개체 번호, 존속 시간, 세계선, 사인.","One sheet of record at the end of a life: number, span, worldline, cause of death.",[["50 × 90 mm","50 × 90 MM"]]],
+ ["log",290,300,"사건 기록","Event log","누가, 언제, 어디에 있었는가. 작품이 저장하는 것은 이것뿐이고, 서버에 하나만 있다.","Who was where, and when. It is all the work stores, and there is one, on a server.",[["하나의 공유된 세계","ONE SHARED WORLD"],["위치 초당 8회","PLACES 8 TIMES A SECOND"]]],
+ ["sound",280,440,"이름과 소리","Name and sound","이름은 그 삶의 멜로디다. 묻고 답하면 두 멜로디가 얽힌다. 소리는 브라우저가 만든다.","A name is the melody of a life. A question answered weaves two melodies. The browser makes the sound.",[["여덟 박의 멜로디","A MELODY OF EIGHT STEPS"]]],
+ ["beam",470,70,"빛기둥","Light column","살아 있는 관객마다 벽에 하나씩 서고, 미래의 땅까지 이어진다.","One stands on the wall for every visitor alive, and reaches the future's ground.",[["30초 유지","HELD 30 S"]]],
+ ["build",500,200,"건물","Buildings","서로 다른 여럿이 가까이 함께 머문 곳에 오른다.","Rise where several different people stay close together.",[["4명 이상","4 OR MORE"],["반경 2.75","RADIUS 2.75"],["60초 안","WITHIN 60 S"]]],
+ ["path",500,300,"길","Paths","여럿이 거듭 지난 곳에 난다.","Form where several keep passing.",[["보행자 4명 이상","4 WALKERS OR MORE"]]],
+ ["veg",500,400,"식생","Vegetation","사람과 반대로 움직인다. 발길이 끊긴 곳으로 돌아온다.","Moves against people: it returns where the steps stop.",[]],
+ ["fossil",690,130,"화석","Fossils","지어진 것은 저마다 시간을 세며 깎이고, 한 덩어리로 엉기고, 화석이 되었다가 사라진다.","What was built counts its own time: it erodes, fuses into one mass, becomes a fossil and leaves.",[["12초 뒤 깎임","ERODES AFTER 12 S"],["화석 2.5분","FOSSIL 2.5 MIN"],["삭기 5.5분","DECAY 5.5 MIN"],["사라짐 8.5분","GONE 8.5 MIN"]]],
+ ["pipe",690,260,"배관","Pipes","건물과 길이 땅을 덮으면, 빗물은 배관을 따라 열린 땅으로 간다.","Where buildings and paths seal the ground, rain runs through pipes to open ground.",[["덮인 땅 → 열린 땅","SEALED → OPEN GROUND"]]],
+ ["wall",850,300,"벽","The wall","시공간의 기둥. 아래가 과거, 맨 위가 현재다.","A column of spacetime: the past below, the present at the top.",[["한 단 20초","A SLOT 20 S"]]],
+ ["future",850,90,"미래층","The future layer","인류가 사라진 뒤 남아서 발견되는 땅. 발굴자들이 그 위를 걷는다.","The ground found after humanity has gone. Excavators walk it.",[["발굴자 6명","6 EXCAVATORS"],["가까움 10 · 발견 4","NEAR 10 · FOUND 4"]]] ],
+ l:[["visitor","log"],["bots","log"],["log","build"],["log","path"],["log","veg"],["build","pipe"],["path","pipe"],["build","fossil"],["fossil","wall"],["path","wall"],["pipe","wall"],["veg","wall"],["wall","future"],["visitor","beam"],["beam","future"],["visitor","sound"],["log","sound"],["visitor","card"]] };
+const netEl=document.getElementById("net");
+if(netEl){ const two=(k,e)=>`<span class="ko">${k}</span><span class="en">${e}</span>`, ts=(k,e)=>`<tspan class="ko">${k}</tspan><tspan class="en">${e}</tspan>`; let mode=null, cur=null, tm=null;
+  const P=Object.fromEntries(NET.n.map(n=>[n[0],n]));
+  function build(){ const m=innerWidth<760?"list":"map"; if(m===mode)return; mode=m; cur=null; clearInterval(tm);
+    if(m==="list"){ netEl.className="net"; netEl.innerHTML='<ul class="netlist">'+NET.n.map(n=>`<li data-id="${n[0]}"><button type="button">${two(n[3],n[4])}</button><div class="more">${two(n[5],n[6])}${n[7].map(s=>`<i>${two(s[0],s[1])}</i>`).join("")}</div></li>`).join("")+"</ul>"; return; }
+    netEl.innerHTML=`<svg viewBox="0 0 1000 500" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${P[a][1]}" y1="${P[a][2]}" x2="${P[b][1]}" y2="${P[b][2]}"/>`).join("")
+      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${n[1]},${n[2]})"><rect class="hit" x="-12" y="-16" width="170" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="5">${ts(n[3],n[4])}</text>`
+        +n[7].map((s,i)=>`<text class="sp" x="16" y="${27+i*17}">${ts(s[0],s[1])}</text>`).join("")+"</g>").join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
+  function pick(id){ if(mode==="list"){ netEl.querySelectorAll("li").forEach(li=>li.classList.toggle("on",li.dataset.id===id&&!li.classList.contains("on"))); return; }
+    clearInterval(tm); cur=cur===id?null:id; const nb=new Set(); netEl.classList.toggle("sel",!!cur);
+    netEl.querySelectorAll("line").forEach(l=>{ const on=!!cur&&(l.dataset.a===cur||l.dataset.b===cur); l.classList.toggle("on",on); if(on){ nb.add(l.dataset.a); nb.add(l.dataset.b); } });
+    netEl.querySelectorAll("g.n").forEach(g=>{ g.classList.toggle("on",g.dataset.id===cur); g.classList.toggle("nb",nb.has(g.dataset.id)&&g.dataset.id!==cur); g.querySelectorAll(".sp").forEach(s=>{s.style.visibility="hidden";}); });
+    const d=netEl.querySelector(".netd"); d.innerHTML=cur?two(P[cur][5],P[cur][6]):"";
+    if(cur){ const sp=[...netEl.querySelector(`g.n[data-id="${cur}"]`).querySelectorAll(".sp")]; let i=0; tm=setInterval(()=>{ if(i>=sp.length){ clearInterval(tm); return; } sp[i++].style.visibility="visible"; },130); } }
+  netEl.addEventListener("click",e=>{ const t=e.target.closest("g.n, .netlist li"); if(t) pick(t.dataset.id); });
+  netEl.addEventListener("keydown",e=>{ if(e.key!=="Enter"&&e.key!==" ")return; const t=e.target.closest("g.n"); if(t){ e.preventDefault(); pick(t.dataset.id); } });
+  build(); addEventListener("resize",build); }
 label(); later();
 if(location.hash.length>1) reveal(decodeURIComponent(location.hash.slice(1)));   // (after everything above exists)
 })();
