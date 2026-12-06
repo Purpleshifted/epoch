@@ -108,53 +108,94 @@ document.querySelectorAll(".lang button").forEach(function(b){b.setAttribute("ar
 document.addEventListener("DOMContentLoaded",function(){setLang(document.documentElement.lang);document.querySelectorAll(".lang button").forEach(function(b){b.addEventListener("click",function(){setLang(b.dataset.l)})});});
 </script>
 <style>
-/* HOME (2026-12-06): the report as one list, in the site's own frame — the paper band, the eroded boundary, the ground
-   (as on the poster, the deck and gallery.html). The list stands on the ground; a row that is chosen turns to paper,
-   and an open row is a sheet of paper laid there. One interaction: choose a row, it opens where it stands.
+/* HOME (2026-12-06): the work's site, in the site's own frame — the paper band, the eroded boundary, the ground
+   (as on the poster, the deck and gallery.html). First the work: its name, the wall moving, the way in. Then one list
+   on the ground; a row that is chosen turns to paper, and an open row is a sheet of paper laid there.
+   One interaction: choose a row, it opens where it stands.
    (The artist's references, xdlab.net and jeanyoon.ch/oi, are for the interaction only — not for the look.) */
+@font-face{font-family:"PreBlack";font-weight:900;src:url("fonts/Pretendard-Black-title.woff2") format("woff2")}
+@font-face{font-family:"Garamond";font-style:italic;src:url("fonts/EBGaramond-Italic.woff2") format("woff2")}
 html,body{background:#000}
 body{color:var(--ink)}
-header.top{position:static;display:flex;justify-content:space-between;align-items:flex-start;gap:16px 24px;flex-wrap:wrap;padding:30px 60px 0;border:0;background:var(--paper0);backdrop-filter:none}
-header.top .t{font-family:Neo,monospace;font-size:30px;font-weight:400;letter-spacing:.02em;line-height:1;color:var(--ink);border:0}
-header.top .t small{display:block;font-family:Neo,monospace;font-size:11px;letter-spacing:.3em;color:#3c3d3a;margin-top:10px}
-header.top nav{font-family:Neo,monospace;font-size:11px;letter-spacing:.14em;color:#3c3d3a;display:flex;gap:10px 20px;flex-wrap:wrap;align-items:center;padding-top:8px}
+header.top{position:static;display:flex;justify-content:space-between;align-items:flex-start;gap:16px 24px;flex-wrap:wrap;padding:26px 60px 22px;border:0;background:var(--paper0);backdrop-filter:none}
+header.top .t{font-family:Neo,monospace;font-size:13px;font-weight:400;letter-spacing:.3em;line-height:1;color:var(--ink);border:0}
+header.top .t small{display:block;font-family:Neo,monospace;font-size:11px;letter-spacing:.14em;color:#3c3d3a;margin-top:9px}
+header.top nav{font-family:Neo,monospace;font-size:11px;letter-spacing:.14em;color:#3c3d3a;display:flex;gap:10px 20px;flex-wrap:wrap;align-items:center}
 header.top nav a{border:0;color:inherit}header.top nav a:hover{color:var(--ink)}
 main{max-width:none;margin:0;padding:0}
-.hero{background:var(--paper0);padding:56px 60px 30px}
-.hero h1{font-size:clamp(30px,4.4vw,60px);line-height:1.12;letter-spacing:-.02em;margin:0;max-width:18em;border:0;padding:0}
-.hero .by{font-family:Neo,monospace;font-size:11px;letter-spacing:.14em;color:var(--dim);margin:20px 0 0;max-width:none}
 #edge{display:block;width:100%;height:40px;background:#000}
-.listbar{display:flex;justify-content:space-between;gap:16px;padding:26px 60px 12px;font-family:Neo,monospace;font-size:11px;letter-spacing:.12em;color:#6d6e68}
+/* the work first: the wall moving, its name, the way in */
+.hero2{background:#000;color:var(--white)}
+.hero2 .hv{display:block;width:100%;height:min(58vh,56.25vw);object-fit:cover;background:#000}
+.hero2 .hb{display:flex;justify-content:space-between;align-items:flex-end;gap:26px 56px;flex-wrap:wrap;padding:34px 60px 52px}
+.hero2 h1{font-family:PreBlack,Pretendard,sans-serif;font-weight:900;font-size:clamp(46px,8.4vw,128px);line-height:.96;letter-spacing:-.02em;margin:0;padding:0;border:0;max-width:none;color:#fff}
+.hero2 h1 em{display:block;font-family:Garamond,Baskerville,serif;font-style:italic;font-weight:400;font-size:.25em;letter-spacing:.32em;line-height:1;margin-top:.62em;color:var(--white)}
+.hero2 .hl{max-width:430px}
+.hero2 .hl p{margin:0 0 20px;max-width:none;font-size:16px;line-height:1.62;color:var(--white)}
+.hero2 .enter{display:inline-block;font-family:Neo,monospace;font-size:12px;letter-spacing:.16em;color:var(--ink);background:#fff;padding:12px 18px;border:0;outline:1px solid #fff}
+.hero2 .enter:hover{background:#000;color:#fff}
+.listbar{display:flex;justify-content:space-between;gap:16px;padding:14px 60px 12px;font-family:Neo,monospace;font-size:11px;letter-spacing:.12em;color:#6d6e68}
 .listbar button{font:inherit;letter-spacing:inherit;color:#9b9c97;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0}
 .listbar button:hover{color:#fff;border-color:#fff}
 /* a row on the ground */
 .row{border-top:1px solid #2a2b29}
 main>.row:last-of-type{border-bottom:1px solid #2a2b29}
-.rh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:52px 1fr auto 28px;align-items:baseline;gap:0 14px;width:100%;padding:15px 60px 16px;cursor:pointer;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:700;font-size:clamp(18px,1.9vw,25px);letter-spacing:-.01em;line-height:1.25;color:var(--white)}
+.rh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:52px 1fr 28px;align-items:baseline;gap:0 14px;width:100%;padding:17px 60px 19px;cursor:pointer;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:700;font-size:clamp(22px,2.7vw,36px);letter-spacing:-.02em;line-height:1.2;color:var(--white)}
 .rh i{font-family:Neo,monospace;font-style:normal;font-weight:400;font-size:11px;letter-spacing:.14em;color:#6d6e68}
-.rh .ro{font-family:Neo,monospace;font-weight:400;font-size:11px;letter-spacing:.14em;color:#6d6e68;text-transform:uppercase;white-space:nowrap}
+.rh .rd{font-weight:400;font-size:.5em;letter-spacing:0;color:#8b8c86;margin-left:1.3em;white-space:nowrap}
 .rh small{display:none}
 .rh .pm{font-family:Neo,monospace;font-weight:400;font-size:16px;text-align:right}
 .rh .pm::before{content:"+"}
 .row.open>.rh .pm::before{content:"−"}
 .rh:hover,.rh:focus-visible,.row.open>.rh{background:var(--paper0);color:var(--ink)}
-.rh:hover i,.rh:focus-visible i,.row.open>.rh i,.rh:hover .ro,.rh:focus-visible .ro,.row.open>.rh .ro{color:#5f605c}
+.rh:hover i,.rh:focus-visible i,.row.open>.rh i,.rh:hover .rd,.rh:focus-visible .rd,.row.open>.rh .rd{color:#5f605c}
 main>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--rule)}
 .rb{height:0;overflow:hidden;visibility:hidden}
 .row.open>.rb{height:auto;overflow:visible;visibility:visible;background:var(--paper0);padding:34px 60px 76px 126px}
-.rb h3,.rb .entry,.rb .row.sub{scroll-margin-top:84px}
-/* a row inside a sheet (the literature's branches): on paper, so its inverse is ink */
+.rb h3,.rb .entry,.rb .row.sub{scroll-margin-top:90px}
+/* a row inside a sheet (the statement's chapters, the literature's branches): on paper, so its inverse is ink */
 .row.sub{border-top:1px solid var(--rule);max-width:1180px}
 .row.sub:last-of-type{border-bottom:1px solid var(--rule)}
-.row.sub>.rh{grid-template-columns:40px 1fr auto 24px;padding:11px 12px;font-size:clamp(16px,1.5vw,19px);color:var(--ink)}
-.row.sub>.rh i,.row.sub>.rh .ro{color:var(--dim)}
+.row.sub.chap{max-width:none}
+.row.sub>.rh{grid-template-columns:40px 1fr 24px;padding:12px 12px 13px;font-size:clamp(17px,1.6vw,21px);letter-spacing:-.01em;color:var(--ink)}
+.row.sub>.rh i{color:var(--dim)}
 .row.sub>.rh:hover,.row.sub>.rh:focus-visible,.row.sub.open>.rh{background:var(--ink);color:#fff}
-.row.sub>.rh:hover i,.row.sub>.rh:focus-visible i,.row.sub.open>.rh i,.row.sub>.rh:hover .ro,.row.sub>.rh:focus-visible .ro,.row.sub.open>.rh .ro{color:#a9aaa5}
-.row.sub.open>.rb{padding:8px 12px 30px 66px}
-/* the talk's diagrams, without the talk's frame: a band of the page's own ground from edge to edge, the diagram only
-   (y 118–924 of the deck's 1080 stage). They play while they are on screen. */
+.row.sub>.rh:hover i,.row.sub>.rh:focus-visible i,.row.sub.open>.rh i{color:#a9aaa5}
+.row.sub.open>.rb{padding:26px 12px 44px 66px}
+.essayhead{margin:0 0 30px}
+.essayhead .et{display:block;font-size:clamp(28px,3.6vw,48px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;padding:0;border:0}
+.essayhead .by{font-family:Neo,monospace;font-size:11px;letter-spacing:.14em;color:var(--dim);margin:0 0 22px;max-width:none}
+/* 질문: the graphics as elements of the page — a strata column that stands beside the text, the count in the page's type.
+   They arrive in steps, on a beat; nothing fades. */
+.duo{display:grid;grid-template-columns:minmax(0,820px) minmax(210px,1fr);gap:0 48px;align-items:start;max-width:1180px}
+.duo-g{position:sticky;top:96px;padding:40px 0 20px}
+.strata{width:150px;margin:0 auto}
+.strata .lab{display:block;font-family:Neo,monospace;font-size:11px;letter-spacing:.14em;color:var(--dim);padding:6px 0}
+.strata .col{position:relative;display:flex;flex-direction:column-reverse;height:min(54vh,460px);border:1px solid var(--ink);border-top:0}
+.strata .col i{flex:1;border-top:1px solid var(--ink);background:#e9e9e5;visibility:hidden}
+.strata .col i:nth-of-type(3n){background:#cfd0cb}.strata .col i:nth-of-type(4n+1){background:#f6f6f3}.strata .col i:nth-of-type(7n+2){background:#b9bab4}
+.strata .col i.on{visibility:visible}
+.strata .spike{position:absolute;left:-16px;right:-16px;top:calc(100% * 4 / 14 - 1px);border-top:2px solid var(--ink);visibility:hidden}
+.strata.full.s2 .spike{visibility:visible}
+.strata.s3 .spike{border-top-style:dashed}
+.strata .spike b{position:absolute;right:100%;top:-11px;margin-right:8px;white-space:nowrap;font-size:15px;font-weight:700}
+.strata .spike em{position:absolute;left:100%;top:-9px;margin-left:8px;white-space:nowrap;font-style:normal;font-family:Neo,monospace;font-size:11px;letter-spacing:.14em;visibility:hidden}
+.strata.full.s3 .spike em{visibility:visible}
+.strata .capg{font-size:12.5px;line-height:1.5;color:var(--dim);margin:8px -30px 0;max-width:none;text-align:center}
+.votebig{display:flex;align-items:flex-end;gap:18px 40px;flex-wrap:wrap;margin:22px 0 26px}
+.votebig .num{font-weight:700;font-size:clamp(72px,11vw,168px);line-height:.86;letter-spacing:-.03em;font-variant-numeric:tabular-nums;display:flex;gap:.14em}
+.votebig .num span{font-weight:400}
+.votebig .sq{display:grid;grid-template-columns:repeat(8,30px);gap:7px}
+.votebig .sq i{display:block;width:30px;height:30px;box-sizing:border-box;border:1px solid var(--rule)}
+.votebig .sq i.for{background:var(--ink);border-color:var(--ink)}
+.votebig .sq i.ag{border-color:var(--ink)}
+.votebig .vl{display:flex;gap:0;font-family:Neo,monospace;font-size:11px;letter-spacing:.14em;color:var(--dim);margin-top:8px}
+.votebig .vl span:first-child{width:148px}
+/* the talk's diagrams not yet rebuilt: a band of the page's ground from edge to edge, the diagram only */
 .deckfig{margin:34px -60px 34px -126px;max-width:none;background:#000}
 .rb>.deckfig:first-child{margin-top:-34px}
+.row.sub>.rb>.deckfig{margin:26px -72px 26px -192px}
+.row.sub>.rb>.deckfig:first-child{margin-top:-26px}
 .dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
 .dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
 .dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
@@ -164,36 +205,46 @@ main>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(-
 .deckfig .cap button:hover,.deckfig .cap a:hover{color:#fff;border-color:#fff}
 main>footer{margin:0;padding:34px 60px 60px;border-top:0;color:#6d6e68}
 main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#fff}
+@media (max-width:900px){.duo{display:block}.duo-g{position:static;padding:8px 0 26px}.strata .col{height:240px}}
 @media (max-width:760px){
-  header.top{padding:20px 16px 0}header.top .t{font-size:24px}
-  .hero{padding:34px 16px 22px}.hero .by{line-height:1.8}
-  .listbar{padding:18px 16px 10px;justify-content:flex-end}.listbar>span{display:none}
-  .rh{grid-template-columns:30px 1fr 22px;padding:14px 16px 15px;font-size:clamp(17px,4.8vw,21px)}
-  .rh .ro{display:none}
+  header.top{padding:18px 16px 16px}
+  .hero2 .hv{height:56.25vw}.hero2 .hb{padding:24px 16px 36px}
+  .listbar{padding:10px 16px;justify-content:flex-end}.listbar>span{display:none}
+  .rh{grid-template-columns:30px 1fr 22px;padding:15px 16px 16px;font-size:clamp(21px,6vw,26px)}
+  .rh .rd{display:block;margin:5px 0 0;font-size:13px;white-space:normal}
   .row.open>.rb{padding:22px 16px 54px}
+  .row.sub>.rh{grid-template-columns:26px 1fr 20px;padding:11px 8px;font-size:17px}.row.sub.open>.rb{padding:16px 8px 30px}
   .deckfig{margin:22px -16px}.rb>.deckfig:first-child{margin-top:-22px}.deckfig .cap{padding:0 16px 12px}
-  .row.sub>.rh{grid-template-columns:28px 1fr 20px;padding:10px 8px}.row.sub.open>.rb{padding:6px 8px 22px}
+  .row.sub>.rb>.deckfig{margin:16px -24px}.row.sub>.rb>.deckfig:first-child{margin-top:-16px}
+  .votebig .sq{grid-template-columns:repeat(8,26px);gap:6px}.votebig .sq i{width:26px;height:26px}.votebig .vl span:first-child{width:128px}
   main>footer{padding:26px 16px 44px}
 }
-@media print{html,body{background:#fff}.rh{color:#000!important}.rb{height:auto!important;visibility:visible!important;overflow:visible!important;padding:16px 0 32px!important}.rh .pm,.listbar,.deckfig,.top nav,#edge{display:none!important}main>.row.open>.rh{position:static}}
+@media print{html,body{background:#fff}.rh{color:#000!important}.rb{height:auto!important;visibility:visible!important;overflow:visible!important;padding:16px 0 32px!important}.rh .pm,.listbar,.deckfig,header.top nav,#edge,.hero2 .hv{display:none!important}main>.row.open>.rh{position:static}.hero2,.hero2 h1,.hero2 .hl p{background:#fff;color:#000}}
 </style>
 </head>
 <body>
 <header class="top">
-  <a class="t" href="home.html">발견된 인류<small>HOMO INVENTUS · <span class="ko">작품설명</span><span class="en">STATEMENT</span></small></a>
-  <nav><a href="https://anthropocene-redesign.vercel.app/exhibition/experiment" target="_blank" rel="noopener"><span class="ko">작품 입장 ↗</span><span class="en">ENTER ON A PHONE ↗</span></a><a href="https://anthropocene-redesign.vercel.app/exhibition/global" target="_blank" rel="noopener"><span class="ko">벽 ↗</span><span class="en">THE WALL ↗</span></a><a href="gallery.html"><span class="ko">갤러리</span><span class="en">GALLERY</span></a><a href="index.html"><span class="ko">발표</span><span class="en">PRESENTATION</span></a><span class="lang" role="group" aria-label="Language"><button type="button" data-l="ko" aria-pressed="false">KR</button><button type="button" data-l="en" aria-pressed="false">EN</button></span></nav>
+  <a class="t" href="home.html">HOMO INVENTUS<small><span class="ko">참여형 미디어아트 설치 · 2026</span><span class="en">PARTICIPATORY MEDIA ART INSTALLATION · 2026</span></small></a>
+  <nav><a href="https://anthropocene-redesign.vercel.app/exhibition/global" target="_blank" rel="noopener"><span class="ko">벽 ↗</span><span class="en">THE WALL ↗</span></a><a href="gallery.html"><span class="ko">갤러리</span><span class="en">GALLERY</span></a><a href="index.html"><span class="ko">발표</span><span class="en">PRESENTATION</span></a><span class="lang" role="group" aria-label="Language"><button type="button" data-l="ko" aria-pressed="false">KR</button><button type="button" data-l="en" aria-pressed="false">EN</button></span></nav>
 </header>
 <main>
-  <div class="hero">
-    <h1><span class="ko">시대는 상상되는 한편 해석된다</span><span class="en">An epoch, imagined and interpreted</span></h1>
-    <p class="by"><span class="ko">박하연 20220875 · 인류세 인문학 기말과제 · KAIST ID40009 GRADUATION DESIGN STUDIO · 2026-12-06</span><span class="en">HAYEON PARK 20220875 · ANTHROPOCENE HUMANITIES, FINAL PROJECT · KAIST ID40009 GRADUATION DESIGN STUDIO · 2026-12-06</span></p>
-  </div>
   <canvas id="edge" height="40" aria-hidden="true"></canvas>
+  <section class="hero2">
+    <video class="hv" muted loop playsinline autoplay preload="metadata" poster="assets/shot4.jpg?v=3" aria-label="The wall: one crowd under the work's own rules, recorded from the work"><source media="(max-width:760px)" src="assets/shot4-phone.mp4" type="video/mp4"><source src="assets/shot4.mp4?v=3" type="video/mp4"></video>
+    <div class="hb">
+      <h1>발견된 인류<em>Homo inventus</em></h1>
+      <div class="hl">
+        <p class="ko">미래의 고고학자들이 멸망한 인류를 발굴 중입니다.<br>현재의 당신은 무엇을 남기시겠습니까?</p>
+        <p class="en">Future archaeologists are excavating extinct humanity.<br>You, in the present: what will you leave?</p>
+        <a class="enter" href="https://anthropocene-redesign.vercel.app/exhibition/experiment" target="_blank" rel="noopener"><span class="ko">작품 입장 ↗</span><span class="en">ENTER THE WORK ↗</span></a>
+      </div>
+    </div>
+  </section>
   <div class="listbar"><span><span class="ko">↑ ↓ 고르기 · ENTER 열기 · 또는 누르기</span><span class="en">↑ ↓ SELECT · ENTER OPEN · OR CLICK / TAP</span></span><button type="button" id="allrows" aria-pressed="false"><span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span></button></div>
   <section class="row" id="work">
-    <button type="button" class="rh" aria-expanded="false"><i>01</i><span class="rt"><span class="ko">작품</span><span class="en">The work</span></span><span class="ro" aria-hidden="true"><span class="ko">The work</span><span class="en">작품</span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>01</i><span class="rtw"><span class="rt"><span class="ko">작품</span><span class="en">The work</span></span><span class="rd"><span class="ko">한 번의 삶과 벽</span><span class="en">one life and the wall</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="5"><div class="dfw"><iframe title="From the talk ④" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=5" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="5"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=5" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">〈발견된 인류〉는 우리 시대를 미래에 발굴될 지층으로 놓고, 한 사람의 짧은 삶이 그 지층의 일부가 되는 과정을 겪게 하는 인터랙티브 미디어 설치 작품이다. 이 글은 작품이 인류세 논쟁에서 어떤 자리에 서는지 밝히고, 작품의 규칙이 기대는 문헌을 함께 싣는다.</p>
   <p class="lead en"><i>Homo inventus</i> (발견된 인류, “discovered humanity”) is an interactive media installation that sets our age as strata a future will excavate, and lets one person live through a short life becoming part of them. This statement sets out where the work stands in the Anthropocene debate, and gives the literature its rules lean on.</p>
@@ -214,7 +265,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
     <li><b>Being found.</b> When a future excavator comes near, “The future is gazing at you…”; closer still, “The future has found your life.” — and what the future will see appears around the visitor for a moment, then blows away.</li>
     <li><b>The end.</b> When a life ends, the visitor gets a specimen card in the voice of someone recording a specimen. At the gallery the card can be printed and taken away.</li>
   </ol>
-  <figure class="deckfig" data-step="7"><div class="dfw"><iframe title="From the talk ⑥" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=7" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="7"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=7" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
   <h3><span class="ko">벽</span><span class="en">The wall</span></h3>
   <p class="ko">벽은 큰 세로 화면 하나에 서 있는 시공간의 기둥이다. 아래로 갈수록 과거이고, 맨 위가 현재다. 여럿이 한자리에 머문 곳에는 건물이 오르고, 여럿이 거듭 지난 곳에는 길이 나고, 덮인 땅의 빗물은 배관으로 흘러가고, 사람이 떠난 곳에는 식생이 돌아온다. 지어진 부재는 지어진 때부터 저마다 시간을 세며 깎이고, 한 덩어리로 엉기고, 화석이 되었다가 마침내 사라진다. 지금 살고 있는 관객은 한 사람마다 벽에 빛기둥 하나로 나타나고, 이 빛기둥은 기둥 꼭대기를 넘어 미래의 땅까지 이어진다.</p>
   <p class="en">The wall is a column of spacetime standing on one large portrait screen: the past below, the present at the top. Where several people stay together a building rises; where several pass again and again a path forms; the rain on sealed ground runs into pipes; where people leave, vegetation returns. Each built part ages on its own clock: it erodes, fuses into one mass, becomes a fossil and finally leaves. Every visitor alive at the moment stands on the wall as a column of light, reaching above the top of the block to the ground of the future.</p>
@@ -225,10 +276,8 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   </div>
   </section>
   <section class="row" id="start">
-    <button type="button" class="rh" aria-expanded="false"><i>02</i><span class="rt"><span class="ko">출발점: 2024년 부결과 세 질문</span><span class="en">The starting point: the 2024 vote and three questions</span></span><span class="ro" aria-hidden="true"><span class="ko">The vote · three questions</span><span class="en">부결 · 세 질문</span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>02</i><span class="rtw"><span class="rt"><span class="ko">질문</span><span class="en">The questions</span></span><span class="rd"><span class="ko">2024년 부결과 세 질문</span><span class="en">the 2024 vote and three questions</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="1"><div class="dfw"><iframe title="From the talk ①" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=1" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
-
   <p class="lead ko">2024년 3월, 인류세를 공식 지질 시대로 정하자는 제안이 부결되었다. 부결 뒤에도 인류세는 비공식 용어로 계속 쓰이고, 개념과 지층 기록 사이의 틈이 그대로 남았다. 이 작품은 그 틈에서 시작한다.</p>
   <p class="lead en">In March 2024 the proposal to make the Anthropocene a formal geological epoch was voted down. The term goes on being used informally, and the gap between the concept and its record in the strata remains. The work begins in that gap.</p>
 
@@ -256,6 +305,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
     <dt>2024</dt><dd>On 4 March the SQS vote <b>rejects</b> the proposal. On 20 March the International Union of Geological Sciences (IUGS) approves the decision; it is final.</dd>
   </dl>
 
+  <div class="duo"><div class="duo-t">
   <h3 id="gssp"><span class="ko">골든 스파이크 · GSSP</span><span class="en">The golden spike · GSSP</span></h3>
   <p class="ko"><b>국제 경계 층형 단면과 지점(GSSP)</b>은 한 지질 시대 단위의 바닥을 정하는 단 하나의 기준 암석 단면과 그 안의 한 점이다. 그 자리에 황동이나 금색 못을 박는 관행에서 ‘골든 스파이크’라는 이름이 나왔다. 경계는 지구 곳곳의 지층에서 같은 순간으로 알아볼 수 있는 표지여야 한다. 동위원소 비율, 어떤 화석의 첫 출현, 낙진 같은 것이다. 지금 시대인 홀로세의 골든 스파이크는 그린란드 NGRIP 빙하 코어 속, 11,700년 전 기온이 급격히 오른 지점에 있다(Walker et al. 2009).</p>
   <p class="en"><b>Global Boundary Stratotype Section and Point</b>: the single reference section of rock, and the point in it, that defines the base of a geological time unit. The practice of marking the spot with a brass or gold-coloured spike gave it the name. The boundary must be a marker that can be recognised at the same moment in strata all over the planet — an isotope ratio, the first appearance of a fossil, fallout. The golden spike of our own epoch, the Holocene, sits in the NGRIP ice core from Greenland, at the abrupt warming 11,700 years ago (Walker et al. 2009).</p>
@@ -267,14 +317,21 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <h3 id="vote"><span class="ko">2024년 3월의 결정</span><span class="en">The decision of March 2024</span></h3>
   <p class="ko">2024년 3월 4일 마감된 SQS 표결에서 인류세 제안은 <b>반대 12, 찬성 4, 기권 2</b>(기권 3이라는 보도도 있다)로 부결되었다. 통과하려면 찬성 60 %가 필요했다. 소위원회와 작업 그룹을 함께 이끈 얀 잘라시에비치와 부위원장 마틴 헤드는 절차 위반을 주장하며 재검토를 요청했다. 3월 20일 IUGS는 표결이 유효하며 부결이 최종이라고 밝혔다. 보도에 따르면 부결된 제안은 10년 동안 다시 낼 수 없다.</p>
   <p class="en">In the SQS vote that closed on 4 March 2024 the Anthropocene proposal was rejected, <b>12 against, 4 in favour, 2 abstentions</b> (some reports say three). Passing needed 60 % in favour. Jan Zalasiewicz, chair of both the subcommission and the working group, and vice-chair Martin Head alleged breaches of procedure and asked for a review; on 20 March the IUGS stated that the vote was valid and the rejection final. By press accounts, a rejected proposal cannot be resubmitted for ten years.</p>
-  <div class="vote" aria-label="4 for, 12 against"><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="votebig" id="g-vote" role="img" aria-label="4 for, 12 against"><div class="num"><b>0</b><span>:</span><b>0</b></div><div class="vr"><div class="sq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="vl"><span><span class="ko">찬성</span><span class="en">FOR</span></span><span><span class="ko">반대</span><span class="en">AGAINST</span></span></div></div></div>
   <p class="ko"><b>반대한 이유</b>는 언론에 인용된 위원들의 말로 보면 두 가지다. 인간이 지구를 바꿔 온 역사는 농업과 산업혁명까지 거슬러 올라갈 만큼 길고, 장소마다 시작된 때가 다르다. 그래서 1952년이라는 선 하나로는 그 역사를 제대로 자를 수 없다. 또 사람의 한평생보다 짧은 70년을 지질 시대의 단위로 삼기는 어색하다.</p>
   <p class="en"><b>The reasons given against</b> (summarising members quoted in the press): the history of human change to the Earth is far longer — agriculture, the industrial revolution — and began at different times in different places (it is diachronous), so a single line at 1952 cuts that history wrongly; and seventy years, shorter than a human life, sits awkwardly as a unit of geological time.</p>
   <p class="ko"><b>IUGS는 성명을 이렇게 맺었다.</b> 그래도 과학자, 정치인, 경제학자, 대중은 이 말을 계속 쓸 것이고, 인류세는 “인간이 지구 시스템에 미친 영향을 가리키는 매우 귀중한 말”로 남을 것이다.</p>
   <p class="en"><b>The IUGS statement's conclusion</b>: the term will nevertheless go on being used by scientists, politicians, economists and the public, and will remain “an invaluable descriptor of human impact on the Earth system”.</p>
   <div class="quote">“We are in the Anthropocene, irrespective of a line on the time scale.”<small><span class="ko">프랜신 매카시(브록 대학교, 크로퍼드 호수 연구 책임). 『뉴욕 타임스』 2024년 3월 5일 보도.</span><span class="en">Francine McCarthy (Brock University, lead of the Crawford Lake research), as reported by The New York Times, 5 March 2024</span></small></div>
-  <div class="fig"><div id="fig-crawford"></div><div class="tip"><span class="ko">왼쪽: 크로퍼드 호수의 호상점토 코어. 한 해에 한 쌍씩 쌓이고, 짙은 띠가 골든 스파이크로 제안된 1952년 플루토늄 정점이다. 오른쪽: 스파이크가 갖춰야 할 조건과 SQS의 표결.</span><span class="en">Left: the varved core of Crawford Lake, Ontario — one couplet a year; the dark band is the 1952 plutonium peak proposed as the golden spike. Right: what a spike must satisfy, and the vote of the Subcommission on Quaternary Stratigraphy.</span></div></div>
 
+  </div>
+  <aside class="duo-g" aria-hidden="true"><div class="strata" id="g-strata">
+    <span class="lab"><span class="ko">현재</span><span class="en">NOW</span></span>
+    <div class="col"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><div class="spike"><b>1952 · Pu</b><em><span class="ko">부결</span><span class="en">REJECTED</span></em></div></div>
+    <span class="lab"><span class="ko">홀로세</span><span class="en">HOLOCENE</span></span>
+    <p class="capg"><span class="ko">골든 스파이크: 암석 속의 표지 하나, 전 세계에서 같은 순간.</span><span class="en">A golden spike: one marker in the rock, found worldwide at the same moment.</span></p>
+  </div></aside>
+  </div>
   <h3 id="questions"><span class="ko">틈에 남은 세 질문: 해석된 시대</span><span class="en">Three questions left in the gap: an interpreted epoch</span></h3>
   <p class="ko">인류의 흔적은 어디에나 있지만, 어느 한 물질의 한 지점에 못 박히지는 못했다. 이 작품은 그 틈에 남은 세 질문에서 시작한다.</p>
   <ol class="qs ko">
@@ -296,10 +353,17 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
 
   </div>
   </section>
-  <section class="row" id="object">
-    <button type="button" class="rh" aria-expanded="false"><i>03</i><span class="rt"><span class="ko">객체가 된 인류: 미래의 시선과 제목</span><span class="en">Humanity as an object: the gaze from the future, and the title</span></span><span class="ro" aria-hidden="true"><span class="ko">Humanity as an object</span><span class="en">객체가 된 인류</span></span><b class="pm" aria-hidden="true"></b></button>
+  <section class="row" id="essay">
+    <button type="button" class="rh" aria-expanded="false"><i>03</i><span class="rtw"><span class="rt"><span class="ko">글</span><span class="en">The statement</span></span><span class="rd"><span class="ko">시대는 상상되는 한편 해석된다</span><span class="en">An epoch, imagined and interpreted</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="2"><div class="dfw"><iframe title="From the talk ①′" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=2" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <div class="essayhead"><h2 class="et"><span class="ko">시대는 상상되는 한편 해석된다</span><span class="en">An epoch, imagined and interpreted</span></h2>
+  <p class="by"><span class="ko">박하연 20220875 · 인류세 인문학 기말과제 작품설명 · 2026-12-06</span><span class="en">HAYEON PARK 20220875 · ANTHROPOCENE HUMANITIES, FINAL PROJECT STATEMENT · 2026-12-06</span></p>
+  <p class="lead ko">〈발견된 인류〉가 인류세 논쟁에서 어디에 서는지를 다섯 장으로 밝힌다. 출발점은 위 「질문」 줄의 2024년 부결과 세 질문이다.</p>
+  <p class="lead en">Where <i>Homo inventus</i> stands in the Anthropocene debate, in five chapters. It starts from the 2024 vote and the three questions in the row above.</p></div>
+  <section class="row sub chap" id="object">
+    <button type="button" class="rh" aria-expanded="false"><i>1</i><span class="rtw"><span class="rt"><span class="ko">객체가 된 인류: 미래의 시선과 제목</span><span class="en">Humanity as an object: the gaze from the future, and the title</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <div class="rb">
+  <figure class="deckfig" data-step="2"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=2" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">이 작품의 의의는 인류를 스스로를 설명하는 주체가 아니라 미래에 발견될 한 종으로 놓고, 그 시선을 자기 삶 안에서 겪게 한다는 데 있다.</p>
   <p class="lead en">The work sets humanity not as the subject that explains itself but as one species to be found in the future, and lets a visitor meet that gaze inside a life of their own.</p>
@@ -314,10 +378,10 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
 
   </div>
   </section>
-  <section class="row" id="trace">
-    <button type="button" class="rh" aria-expanded="false"><i>04</i><span class="rt"><span class="ko">인류의 생흔화석과 도시 인류라는 개체군</span><span class="en">Humanity's trace fossil, and urban humanity as a population</span></span><span class="ro" aria-hidden="true"><span class="ko">Trace fossils</span><span class="en">생흔화석</span></span><b class="pm" aria-hidden="true"></b></button>
+  <section class="row sub chap" id="trace">
+    <button type="button" class="rh" aria-expanded="false"><i>2</i><span class="rtw"><span class="rt"><span class="ko">인류의 생흔화석과 도시 인류라는 개체군</span><span class="en">Humanity's trace fossil, and urban humanity as a population</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="3"><div class="dfw"><iframe title="From the talk ②" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=3" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="3"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=3" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">고생물학의 <b>생흔화석</b>은 몸이 아니라 동물이 거듭한 행동의 자취다. 발자국과 굴은 누구의 몸이었는지보다 그 동물이 어떻게 살았는지를 말해 준다. 이 작품은 같은 방식으로 인류를 읽는다. 남는 것은 개인의 이름이나 업적이 아니라, 살아가며 반복한 일이다.</p>
   <p class="lead en">In palaeontology a <b>trace fossil</b> keeps not the body but what an animal kept doing. Footprints and burrows say less about whose body it was than about how the animal lived. The work reads humanity in the same way: what remains is not a person's name or achievements but what they repeated in living.</p>
@@ -329,7 +393,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <p class="ko">자일라허는 이어서(1964, 1967) 흔적들이 늘 <b>비슷한 조합</b>으로 함께 나타나고, 그 조합이 환경, 특히 물의 깊이와 물살의 세기와 바닥의 성질에 따라 달라진다는 것을 밝혔다. 세로로 뚫린 거주관(<i>Skolithos</i>)은 움직이는 해안 모래를, 가로로 기고 먹은 자국(<i>Cruziana</i>)은 대륙붕을, 접힌 섭식 구조(<i>Zoophycos</i>)는 더 조용하고 깊은 물을, 구불구불한 풀 뜯은 자국(<i>Nereites</i>)은 심해저를 가리킨다. 이런 조합을 찾은 지질학자는 몸 화석이 하나도 없어도 그곳이 어떤 곳이었는지 말할 수 있다. 벽도 이렇게 읽을 수 있다. 한 구역에 섞인 건물과 길과 배관은, 그만한 밀도로 모여 사는 삶이 남긴 생흔상이다.</p>
   <p class="en">Seilacher's second move (1964, 1967) was to notice that traces come in <b>recurring assemblages</b> tied to the environment — above all to water depth, energy and substrate. Vertical dwelling tubes (<i>Skolithos</i>) mark the shifting sands of a shoreface; horizontal crawling and feeding traces (<i>Cruziana</i>) the shelf; folded feeding structures (<i>Zoophycos</i>) quieter, deeper water; and meandering grazing trails (<i>Nereites</i>) the deep-sea floor. A geologist who finds the assemblage can say what kind of place it was without a single body. On the wall the same reading is possible: the mix of buildings, paths and pipes in a quarter is the ichnofacies of living together at that density.</p>
   <div class="fig dark"><svg id="fig-facies" viewBox="0 0 820 300" role="img" aria-label="Seilacher's ichnofacies from the shore to the deep sea"></svg><div class="tip"><span class="ko">자일라허 1967, 「생흔화석의 수심」. 대표 흔적의 이름을 딴 고전적인 해양 생흔상 네 가지를 해안에서 심해까지 늘어놓았다.</span><span class="en">Seilacher 1967, Bathymetry of trace fossils: the four classic marine ichnofacies, named after a type trace, arranged from the shore to the abyss.</span></div></div>
-  <figure class="deckfig" data-step="4"><div class="dfw"><iframe title="From the talk ③" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=4" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="4"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=4" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
   <h3><span class="ko">도시 인류라는 개체군</span><span class="en">Urban humanity as a population</span></h3>
   <p class="ko">작품에서 화석이 되는 것은 인류 일반이 아니라 도시에 사는 개체군의 습성이다. 이들은 모여서 짓고, 같은 경로를 반복해 걷고, 땅을 덮어 물을 배관으로 보내고, 떠난 자리를 식생에 내준다. 건물과 길과 배관의 조합은, 고생물학이 흔적의 조합으로 서식 환경을 읽는 방식(Seilacher 1967)으로 읽을 수 있다. 앞선 사람이 남긴 길과 건물은 다음 사람의 조건이 되므로, 이 개체군은 자기가 바꾼 환경을 물려받으며 산다(Odling-Smee et al. 2003).</p>
   <p class="en">What becomes a fossil in the work is not humanity in general but the habits of a population that lives in cities. They gather and build, walk the same routes again and again, seal the ground and send the water into pipes, and give the places they leave to vegetation. The mix of buildings, paths and pipes can be read the way palaeontology reads a habitat from an assemblage of traces (Seilacher 1967). The paths and buildings one person leaves become the next person's conditions, so this population lives by inheriting the environment it has changed (Odling-Smee et al. 2003).</p>
@@ -347,10 +411,10 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
 
   </div>
   </section>
-  <section class="row" id="hyper">
-    <button type="button" class="rh" aria-expanded="false"><i>05</i><span class="rt"><span class="ko">규모의 문제: 발견되는 입장과 행위하는 입장</span><span class="en">The problem of scale: being found and acting, at once</span></span><span class="ro" aria-hidden="true"><span class="ko">Scale</span><span class="en">규모</span></span><b class="pm" aria-hidden="true"></b></button>
+  <section class="row sub chap" id="hyper">
+    <button type="button" class="rh" aria-expanded="false"><i>3</i><span class="rtw"><span class="rt"><span class="ko">규모의 문제: 발견되는 입장과 행위하는 입장</span><span class="en">The problem of scale: being found and acting, at once</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="6"><div class="dfw"><iframe title="From the talk ⑤" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=6" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="6"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=6" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">관객은 자기 화면 안에서 고르고 행위하지만, 같은 순간 벽에서 그 행위는 이미 발견될 흔적이 되어 있다. 관객은 자기 삶을 사는 동시에 그 삶이 발굴되는 쪽에 선다.</p>
   <p class="lead en">Inside their own screen the visitor chooses and acts; at the same moment, on the wall, that act is already a trace waiting to be found. The visitor lives a life and, at once, stands where that life is excavated.</p>
@@ -385,10 +449,10 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
 
   </div>
   </section>
-  <section class="row" id="nature">
-    <button type="button" class="rh" aria-expanded="false"><i>06</i><span class="rt"><span class="ko">기록 속에서 사라지는 인간과 자연의 구분</span><span class="en">The line between human and nature, lost in the record</span></span><span class="ro" aria-hidden="true"><span class="ko">Human and nature</span><span class="en">인간과 자연</span></span><b class="pm" aria-hidden="true"></b></button>
+  <section class="row sub chap" id="nature">
+    <button type="button" class="rh" aria-expanded="false"><i>4</i><span class="rtw"><span class="rt"><span class="ko">기록 속에서 사라지는 인간과 자연의 구분</span><span class="en">The line between human and nature, lost in the record</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="10"><div class="dfw"><iframe title="From the talk ⑦" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=10" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="10"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=10" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">작품의 맨 위, 현재는 인간의 흔적을 무채색으로, 식생만 색으로 그린다. 우리가 보통 세계를 나누는 방식을 따른 것이다. 시간이 지나면 이 구분은 흐려진다.</p>
   <p class="lead en">At the top, the present, the work draws human traces in greyscale and only vegetation in colour, following the way we usually divide the world. With time the division blurs.</p>
@@ -399,8 +463,8 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
 
   </div>
   </section>
-  <section class="row" id="limits">
-    <button type="button" class="rh" aria-expanded="false"><i>07</i><span class="rt"><span class="ko">한계: 이 작품의 ‘인류’는 누구인가</span><span class="en">Limits: whose humanity is this?</span></span><span class="ro" aria-hidden="true"><span class="ko">Limits</span><span class="en">한계</span></span><b class="pm" aria-hidden="true"></b></button>
+  <section class="row sub chap" id="limits">
+    <button type="button" class="rh" aria-expanded="false"><i>5</i><span class="rtw"><span class="rt"><span class="ko">한계: 이 작품의 ‘인류’는 누구인가</span><span class="en">Limits: whose humanity is this?</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
   <p class="lead ko">작품은 도시 인류라는 개체군을 다루지만, 그 안의 모든 관객에게 같은 규칙을 적용해 하나의 주어로 쓴다. 이 묶음이 무엇을 가리는지가 이 작품의 한계다.</p>
   <p class="lead en">The work deals with a population, urban humanity, but applies the same rules to every visitor in it and writes them as one subject. What that grouping hides is the work's limit.</p>
@@ -419,8 +483,10 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <p class="en">The work does not solve this limit. It leaves two things: the personal screen and the specimen card record what one person's life did, as it was; and the wall shows the whole into which that life is mixed. Bringing into the rules the difference between who builds and who is pushed out is the question this work leaves for what comes next.</p>
   </div>
   </section>
+</div>
+  </section>
   <section class="row" id="rules">
-    <button type="button" class="rh" aria-expanded="false"><i>08</i><span class="rt"><span class="ko">작품의 규칙과 근거</span><span class="en">The rules of the work and their grounds</span></span><span class="ro" aria-hidden="true"><span class="ko">Rules</span><span class="en">규칙</span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>04</i><span class="rtw"><span class="rt"><span class="ko">규칙</span><span class="en">The rules</span></span><span class="rd"><span class="ko">작품이 움직이는 방식</span><span class="en">how the work runs</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
   <p class="ko">규칙마다 한 줄로 적고, 그 규칙이 기대는 분야를 함께 달았다. 값은 코드의 기본값이고, 작가가 전시 중에 조정한다(2026년 12월 초 기준).</p>
   <p class="en">One line per rule, and the field it leans on. Values are the code's defaults; the artist tunes them during the show (as of early December 2026).</p>
@@ -457,15 +523,8 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
 
   </div>
   </section>
-  <section class="row" id="mindmap">
-    <button type="button" class="rh" aria-expanded="false"><i>A</i><span class="rt"><span class="ko">마인드맵</span><span class="en">Mind map</span></span><span class="ro" aria-hidden="true"><span class="ko">Mind map</span><span class="en">마인드맵</span></span><b class="pm" aria-hidden="true"></b></button>
-    <div class="rb">
-  <div id="mapwrap"><div id="map"><svg id="mm" viewBox="0 0 1600 1000" role="img" aria-label="Mind map of the work's rules and the literature behind them"></svg><div class="tip"><span class="ko">바퀴 모양 지도. 가운데에 작품이 있고, 분야마다 한 칸, 문헌마다 바큇살이 하나씩 있다. 분야에 마우스를 올리면 칸이 열리고, 문헌을 누르면 그 항목으로 간다.</span><span class="en">A wheel: the work in the middle, a field per sector, a work per spoke. Hover a field and its sector opens; click a work to go to its entry.</span></div></div></div>
-
-  </div>
-  </section>
   <section class="row" id="sound">
-    <button type="button" class="rh" aria-expanded="false"><i>B</i><span class="rt"><span class="ko">소리</span><span class="en">Sound</span></span><span class="ro" aria-hidden="true"><span class="ko">Sound</span><span class="en">소리</span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>05</i><span class="rtw"><span class="rt"><span class="ko">소리</span><span class="en">Sound</span></span><span class="rd"><span class="ko">브라우저가 만드는 소리</span><span class="en">made in the browser</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
   <p class="ko">소리는 브라우저가 만든다. 녹음 파일은 쓰지 않는다. 관객의 휴대폰이나 노트북에서 Web Audio 엔진이 벽과 같은 사건 기록을 읽어 연주하고, 작가가 NoiseCraft로 만든 패치가 숨은 페이지에서 두 번째 악기로 함께 돈다. 이름은 그 삶의 멜로디이고, 곁에 누가 머물러 묻고 답하면 두 멜로디가 대위로 얽힌다. 함께 지으면 합주가 되고, 미래가 지나가면 몽상 같은 소리가 겹친다. 벽이 있는 방의 스피커는 같은 기록을 전체의 규모에서 소리로 바꾼다. Google Magenta의 기계학습 변주는 연결만 해 두고 꺼 두었다.</p>
   <p class="en">The sound is made by the browser; no recordings are used. On the visitor's phone or laptop a Web Audio engine plays from the same event record as the wall, and the artist's NoiseCraft patch runs alongside as a second instrument in a hidden page. A name is the melody of a life; when someone stays near and a question is answered, two melodies weave into counterpoint. Building together becomes an ensemble, and when the future passes, a daydream-like sound joins. The speakers in the wall's room read the same record at the scale of the whole. Google Magenta's machine-learned variation is wired in and switched off.</p>
@@ -488,18 +547,23 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   </div>
   </section>
   <section class="row" id="lit">
-    <button type="button" class="rh" aria-expanded="false"><i>C</i><span class="rt"><span class="ko">문헌</span><span class="en">Literature</span></span><span class="ro" aria-hidden="true"><span class="ko">Literature</span><span class="en">문헌</span></span><b class="pm" aria-hidden="true"></b></button>
+    <button type="button" class="rh" aria-expanded="false"><i>06</i><span class="rtw"><span class="rt"><span class="ko">문헌</span><span class="en">Literature</span></span><span class="rd"><span class="ko">74편 · 마인드맵 · 보도</span><span class="en">74 works · mind map · press</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
   <p class="note ko">서지 정보(저자, 연도, 학술지, DOI)는 검색과 DOI로 확인했다. 문헌 요약은 초록과 2차 문헌을 바탕으로 썼다. 작품의 수치(문턱, 반경, 비율)는 작가가 정한 것이며 문헌이 정한 값이 아니다.</p>
   <p class="note en">Bibliographic data (authors, year, journal, DOI) were checked by search and DOI; the summaries of the literature are written from abstracts and secondary sources. The work's numbers (thresholds, radii, ratios) are the artist's choices, not values the literature fixes.</p>
   <p class="note ko">각 항목의 서지 정보는 원어 그대로 두었다. ‘상속과 통계’ 갈래의 문헌은 10월 판 상속 규칙(폴리아 항아리)의 근거였다. 이 규칙은 지금 꺼져 있다.</p>
   <p class="note en">Citations are kept in their original language. The literature under Inheritance · statistics grounded the October version's inheritance rule (a Pólya urn), which is now switched off.</p>
-  <div id="entries"></div>
+    <section class="row sub" id="mindmap">
+    <button type="button" class="rh" aria-expanded="false"><i></i><span class="rtw"><span class="rt"><span class="ko">마인드맵</span><span class="en">Mind map</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <div class="rb">
+  <div id="mapwrap"><div id="map"><svg id="mm" viewBox="0 0 1600 1000" role="img" aria-label="Mind map of the work's rules and the literature behind them"></svg><div class="tip"><span class="ko">바퀴 모양 지도. 가운데에 작품이 있고, 분야마다 한 칸, 문헌마다 바큇살이 하나씩 있다. 분야에 마우스를 올리면 칸이 열리고, 문헌을 누르면 그 항목으로 간다.</span><span class="en">A wheel: the work in the middle, a field per sector, a work per spoke. Hover a field and its sector opens; click a work to go to its entry.</span></div></div></div>
 
   </div>
   </section>
-  <section class="row" id="press">
-    <button type="button" class="rh" aria-expanded="false"><i>D</i><span class="rt"><span class="ko">보도·링크</span><span class="en">Press &amp; links</span></span><span class="ro" aria-hidden="true"><span class="ko">Press & links</span><span class="en">보도 · 링크</span></span><b class="pm" aria-hidden="true"></b></button>
+<div id="entries"></div>
+
+    <section class="row sub" id="press">
+    <button type="button" class="rh" aria-expanded="false"><i></i><span class="rtw"><span class="rt"><span class="ko">보도·링크</span><span class="en">Press &amp; links</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
   <ul class="links-list">
     <li><a href="https://www.nytimes.com/2024/03/05/climate/anthropocene-epoch-vote-rejected.html">Are We in the ‘Anthropocene,’ the Human Age? Nope, Scientists Say.</a><small>The New York Times · Raymond Zhong · 2024-03-05 — the first report of the vote, with McCarthy's quote</small></li>
@@ -517,6 +581,20 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   </ul>
 
   </div>
+  </section>
+</div>
+  </section>
+  <section class="row" id="info">
+    <button type="button" class="rh" aria-expanded="false"><i>07</i><span class="rtw"><span class="rt"><span class="ko">정보</span><span class="en">Credits</span></span><span class="rd"><span class="ko">만든 사람</span><span class="en">who made it</span></span></span><b class="pm" aria-hidden="true"></b></button>
+    <div class="rb">
+  <div class="cover">
+    <div><b><span class="ko">작품</span><span class="en">WORK</span></b>〈발견된 인류〉 <i>Homo inventus</i>, 2026<br><span class="ko">참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향</span><span class="en">participatory media art installation · real-time web · 3D · spatial sound</span></div>
+    <div><b><span class="ko">작가</span><span class="en">ARTIST</span></b><span class="ko">박하연 (20220875)</span><span class="en">Hayeon Park (20220875)</span><br><span class="ko">지도 강이연</span><span class="en">supervised by Yiyun Kang</span></div>
+    <div><b><span class="ko">소속</span><span class="en">AT</span></b>KAIST · ID40009 Graduation Design Studio</div>
+    <div><b><span class="ko">이 페이지의 글</span><span class="en">THE STATEMENT HERE</span></b><span class="ko">인류세 인문학 기말과제 작품설명 · 2026-12-06 기준</span><span class="en">Anthropocene Humanities, final project statement · as of 2026-12-06</span></div>
+    <div><b><span class="ko">더 보기</span><span class="en">MORE</span></b><a href="index.html"><span class="ko">졸업심사 발표</span><span class="en">the graduation talk</span></a> · <a href="gallery.html"><span class="ko">렌더 갤러리</span><span class="en">gallery of renders</span></a></div>
+  </div>
+</div>
   </section>
   <footer><span>Homo inventus — 발견된 인류 · <span class="ko">박하연</span><span class="en">Hayeon Park</span> · ID40009 Graduation Design Studio · KAIST 2026</span><span><a href="index.html"><span class="ko">발표</span><span class="en">Presentation</span></a> · <a href="gallery.html"><span class="ko">갤러리</span><span class="en">Gallery</span></a> · <a href="https://anthropocene-redesign.vercel.app/exhibition/experiment" target="_blank" rel="noopener"><span class="ko">작품 입장 ↗</span><span class="en">Enter the work ↗</span></a></span></footer>
 </main>
@@ -944,14 +1022,14 @@ if(edge){ const ex=edge.getContext("2d"), hash=(x,y)=>{let h=(x*374761393+y*6682
   let tick=0; drawEdge(tick); setInterval(()=>drawEdge(++tick),500); addEventListener("resize",()=>drawEdge(tick)); }
 const tops=[...document.querySelectorAll("main > .row")], allBtn=document.getElementById("allrows");
 function setOpen(r,on){ if(r.classList.contains("open")===on)return; r.classList.toggle("open",on); r.querySelector(":scope > .rh").setAttribute("aria-expanded",String(on));
-  if(!on) r.querySelectorAll(".deckfig").forEach(stop); else requestAnimationFrame(watch);
+  if(!on) r.querySelectorAll(".deckfig").forEach(stop); requestAnimationFrame(()=>later());
   if(allBtn) allBtn.setAttribute("aria-pressed",String(tops.every(x=>x.classList.contains("open")))); label(); }
 function label(){ if(!allBtn)return; const all=allBtn.getAttribute("aria-pressed")==="true"; allBtn.innerHTML=all?'<span class="ko">모두 접기</span><span class="en">CLOSE ALL</span>':'<span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span>'; }
 document.addEventListener("click",e=>{ const h=e.target.closest(".rh"); if(h){ const r=h.parentElement, on=!r.classList.contains("open"); setOpen(r,on);
     if(on&&r.parentElement.tagName==="MAIN"){ const y=r.getBoundingClientRect().top; if(y<0||y>innerHeight*0.6) r.scrollIntoView({block:"start"}); } return; }
   const rp=e.target.closest(".replay"); if(rp){ const f=rp.closest(".deckfig"); stop(f); play(f); return; }
   const a=e.target.closest('a[href^="#"]'); if(a){ const id=decodeURIComponent(a.getAttribute("href").slice(1)); if(id&&document.getElementById(id)){ e.preventDefault(); history.replaceState(null,"","#"+id); reveal(id); } } });
-if(allBtn) allBtn.addEventListener("click",()=>{ const on=allBtn.getAttribute("aria-pressed")!=="true"; tops.forEach(r=>setOpen(r,on)); });
+if(allBtn) allBtn.addEventListener("click",()=>{ const on=allBtn.getAttribute("aria-pressed")!=="true"; document.querySelectorAll(".row").forEach(r=>setOpen(r,on)); });
 // ↑ ↓ walk the rows that can be seen, Enter opens (a button's own), Esc closes the row one is in
 const heads=()=>[...document.querySelectorAll(".rh")].filter(h=>h.offsetParent!==null&&getComputedStyle(h).visibility!=="hidden");
 addEventListener("keydown",e=>{ if(e.metaKey||e.ctrlKey||e.altKey)return; const t=e.target; if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
@@ -976,7 +1054,22 @@ const figs=[...document.querySelectorAll(".deckfig")];
 function watch(){ const vh=innerHeight; for(const f of figs){ const r=f.querySelector(".dfw").getBoundingClientRect(); const shown=f.closest(".rb")&&![...parents(f)].some(x=>!x.classList.contains("open"));
     const vis=shown&&r.height>0&&r.top<vh*0.75&&r.bottom>vh*0.25; if(vis)play(f); else stop(f); if(f.dataset.on)fit(f); } }
 function* parents(f){ let p=f.closest(".row"); while(p){ yield p; p=p.parentElement.closest(".row"); } }
-let q=false; const later=()=>{ if(q)return; q=true; requestAnimationFrame(()=>{q=false; watch();}); };
+// 질문's graphics, as elements of the page. They arrive in steps on a beat (no fades), and start again when they come back.
+const BEAT=190;
+// (the strata column beside the text: it stacks from the bottom; the 1952 line is drawn once the text reaches Crawford
+//  Lake, and is marked rejected once it reaches the vote)
+const S=document.getElementById("g-strata"), Sb=S?[...S.querySelectorAll(".col i")]:[], Sm=["crawford","vote"].map(id=>document.getElementById(id)); let sN=0, sT=null;
+function strata(){ if(!S)return; const r=S.getBoundingClientRect(), vis=shownIn(S)&&r.bottom>0&&r.top<innerHeight;
+  if(!vis){ clearInterval(sT); sT=null; sN=0; Sb.forEach(b=>b.classList.remove("on")); S.classList.remove("full","s2","s3"); return; }
+  if(!sT&&sN<Sb.length) sT=setInterval(()=>{ Sb[sN++].classList.add("on"); if(sN>=Sb.length){ clearInterval(sT); sT=null; S.classList.add("full"); } },BEAT);
+  const y=innerHeight*0.62; S.classList.toggle("s2",!!Sm[0]&&Sm[0].getBoundingClientRect().top<y); S.classList.toggle("s3",!!Sm[1]&&Sm[1].getBoundingClientRect().top<y); }
+// (the vote: sixteen seats resolve one by one — four for, twelve against — and the count follows them)
+const V=document.getElementById("g-vote"), Vs=V?[...V.querySelectorAll(".sq i")]:[], Vn=V?V.querySelectorAll(".num b"):[]; let vN=0, vT=null;
+function vote(){ if(!V)return; const r=V.getBoundingClientRect(), vis=shownIn(V)&&r.bottom>0&&r.top<innerHeight*0.88;
+  if(!vis){ if(r.bottom<0||r.top>innerHeight||!shownIn(V)){ clearInterval(vT); vT=null; vN=0; Vs.forEach(s=>{s.className="";}); Vn[0].textContent="0"; Vn[1].textContent="0"; } return; }
+  if(!vT&&vN<16) vT=setInterval(()=>{ Vs[vN].className=vN<4?"for":"ag"; vN++; Vn[0].textContent=String(Math.min(vN,4)); Vn[1].textContent=String(Math.max(0,vN-4)); if(vN>=16){ clearInterval(vT); vT=null; } },BEAT); }
+function shownIn(el){ let p=el.closest(".row"); while(p){ if(!p.classList.contains("open"))return false; p=p.parentElement.closest(".row"); } return true; }
+let q=false; const later=()=>{ if(q)return; q=true; requestAnimationFrame(()=>{q=false; watch(); strata(); vote();}); };
 addEventListener("scroll",later,{passive:true}); addEventListener("resize",later);
 label();
 })();
