@@ -48,7 +48,7 @@ addEventListener("keydown",e=>{ if(e.key==="Escape"&&open){ e.preventDefault(); 
 // the motion graphic (the talk's diagram, the diagram only): it runs while it is on screen, and stops when it leaves or the sheet is over it.
 // (the deck draws on a 1920 × 1080 stage; its iframe is 1280 × 720, scaled and shifted so that the window shows only what is drawn;
 //  opened as a local file the deck cannot read its data — the browser refuses fetch() from file:// — so say it, not a black box)
-const DECK="index.html", LOCAL=location.protocol==="file:";
+const DECK="talk.html", LOCAL=location.protocol==="file:";
 // (the window shows a part of the stage — data-crop: x, y, width, height on the 1920 × 1080 stage — scaled to its own width)
 function fit(f){ const w=f.querySelector(".dfw"), [x,y,cw]=(f.dataset.crop||"0,118,1920,806").split(",").map(Number), k=1280/1920;
   f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/(cw*k)).toFixed(4)}) translate(${(-x*k).toFixed(2)}px,${(-y*k).toFixed(2)}px)`; }

@@ -31,7 +31,7 @@ const ev = async (expression) => { const r = await send("Runtime.evaluate", { ex
 
 await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
-await send("Page.navigate", { url: `file://${path.resolve(HERE, "../" + (process.env.PAGE || "index.html"))}?still=1` });
+await send("Page.navigate", { url: `file://${path.resolve(HERE, "../" + (process.env.PAGE || "talk.html"))}?still=1` });
 for (let i = 0; i < 100; i++) { try { if (await ev("!!window.__ready")) break; } catch {} await sleep(200); }
 await ev("window.__ready");
 const frame = () => ev("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))");

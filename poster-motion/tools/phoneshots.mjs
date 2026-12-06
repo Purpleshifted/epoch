@@ -20,7 +20,7 @@ log("ws open"); await send("Page.enable"); log("page enabled"); await send("Runt
 await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DSF, mobile: phone });
 if (phone) await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
 // the phone's panel crops, read from the page source so the overlay follows the deck
-const src = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "index.html"), "utf8");
+const src = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "talk.html"), "utf8");
 const pm = src.match(/const PANELS=\[([\s\S]*?)\];[^\n]*\n(?:\/\*\*[^\n]*\n)?function phoneLayout/); const PANELS = pm ? eval("[" + pm[1].replace(/\/\/[^\n]*/g, "") + "]") : [];
 await send("Page.navigate", { url: base + (phone ? "" : "?step=0") }); log("navigated"); await sleep(2500);
 for (let i = 0; i < STEPS; i++) { if (ONLY && !ONLY.includes(i)) continue;

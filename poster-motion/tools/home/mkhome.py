@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""home.html — the work's page: between an artwork's archive and a paper (the artist, 2026-12-06).
+"""index.html — the site's first page (since 2026-12-07; the talk's slides are talk.html) — the work's page: between an artwork's archive and a paper (the artist, 2026-12-06).
 
 Three levels of information, kept apart ("어떤 것까지 내세워야 하고 어떤 것까지 열거해야 하고 어떤 것까지 '첨부'에 그쳐야 하는지"):
   PUT FORWARD   the work's own two sentences and the two ways in; the claim, in five lines (it has to persuade:
@@ -66,7 +66,7 @@ WALL = "https://anthropocene-redesign.vercel.app/exhibition/global"
 
 # ── PUT FORWARD ──────────────────────────────────────────────────────────────────────────────────────────────────────
 top = '''<header class="top">
-  <h1 class="t"><a href="home.html">발견된 인류</a><small>Homo inventus</small></h1>
+  <h1 class="t"><a href="./">발견된 인류</a><small>Homo inventus</small></h1>
   <nav><span class="lang" role="group" aria-label="Language"><button type="button" data-l="ko" aria-pressed="false">KR</button><button type="button" data-l="en" aria-pressed="false">EN</button></span></nav>
 </header>
 '''
@@ -162,7 +162,7 @@ store = '  <div id="figstore" hidden>' + "".join(STORE) + "</div>\n"
 footer = (f'<footer><span class="sl">{L("정보", "INFO")}</span><div class="sc"><span>〈발견된 인류〉 <i>Homo inventus</i>, 2026</span>'
           f'<span>{L("참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향", "Participatory media art installation · real-time web · 3D · spatial sound")}</span>'
           f'<span>{L("박하연 · 지도 강이연 · KAIST Graduation Design Studio", "Hayeon Park · supervised by Yiyun Kang · KAIST Graduation Design Studio")}</span>'
-          f'<span class="flinks"><a href="#lit" data-doc="lit">{L("문헌 →", "LITERATURE →")}</a><a href="index.html">{L("졸업심사 발표 ↗", "THE GRADUATION TALK ↗")}</a></span></div></footer>\n')
+          f'<span class="flinks"><a href="#lit" data-doc="lit">{L("문헌 →", "LITERATURE →")}</a><a href="talk.html">{L("졸업심사 발표 ↗", "THE GRADUATION TALK ↗")}</a></span></div></footer>\n')
 css = "<style>\n" + (HERE / "home.css").read_text() + "</style>\n"
 js = "<script>\n" + (HERE / "home.js").read_text() + "</script>\n"
 out = src[:head_end] + css + src[head_end:h0] + top + "<main>\n" + hero + claim + look + facts + gallery + store + "  " + footer + "</main>\n" + reader + tail
@@ -170,5 +170,15 @@ out = out.replace("</body>", js + "</body>")
 assert 'fonts/neodgm.woff2' in out or 'fonts/GalmuriMono11.woff2' in out
 out = out.replace('url("fonts/neodgm.woff2")', 'url("fonts/GalmuriMono11.woff2")')   # (family name "Neo" kept as the label face's alias)
 out = out.replace("<title>Homo inventus — 작품설명 · Statement and references</title>", "<title>발견된 인류 — Homo inventus</title>")
-(D / "home.html").write_text(out)
+# the first page's own description (the head comes from the report page)
+import html as _html
+def meta(prop, key, val):
+    global out
+    m = re.search(rf'<meta {prop}="{re.escape(key)}" content="[^"]*">', out); assert m, key
+    out = out[:m.start()] + f'<meta {prop}="{key}" content="{_html.escape(val, quote=True)}">' + out[m.end():]
+TWO = "미래의 고고학자들이 멸망한 인류를 발굴 중입니다. 현재의 당신은 무엇을 남기시겠습니까?"
+meta("name", "description", "〈발견된 인류〉(Homo inventus), 참여형 미디어아트 설치. " + TWO + " Homo inventus, a participatory media art installation.")
+meta("property", "og:title", "발견된 인류 — Homo inventus")
+meta("property", "og:description", TWO)
+(D / "index.html").write_text(out)
 print("ok", len(out), "figures stored:", len(STORE))

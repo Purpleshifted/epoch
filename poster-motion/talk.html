@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발견된 인류 — Homo inventus</title>
+<meta name="description" content="발견된 인류 (Homo inventus): 미래의 고고학자가 발굴하는 인류세. 참여형 미디어아트 설치의 발표 도해 — 부결된 황금못, 생흔화석, 모여 살기, 짓기 버튼 없는 세계, 하이퍼객체, 이름=멜로디, 남는 기록.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="발견된 인류 — Homo inventus">
+<meta property="og:description" content="미래의 고고학자들이 멸망한 인류를 발굴 중입니다. 현재의 당신은 무엇을 남기시겠습니까?">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Pretendard";font-weight:700;src:url("fonts/Pretendard-Bold.woff2") format("woff2")}
+@font-face{font-family:"Pretendard";font-weight:400;src:url("fonts/Pretendard-Regular.woff2") format("woff2")}
+@font-face{font-family:"Neo";src:url("fonts/neodgm.woff2") format("woff2")}
+@font-face{font-family:"PreBlack";font-weight:900;src:url("fonts/Pretendard-Black-title.woff2") format("woff2")}
+@font-face{font-family:"Garamond";font-style:italic;src:url("fonts/EBGaramond-Italic.woff2") format("woff2")}
+:root{--sky0:#ffffff;--sky1:#ffffff;--ink:#0b0b0b;--white:#e9e9e5;--dim:#9b9c97;--faint:#55564f}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
+body.cursor{cursor:default}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:#000;color:var(--white);
+  font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:400;word-break:keep-all;-webkit-font-smoothing:antialiased}
+#sky{position:absolute;left:0;top:0;width:1920px;height:110px;background:linear-gradient(180deg,var(--sky0) 0,var(--sky1) 100%);color:var(--ink)}
+#cv{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.abs{position:absolute}
+#studio{left:64px;top:28px;font-size:17px;font-weight:700;letter-spacing:-.005em;line-height:1.3;color:var(--ink);white-space:nowrap}
+#studio small{display:block;font-family:Neo,monospace;font-size:16px;letter-spacing:.18em;color:#3c3d3a;font-weight:400;margin-top:6px}
+#visit{right:64px;top:24px;width:120px;display:none;font-family:Neo,monospace;font-size:16px;letter-spacing:.12em;color:#3c3d3a;line-height:1.3;opacity:0}
+#visit img{display:block;width:120px;height:120px}
+#visit span{position:absolute;right:144px;top:38px;white-space:nowrap}#visit span+span{top:58px}
+#kaist{right:208px;top:28px;font-size:18px;font-weight:700;letter-spacing:.02em;color:var(--ink);white-space:nowrap}
+#h-title{left:160px;top:28px;cursor:pointer;font-family:Neo,monospace;font-size:30px;font-weight:400;letter-spacing:.02em;line-height:1;white-space:nowrap;color:var(--ink)}
+#h-homo{left:162px;top:68px;font-family:Neo,monospace;font-size:16px;letter-spacing:.3em;color:#3c3d3a;white-space:nowrap}
+#h-sec{right:160px;top:32px;font-family:Neo,monospace;font-size:18px;letter-spacing:.1em;color:#3c3d3a;white-space:nowrap;text-align:right}
+#h-sec b{display:block;font-family:Pretendard;font-weight:700;font-size:22px;letter-spacing:0;color:var(--ink);margin-bottom:6px}
+#live{position:absolute;left:0;top:220px;width:1280px;height:573px;border:0;transform:scale(1.5);transform-origin:0 0;background:#000;display:none;pointer-events:none}
+#fallback{position:absolute;left:0;top:220px;width:1920px;height:860px;overflow:hidden;display:none}
+#fallback img{position:absolute;left:180px;top:-150px;width:1560px;-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent 150px,#000 250px,#000 72%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,transparent 150px,#000 250px,#000 72%,transparent 100%)}
+#live,#wallv{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 150px);mask-image:linear-gradient(180deg,transparent 0,#000 150px)}
+#shade{position:absolute;left:0;top:560px;width:1920px;height:520px;background:linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,.86) 45%,rgba(0,0,0,.96) 100%);display:none;pointer-events:none}
+#live3{position:absolute;left:161px;top:171px;width:899px;height:659px;border:0;background:#000;display:none;z-index:3;pointer-events:none}
+#wallv{position:absolute;left:0;top:220px;width:1920px;height:860px;object-fit:cover;background:#000;display:none;pointer-events:none}
+#topv{position:absolute;left:161px;top:171px;width:899px;height:659px;object-fit:cover;background:#000;display:none;z-index:3;pointer-events:none}
+#live4{position:absolute;left:1060px;top:190px;width:700px;height:670px;object-fit:cover;background:#000;display:none;z-index:3;pointer-events:none;opacity:0}
+#badge4{left:1060px;top:870px;font-family:Neo,monospace;font-size:17px;letter-spacing:.1em;color:var(--dim);white-space:nowrap;display:none;z-index:4}
+#badge4 i{display:inline-block;width:7px;height:7px;background:var(--white);margin-right:9px;vertical-align:1px}
+#badge3{left:160px;top:842px;font-family:Neo,monospace;font-size:17px;letter-spacing:.1em;color:var(--dim);white-space:nowrap;display:none}
+#badge3 i{display:inline-block;width:7px;height:7px;background:var(--white);margin-right:9px;vertical-align:1px}
+#badge{left:64px;top:392px;font-family:Neo,monospace;font-size:17px;letter-spacing:.12em;color:var(--dim);white-space:nowrap;display:none}
+#badge i{display:inline-block;width:8px;height:8px;background:var(--white);margin-right:10px;vertical-align:1px}
+#hint{left:0;top:996px;width:1920px;text-align:center;font-family:Neo,monospace;font-size:16px;letter-spacing:.14em;color:#55564f;display:none}
+#refs{left:160px;top:960px;width:1600px;text-align:left;font-family:Neo,monospace;font-size:28px;letter-spacing:.04em;color:#c9cac5;line-height:1.5;white-space:nowrap;display:none}
+#refs a{color:var(--white);text-decoration:none;border-bottom:2px solid #6b6c68;margin-left:18px}
+#refs a:hover{border-bottom-color:var(--white)}
+#listen8{left:160px;top:652px;width:900px;display:none}
+#listen8 .b{display:flex;flex-wrap:wrap;gap:8px}
+#listen8 button{font-family:Neo,monospace;font-size:17px;letter-spacing:.12em;color:var(--white);background:#000;border:1px solid #55564f;padding:8px 12px;cursor:pointer}
+#listen8 button:hover{border-color:var(--white)}#listen8 button.on{background:var(--white);color:#0b0b0b;border-color:var(--white)}
+#listen8 .o{margin-top:10px;font-family:Neo,monospace;font-size:17px;letter-spacing:.08em;color:var(--dim);white-space:nowrap}
+#dbg{left:60px;top:860px;margin:0;font-family:Neo,monospace;font-size:12px;line-height:1.5;color:#9b9c97;background:rgba(0,0,0,.6);padding:6px 8px;display:none;pointer-events:none;z-index:9}
+#h-ref{right:200px;top:66px;font-family:Neo,monospace;font-size:16px;letter-spacing:.14em;white-space:nowrap}
+#h-ref a,#ref0 a{color:#3c3d3a;text-decoration:none;margin-left:18px}
+#h-ref a:hover,#ref0 a:hover{color:var(--ink)}
+#ref0{right:208px;top:100px;font-family:Neo,monospace;font-size:16px;letter-spacing:.14em;white-space:nowrap}
+#notice{left:64px;top:736px;width:1100px;color:var(--white);opacity:0}
+#notice span{display:block;font-family:Neo,monospace;font-size:50px;line-height:1.5;white-space:nowrap}
+#notice p{margin:14px 0 0;font-size:20px;line-height:1.55;color:var(--dim)}
+#foot{left:160px;top:916px;width:1600px;opacity:0}
+#foot p{margin:0;font-size:34px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+#credit{left:64px;top:996px;width:1776px;display:flex;justify-content:space-between;font-size:14px;line-height:1.45;letter-spacing:.01em;color:var(--white);opacity:.8}
+#credit div+div{text-align:right}
+/* the talk's outline, always on screen: three acts, named, with a tick per screen */
+#steps{left:160px;top:1022px;width:1600px;display:flex;gap:48px}
+#steps .g{min-width:0}
+#steps .g span{display:block;font-family:Neo,monospace;font-size:22px;line-height:22px;letter-spacing:.06em;color:#6b6c68;white-space:nowrap;margin-bottom:9px}
+#steps .g.on span{color:var(--white)}
+#steps .t{display:flex;gap:6px}
+#steps i{display:block;flex:1;height:3px;background:#3a3b38}
+#steps i.done{background:#6b6c68}
+#steps i.on{background:var(--white)}
+/* the question keeps the header's two rows: big on the title's line, small on the line under it */
+#h-ask{left:420px;top:28px;white-space:nowrap;color:var(--ink);display:none}
+#h-ask b{position:absolute;left:0;top:-5px;font-size:30px;font-weight:700;letter-spacing:-.005em}
+#h-ask span{position:absolute;left:0;top:40px;font-family:Neo,monospace;font-size:16px;letter-spacing:.3em;color:#3c3d3a}
+#q0{left:0;top:18px;width:1920px;text-align:center;color:var(--ink);display:none}
+#q0 span{display:block;font-family:Neo,monospace;font-size:18px;letter-spacing:.1em;color:#3c3d3a;margin-bottom:6px}
+#q0 b{font-size:27px;font-weight:700;line-height:1.2;letter-spacing:-.005em}
+#inter{left:0;top:134px;width:1920px;height:946px;background:#000;color:var(--white);display:none;z-index:5;overflow:hidden}
+#inter>div{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+#inter>div:nth-child(2){animation-delay:.15s}#inter>div:nth-child(3){animation-delay:.3s}#inter>div:nth-child(4){animation-delay:.45s}#inter>div:nth-child(5){animation-delay:.55s}#inter>div:nth-child(6){animation-delay:.7s}#inter>div:nth-child(7){animation-delay:.8s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#inter .tag{position:absolute;left:160px;top:56px;font-family:Neo,monospace;font-size:14px;letter-spacing:.16em;color:var(--dim)}
+#inter .q{position:absolute;left:160px;top:108px;width:720px;font-size:30px;font-weight:700;line-height:1.3;letter-spacing:-.01em;color:var(--white)}
+#inter .q small{display:block;font-weight:400;font-size:16px;line-height:1.5;color:var(--dim);margin-top:16px;letter-spacing:0}
+#inter .fig{position:absolute;left:940px;top:56px;width:820px;height:600px}
+#inter .fig svg{width:100%;height:100%;display:block}
+#inter .cap{position:absolute;left:940px;top:672px;width:820px;font-size:15px;line-height:1.5;color:var(--dim)}
+#inter .src{position:absolute;left:160px;top:456px;width:760px}
+#inter .src h4{margin:0 0 12px;font-family:Neo,monospace;font-size:13px;letter-spacing:.16em;color:var(--dim);font-weight:400}
+#inter .src div{margin:0 0 12px;font-size:15px;line-height:1.45}
+#inter .src span{color:var(--dim)}
+#inter .src a{font-family:Neo,monospace;font-size:13px;letter-spacing:.1em;color:var(--dim);text-decoration:none;margin-left:10px;border-bottom:1px solid #3a3b38}
+#inter .note{position:absolute;left:160px;top:690px;width:760px;font-size:16px;line-height:1.5;color:var(--dim)}
+#inter .note b{color:var(--white);font-weight:700}
+#inter .foot,#inter .foot2{position:absolute;top:874px;font-family:Neo,monospace;font-size:13px;letter-spacing:.14em;color:#55564f}
+#inter .foot{left:160px}#inter .foot2{right:160px;text-align:right}
+#mobile{display:none}
+@media (max-width:519px), (max-width:759px) and (pointer:coarse){
+  /* THE PHONE (the artist, 11/04 night): one screen per section — scrolling turns the page, the diagram plays when its
+     screen arrives; type and placement made for a phone, not the deck shrunk */
+  html{overflow:auto;height:auto;scroll-snap-type:y proximity} body{overflow:visible;height:auto;cursor:auto;background:#000}
+  #hud,#dbg{display:none!important}
+  #stage{display:block!important;position:absolute;left:-4000px;top:0;transform:none!important}
+  #mobile{display:block;color:var(--white);font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+  .pg{min-height:100vh;min-height:100dvh;scroll-snap-align:start;display:flex;flex-direction:column;box-sizing:border-box;padding:14px 16px 18px}
+  .pg-home{padding:0}
+  #mobile header{background:#fff;color:var(--ink);padding:18px 16px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  #mobile header .st{font-size:14px;font-weight:700;letter-spacing:-.005em;line-height:1.3}
+  #mobile header .st small{display:block;font-family:Neo,monospace;font-size:11px;letter-spacing:.22em;color:#3c3d3a;margin-top:6px;line-height:1.6;font-weight:400}
+  #mobile header .kaist{font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+  #mhome{display:block;width:100%;height:auto;background:#000}
+  #mobile .n{margin:18px 16px 6px;font-family:Neo,monospace;font-size:17px;line-height:1.6}
+  #mobile .n span{display:block}
+  #mobile .n small{display:block;font-family:Pretendard,sans-serif;font-size:13px;color:var(--dim);margin-top:8px;line-height:1.5}
+  #mobile nav{display:flex;flex-wrap:wrap;gap:10px 18px;margin:14px 16px 18px;font-family:Neo,monospace;font-size:12.5px;letter-spacing:.12em}
+  #mobile nav a{color:var(--white);text-decoration:none;border-bottom:1px solid #3a3b38;padding-bottom:2px}
+  #mobile .tap{margin:0 16px 24px;font-family:Neo,monospace;font-size:11.5px;letter-spacing:.14em;color:#55564f;line-height:1.7}
+  .pg .ph{font-family:Neo,monospace;font-size:13px;letter-spacing:.14em;color:var(--dim);line-height:1.5}
+  .pg .pcv{display:block;width:100%;flex:1 1 0;min-height:160px;background:#000;margin:10px 0 12px}
+  .pg .ph .ask{display:block;margin-top:6px;font-family:Pretendard,sans-serif;font-size:18px;font-weight:700;letter-spacing:0;line-height:1.3;color:var(--white)}
+  .pg .ph .ask i{display:block;font-family:Neo,monospace;font-style:normal;font-weight:400;font-size:12px;letter-spacing:.14em;color:var(--dim)}
+  .pg .pt .nt .qs{display:block;margin-bottom:8px;font-weight:700;color:var(--white)}
+  .pg .pt .nt .qs i{font-family:Neo,monospace;font-style:normal;font-weight:400;margin-right:8px}
+  .pg .pt b{display:block;font-size:19px;line-height:1.3;font-weight:700}
+  .pg .pt .r{display:block;margin-top:8px;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:var(--dim);line-height:1.8}
+  .pg .pt .r a{color:var(--white);text-decoration:none;margin-right:10px}
+  .pg .pt .nt{display:block;margin-top:8px;font-size:14.5px;line-height:1.5;color:var(--dim)}
+  .pg .pt .nl{display:inline-block;margin-top:10px;font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;color:var(--white);text-decoration:none;border-bottom:1px solid #3a3b38}
+  .lbtns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+  .lbtns button{font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:var(--white);background:#000;border:1px solid #55564f;padding:7px 9px}
+  .lbtns button.on{background:var(--white);color:#0b0b0b;border-color:var(--white)}
+  .lbtns .o{width:100%;font-family:Neo,monospace;font-size:12px;letter-spacing:.08em;color:var(--dim);margin-top:4px}
+  .pg-notes{min-height:0;padding-top:22px}
+  .pg-notes .notes{margin:0;padding:0;border:0}
+  .notes .q{font-size:16px;font-weight:700;line-height:1.4}.notes .q small{display:block;font-weight:400;font-size:11.5px;color:var(--dim);margin-top:6px}
+  .notes .fig{margin:12px -4px 8px}.notes .fig svg{width:100%;height:auto;display:block}
+  .notes .src{font-size:12.5px;line-height:1.5}.notes .src div{margin:0 0 8px}.notes .src span{color:var(--dim)}
+  .notes .src a{font-family:Neo,monospace;font-size:9.5px;letter-spacing:.1em;color:var(--dim);text-decoration:none;margin-left:8px}
+  .notes .note{font-size:12.5px;line-height:1.5;color:var(--dim);margin:8px 0}.notes .note b{color:var(--white)}
+  .notes h5{margin:12px 0 6px;font-family:Neo,monospace;font-size:10px;letter-spacing:.14em;color:var(--dim);font-weight:400}
+  .notes .tag{font-family:Neo,monospace;font-size:10px;letter-spacing:.14em;color:var(--dim);margin-bottom:10px}
+  #mobile footer{margin:30px 16px 40px;padding-top:12px;border-top:1px solid #2a2b29;font-size:12px;color:var(--dim);line-height:1.6}
+}
+#hud{position:fixed;left:8px;bottom:6px;font:12px/1.3 ui-monospace,monospace;color:#5a5a5a;opacity:0}
+.embed #sky,.embed #h-title,.embed #h-homo,.embed #h-sec,.embed #h-ask,.embed #foot,.embed #steps,.embed #h-ref,.embed #refs,.embed #hud,.embed #dbg,.embed #listen8{display:none!important}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="sky"></div>
+  <div id="fallback"><img src="assets/structure.webp" alt="벽의 기둥 렌더"></div>
+  <iframe id="live" title="발견된 인류 — 벽의 시공간 (라이브)" allow="autoplay" referrerpolicy="no-referrer"></iframe>
+  <video id="wallv" muted loop playsinline preload="auto" poster="assets/wall.jpg"><source src="assets/wall.mp4" type="video/mp4"></video>
+  <iframe id="live3" title="The ground from above (live)" referrerpolicy="no-referrer"></iframe>
+  <video id="topv" muted loop playsinline preload="auto" poster="assets/top.jpg"><source src="assets/top.mp4" type="video/mp4"></video>
+  <video id="live4" muted playsinline preload="auto" poster="assets/shot4.jpg?v=3" aria-label="One crowd under the work's own rules, recorded from the work"></video>
+  <div id="badge4" class="abs"><i></i><span></span></div>
+  <div id="badge3" class="abs"><i></i><span>LIVE · THE GROUND FROM ABOVE — a demo crowd, folded by the work's own rules · homo-inventus-lab.vercel.app</span></div>
+  <div id="shade"></div>
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="badge" class="abs"><i></i><span>LIVE</span></div>
+  <div id="ref0" class="abs"><a href="references.html">REFERENCES ↗</a><a href="gallery.html">GALLERY ↗</a><a href="https://anthropocene-redesign.vercel.app/exhibition/global" target="_blank" rel="noopener">THE WALL ↗</a></div>
+  <div id="h-ref" class="abs"><a href="references.html">REFERENCES ↗</a><a href="gallery.html">GALLERY ↗</a><a href="https://anthropocene-redesign.vercel.app/exhibition/global" target="_blank" rel="noopener">THE WALL ↗</a></div>
+  <div id="listen8" class="abs"><div class="b"></div><div class="o"></div></div>
+  <pre id="dbg" class="abs"></pre>
+  <div id="inter" class="abs"></div>
+  <div id="hint" class="abs">→ BEGIN · ← BACK · 1–8 SECTIONS · F FULLSCREEN</div>
+  <div id="refs" class="abs"></div>
+  <div id="studio" class="abs">2026 ID40009 Graduation Design Studio<small>발견된 인류 · HOMO INVENTUS · 참여형 미디어아트 설치 · 2026</small></div>
+  <div id="kaist" class="abs">KAIST</div>
+  <div id="visit" class="abs"><img src="assets/qr-personal.svg" alt="QR: enter the work on your phone"><span>ENTER ON A PHONE</span><span>작품 입장 · /exhibition/experiment</span></div>
+  <div id="h-title" class="abs">발견된 인류</div>
+  <div id="h-homo" class="abs">HOMO INVENTUS</div>
+  <div id="h-sec" class="abs"><b></b><span></span></div>
+  <div id="h-ask" class="abs"><span></span><b></b></div>
+  <div id="q0" class="abs"><span>THE DESIGN QUESTION</span><b>How can one person understand a system<br>too giant to perceive as a whole?</b></div>
+  <div id="notice" class="abs"><span id="n1"></span><span id="n2"></span><p>Future archaeologists are excavating extinct humanity.<br>You, in the present: what will you leave?</p></div>
+  <div id="foot" class="abs"><p id="f-en"></p></div>
+  <div id="credit" class="abs"><div>ID40009 Graduation Design Studio · 실시간 웹 · 3D · 공간 음향 · 2채널 디스플레이</div><div>Hayeon Park 20220875 · Supervised by Yiyun Kang</div></div>
+  <div id="steps" class="abs"></div>
+</div>
+<div id="hud"></div>
+<div id="mobile">
+  <section class="pg pg-home" data-step="0">
+    <header><div class="st">2026 ID40009 Graduation Design Studio<small>발견된 인류 · HOMO INVENTUS · 참여형 미디어아트 설치 · 2026</small></div><div class="kaist">KAIST</div></header>
+    <canvas id="mhome" width="1080" height="1240" aria-label="발견된 인류 — the wall's column under the title"></canvas>
+    <p class="n" data-step="0"><span>Someday, the way we live will be dug up like any other animal's tracks.</span><small>Future archaeologists are excavating extinct humanity. You, in the present: what will you leave?</small></p>
+    <nav><a href="references.html">REFERENCES ↗</a><a href="gallery.html">GALLERY ↗</a><a href="https://anthropocene-redesign.vercel.app/exhibition/global" target="_blank" rel="noopener">THE WALL ↗</a><a href="https://anthropocene-redesign.vercel.app/exhibition/experiment" target="_blank" rel="noopener">ENTER THE WORK ON THIS PHONE ↗</a></nav>
+    <p class="tap">SCROLL — ONE SCREEN PER SECTION · THE DIAGRAM PLAYS WHEN ITS SCREEN ARRIVES</p>
+  </section>
+  <div id="mpages"></div>
+  <footer>Hayeon Park 20220875 · Supervised by Yiyun Kang · ID40009 Graduation Design Studio · KAIST 2026</footer>
+</div>
+
+<script>
+
+(async function(){
+"use strict";
+const W=1920,H=1080;
+const q=new URLSearchParams(location.search);
+const EMBED=q.has("embed"); if(EMBED)document.documentElement.classList.add("embed");   // a screen shown as a figure inside the home page (index.html): the diagram only — no paper band, title, question, key line, link strips or step bar (the artist, 2026-12-06: "발표용으로 불필요하게 넣었던 그래픽은 빼도 돼")
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const stage=$("#stage"), cv=$("#cv"), ctx=cv.getContext("2d");
+const WHITE="#e9e9e5", DIM="#9b9c97", FAINT="#55564f", INK="#0b0b0b", NOTE="#f4f4f0", GREEN="#8fb55a";
+
+/* ---------- helpers ---------- */
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+const ease=x=>{x=clamp(x);return (1-Math.cos(Math.PI*x))/2;};
+const mix=(a,b,p)=>a+(b-a)*p;
+// THE MOTION (feedback 11/09: the even fade-in of every element read as generated). Things ARRIVE, whole, on a shared beat;
+// only what is actually changing in the diagram moves (mv), and it moves in the work's own cells and steps.
+const BEAT=1;
+const on=(t,a)=>t>=Math.round(a/BEAT)*BEAT?1:0;       // arrival: a cut, on the beat, so neighbours land together
+const mv=(t,a,d=0.6)=>ease((t-a)/d);                  // movement
+const st=(t,hz=4)=>Math.floor(t*hz)/hz;               // a clock that ticks
+const snap=(v,c=8)=>Math.round(v/c)*c;                // a position on the cell grid
+const lin=(t,a,d)=>clamp((t-a)/d);
+const hash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=(h^(h>>13))*1274126177|0;return((h^(h>>16))>>>0)/4294967296;};
+const tri=x=>{x=x%1;return x<0.5?x*2:2-x*2;};                     // 0→1→0 triangle wave over one period
+const fmt=s=>{s=Math.max(0,Math.round(s));return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;};
+function rgba(col,a){const h=col.replace("#","");const n=parseInt(h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${clamp(a).toFixed(3)})`;}
+// THE TYPE FLOOR (the artist, 11/06, raised again 11/10): the small sizes of the stage — 10–11→17, 12–13→18, 14–15→19, 16–17→20, 18→21; 20 and up unchanged
+const fz=px=>px>=20?px:px<=11?17:px<=13?18:px<=15?19:px<=17?20:21;
+function txt(s,x,y,o={}){const {w=400,fam="Pretendard",al="left",col=WHITE,a=1,ls=0,bl="alphabetic",st=""}=o, px=o.raw?(o.px||16):fz(o.px||16); if(a<=0.005)return;
+  ctx.font=`${st} ${w} ${px}px ${fam}`.trim(); ctx.textAlign=al; ctx.textBaseline=bl; ctx.letterSpacing=ls?`${ls}px`:"0px"; ctx.fillStyle=rgba(col,a); ctx.fillText(s,x,y); ctx.letterSpacing="0px";}
+function wrap(s,maxW,px,w="400",fam="Pretendard"){ctx.font=`${w} ${px}px ${fam}`; const out=[]; let line="";
+  for(const word of s.split(" ")){const t=line?line+" "+word:word; if(ctx.measureText(t).width>maxW&&line){out.push(line);line=word;}else line=t;} if(line)out.push(line); return out;}
+function para(s,x,y,o={}){const {w="400",fam="Pretendard",maxW=600,lh=1.45,col=WHITE,a=1,al="left"}=o, px=fz(o.px||20); if(a<=0.005)return 0;
+  const lines=wrap(s,maxW,px,w,fam); lines.forEach((l,i)=>txt(l,x,y+i*px*lh,{px,w,fam,col,a,al,raw:true})); return lines.length*px*lh;}
+function line(x0,y0,x1,y1,col=WHITE,a=1,lw=1,dash){if(a<=0.005)return; ctx.strokeStyle=rgba(col,a); ctx.lineWidth=lw; ctx.setLineDash(dash||[]); ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); ctx.setLineDash([]);}
+function box(x,y,w,h,col=WHITE,a=1,lw=1){if(a<=0.005)return; ctx.strokeStyle=rgba(col,a); ctx.lineWidth=lw; ctx.strokeRect(x+.5,y+.5,w,h);}
+function fill(x,y,w,h,col=WHITE,a=1){if(a<=0.005)return; ctx.fillStyle=rgba(col,a); ctx.fillRect(x,y,w,h);}
+function sq(x,y,s=6,a=1,col=WHITE){fill(Math.round(x-s/2),Math.round(y-s/2),s,s,col,a);}
+function glyphC(dots,x,y,s,o={}){const {a=1,cur=-1,squash=0,col=NOTE,grid=true,alpha=1}=o; if(a<=0.005)return; const c=s/8;
+  if(grid){ctx.strokeStyle=rgba(FAINT,a); ctx.lineWidth=1; ctx.beginPath(); for(let i=0;i<=8;i++){ctx.moveTo(x+i*c+.5,y);ctx.lineTo(x+i*c+.5,y+s);ctx.moveTo(x,y+i*c+.5);ctx.lineTo(x+s,y+i*c+.5);} ctx.stroke();}
+  if(cur>=0)fill(x+cur*c,y,c,s,"#ffffff",0.08*a);
+  for(const [cc,r,l] of dots){const act=cur<0||cc===cur; const aa=a*alpha*(act?1:0.62);
+    if(squash)fill(x+cc*c+1,y+s-(8-r)*c*squash-c*squash,l*c-2,Math.max(1,c*squash-1),col,aa); else fill(x+cc*c+1,y+r*c+1,l*c-2,c-2,col,aa);}}
+function label(x,y,ko,en,a=1,al="left"){txt(ko,x,y,{px:22,w:700,a,al}); txt(en,x,y+20,{px:12,fam:"Neo",col:DIM,a,ls:1.2,al});}
+
+// the poster's eroded boundary between the white paper and the black ground: cells chipped off both sides; the
+// pattern mostly stands, a few cells come and go
+function erode(y0,g){const c=8, t=Math.floor(g/0.5); for(let x=0;x<W/c;x++){for(let r=0;r<3;r++){
+  const dn=[0.42,0.17,0.06][r], up=[0.3,0.09,0][r];
+  if((hash(x*3+r,11)<dn)!==(hash(x*7+r,t)<0.04)) fill(x*c,y0+r*c,c,c,"#ffffff",1);
+  if(up>0&&(hash(x*5+r,29)<up)!==(hash(x*11+r,t+1)<0.04)) fill(x*c,y0-(r+1)*c,c,c,"#000000",1);}}}
+// the title as on the poster: the pixel face, white on the ground, slices shifted and cells chipped out
+function glitchTitle(u,g){const s="발견된 인류", px=150, x=1856, y=930, a=mv(u,0.3,0.9); if(a<=0.005)return;
+  ctx.font=`900 ${px}px PreBlack, Pretendard`; ctx.textAlign="right"; ctx.textBaseline="alphabetic"; const w=ctx.measureText(s).width, top=y-px*0.92, h=px*1.08;
+  ctx.save(); ctx.beginPath(); ctx.rect(x-w-2,top,(w+4)*a,h); ctx.clip(); ctx.fillStyle="#ffffff"; ctx.fillText(s,x,y); ctx.restore();
+  const seed=Math.floor(g/0.12);   // fine and quick: slices and chips change eight times a second
+  for(let i=0;i<12;i++){if(hash(seed,i)<0.55)continue; const sy=top+hash(i,seed+1)*h, sh=2+hash(i+7,seed)*8, dx=(hash(seed+3,i)-0.5)*28;
+    ctx.save(); ctx.beginPath(); ctx.rect(x-w-60,sy,w+120,sh); ctx.clip(); ctx.clearRect(x-w-60,sy,w+120,sh); ctx.fillStyle="#ffffff"; ctx.fillText(s,x+dx,y); ctx.restore();}
+  for(let k=0;k<320;k++){const cx0=x-w+hash(k,101)*w, cy0=top+hash(k,202)*h, sz=3+hash(k,303)*5; if((hash(k,404)<0.5)!==(hash(k*3,seed)<0.16)) ctx.clearRect(cx0,cy0,sz,sz);}
+  txt("Homo inventus",x+6,y+56,{px:46,fam:'Baskerville, Garamond, "Times New Roman", serif',st:"italic",a:on(u,1.0,0.7),al:"right",col:"#ffffff",ls:12});}
+const dis={ok:false};
+function buildDissolve(){const im=$("#fallback img"); if(dis.ok||!im.complete||!im.naturalWidth)return;
+  const sx=180, sy=70, sw=1560, sh=im.naturalHeight*sw/im.naturalWidth, c=12, y0=120, y1=316;   // the image on the stage; the band
+  const cols=Math.ceil(W/c), rows=Math.ceil((y1-y0)/c), sm=document.createElement("canvas"); sm.width=cols; sm.height=rows;
+  const sc=sm.getContext("2d"); sc.fillStyle="#000"; sc.fillRect(0,0,cols,rows); sc.drawImage(im,sx/c,(sy-y0)/c,sw/c,sh/c);
+  const d0=sc.getImageData(0,0,cols,rows).data; Object.assign(dis,{ok:true,cols,rows,c,y0,d:d0,d0,sm,sc});}
+addEventListener("message",e=>{ if(e.origin!==LAB_ORIGIN)return; const m=e.data; if(m&&m.type==="snap"&&m.bitmap){ liveReady(); if(dis.live&&dis.live.close)try{dis.live.close();}catch(err){} dis.live=m.bitmap; dis.liveAt=performance.now(); dis.liveDirty=true; } });
+// the band's cells sampled from the live view instead of the still: stage y ≥ 220 reads the frame at y−220; the rows
+// above the boundary read the frame's top, mirrored, so the live column's top rises into the paper as cells
+function sampleLive(){ const {cols,rows,c,y0}=dis, b=dis.live, sm=dis.sm, sc=dis.sc; sc.fillStyle="#000"; sc.fillRect(0,0,cols,rows);
+  for(let r=0;r<rows;r++){const y=y0+r*c, yy=y>=220?(y-220):(220-y); const sy=Math.min(b.height-1,Math.floor(yy/860*b.height)); sc.drawImage(b,0,sy,b.width,1,0,r,cols,1);}
+  dis.d=sc.getImageData(0,0,cols,rows).data; dis.liveDirty=false; }
+function drawDissolve(g){ if(!dis.ok){buildDissolve(); if(!dis.ok)return;}
+  if(dis.live&&performance.now()-dis.liveAt<2500){ if(dis.liveDirty)sampleLive(); } else if(dis.d!==dis.d0) dis.d=dis.d0;
+  const {cols,rows,c,y0,d}=dis, t=Math.floor(g/0.5); // the same beat as the boundary
+  for(let r=0;r<rows;r++){const y=y0+r*c;
+    if(y<220){ // in the paper: the structure's top members rise as dark cells that thin out upward (the poster's pixeltop)
+      const p=0.85*Math.pow(clamp(1-(220-y)/110),1.6);   // the structure's own top, sampled where it stands, thinning upward
+      for(let x=0;x<cols;x++){const i=(r*cols+x)*4, lum=(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11)/255; if(lum<0.1)continue;
+        if((hash(x*13+r,7)<p)===(hash(x*17+r,t)<0.06))continue; const big=hash(x*3,r*5)<0.1&&(x%2===0);
+        const k=Math.round(70+lum*110); ctx.fillStyle=`rgba(${k},${k},${k},${(0.9*p+0.1).toFixed(3)})`; ctx.fillRect(x*c,y-(big?c:0),big?2*c:c,big?2*c:c);}
+      continue;}
+    const f=clamp((y+c/2-150)/(316-150)), p=Math.pow(clamp((f-0.08)/0.92),1.4);
+    for(let x=0;x<cols;x++){const i=(r*cols+x)*4, lum=(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11)/255; if(lum<0.07)continue;
+      const big=hash(x*3,r*5)<0.12&&(x%2===0)&&(r%2===0), cs=big?2*c:c; if(!big&&hash((x-1)*3,r*5)<0.12&&(x%2===1)&&(r%2===0))continue; if(!big&&hash(x*3,(r-1)*5)<0.12&&(r%2===1)&&(x%2===0))continue;
+      if((hash(x*13+r,7)<p)===(hash(x*17+r,t)<0.06))continue;
+      ctx.fillStyle=`rgba(${d[i]},${d[i+1]},${d[i+2]},${(0.35+0.65*p).toFixed(3)})`;
+      ctx.fillRect(x*c,y,cs,cs);}}}
+function arrow(x0,y0,x1,y1,col=WHITE,a=1,lw=2,h=14){if(a<=0.005)return; line(x0,y0,x1,y1,col,a,lw); const an=Math.atan2(y1-y0,x1-x0);
+  ctx.fillStyle=rgba(col,a); ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1-h*Math.cos(an-0.5),y1-h*Math.sin(an-0.5)); ctx.lineTo(x1-h*Math.cos(an+0.5),y1-h*Math.sin(an+0.5)); ctx.closePath(); ctx.fill();}
+function ell(cx,cy,rx,ry,col=WHITE,a=1,fillIt=false,lw=1,dash){if(a<=0.005)return; ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,6.2832);
+  if(fillIt){ctx.fillStyle=rgba(col,a); ctx.fill();} else {ctx.strokeStyle=rgba(col,a); ctx.lineWidth=lw; ctx.setLineDash(dash||[]); ctx.stroke(); ctx.setLineDash([]);}}
+
+/* ---------- data ---------- */
+// RENDERS OF THE WORK ITSELF (the artist, 11/04 night: not drawings — the personal view as it is): assets/pv/*.jpg
+const PV={}; for(const k of ["consent","live","attempt","seeds","call","answered"]){const im=new Image(); im.src=`assets/pv/${k}.jpg`; PV[k]=im;}
+// ⑦: one column, the same render (gallery 02, 2026-11-03): the present near the top, the fused strata lower down
+const REC={}; for(const k of ["present","record"]){const im=new Image(); im.src=`assets/record/${k}.jpg`; REC[k]=im;}
+function drawImg(im,x,y,w,h,a=1){ if(!im||!im.complete||!im.naturalWidth||a<=0.005)return false; ctx.save(); ctx.globalAlpha=clamp(a); ctx.drawImage(im,x,y,w,h); ctx.restore(); return true; }
+const [glyphs,fig,traces]=await Promise.all(["data/glyphs.json","data/figure.json","data/traces.json"].map(u=>fetch(u).then(r=>r.json())));
+const life=traces.find(t=>t.o==="bot7")||traces[0];
+const plan=new Image(); plan.src="assets/plan.webp";
+
+/* ---------- the steps ---------- */
+const STEPS=12, HOLD=[23.3,42.1,42.5,33.2,25.7,30.8,21.9,32.2,33.3,20.9,28.4,41.4], PACE=[1,1,0.9,0.9,0.85,1,1,1,1,0.85,1,1]; // HOLD: the script's seconds. PACE: slide time per real second, inverted: every screen's motion is done within 10 s (the artist, 11/05)
+const SEC=[["",""],
+  ["The Anthropocene, a rejected epoch","①"],
+  ["An epoch is interpreted spacetime","①′"],
+  ["Trace fossils","②"],
+  ["Humanity's trace fossil","③"],
+  ["How things form","④"],
+  ["Hyperobjects: a part and the whole","⑤"],
+  ["Inside: one life, in plain words","⑥"],
+  ["Sound: the name","⑥′"],
+  ["What a name leaves","⑥″"],
+  ["The present and the record","⑦"],
+  ["What I designed","⑧"]];
+const KEY=[[""],
+  ["That vote left me with three questions."],
+  ["We never get to name our own epoch."],
+  ["A fossil not of a body, but of what an animal kept doing."],
+  ["Humanity's trace fossil is the trace of living in dense cities."],
+  ["Everything forms from staying and walking."],
+  ["The headset shows a part. The wall shows the whole."],
+  ["You keep choosing anyway, and shape your agency as you go."],
+  ["One event at two scales."],
+  ["You don't get to decide what remains."],
+  ["The record keeps no line between the city and the grass."],
+  ["We are not outside nature. From the future, we are one species in the layer."]];
+// THE TALK'S SPINE (the artist's three questions, 11/08): the question in the paper band, its answer in the key line at the foot
+const ASK={2:["QUESTION 1","Can we name an epoch now, when most of it lies in the future?"],
+  3:["QUESTION 2","Can a one-off spike stand for a whole epoch?"],
+  4:["QUESTION 3","What would a future scientist call typically human?"],
+  10:["QUESTION 3, ANSWERED","So what would that future scientist actually find?"]};
+const QS=[ASK[2][1],ASK[3][1],ASK[4][1]];
+// three acts: from which step each begins (the step bar is grouped by them)
+const ACTS=[[1,"THREE QUESTIONS"],[5,"THE WORK"],[10,"WHAT IT SAYS"]];
+const REFS={
+  1:[["Crutzen & Stoermer 2000","n-crutzen2000"],["Steffen et al. 2015","n-steffen2015"],["McCarthy et al. 2025","n-crawford"],["SQS 2024 · IUGS statement","n-vote2024"]],
+  2:[["Gibbard et al. 2022","n-gibbard2022"],["Linnaeus 1758","n-linnaeus1758"],["Bergson 1907","n-bergson1907"],["Huizinga 1938","n-huizinga1938"]],
+  3:[["Seilacher · ichnology","n-ichnology"],["van Dooren & Rose 2012 · storied places","n-vandooren2012"],["van Dooren 2014 · Flight Ways","n-vandooren2014"]],
+  4:[["Zalasiewicz et al. 2014","n-zalasiewicz2014"],["Waters et al. 2016","n-waters2016"]],
+  5:[["Helbing et al. 1997","n-helbing1997"],["Schueler 1994","n-schueler1994"],["Cole 1995","n-cole1995"],["Behrensmeyer 1978 · taphonomy","n-taphonomy"]],
+  6:[["Morton 2013","n-morton2013"],["More on hyperobjects","hyper"]],
+  7:[["The work's rules","rules"]],
+  8:[["▶ LISTEN","listen"],["The sound's structure","sound"]],
+  9:[["The work's rules","rules"]],
+  10:[["Corcoran et al. 2014 · plastiglomerate","n-corcoran2014"],["Morton 2007 · Ecology without Nature","n-morton2007"]],
+  11:[["Schiffer 1987","n-schiffer1987"],["Laland et al. 2003","n-laland2003"],["Pauly 1995","n-pauly1995"]]
+};
+const LAB_ORIGIN="https://homo-inventus-lab.vercel.app";   // this branch's app, its own Vercel project — never the show's
+const LIVE_URL=LAB_ORIGIN+"/v2/global/lab?ui=0&sound=mute&cam=turn&snap=1&minutes=24&bots=16&dpr=0.6&dist=200&polar=70&lift=-30"; // a 24-minute column seen whole from a little above (the 8-minute one was a speck at that distance)
+const TOP_URL=LAB_ORIGIN+"/v2/global/top?demo=1&ui=0&look=footprint";
+// ONE SHOT (the artist, 11/04 evening): one crowd does everything in one scenario under one camera — the cuts between
+// four scenes were awkward. The scenario paces its own clock (×3 while the crowd is there, ×20 once it has left, so the
+// strata sink and fossilise) and carries its own camera (apps/web lib/parliament/scenario.ts `all`).
+const SCEN=["all"], SCEN_RATE={all:0};
+const SCEN_LABEL={all:"STAY → A SLAB · WALK → A WALKWAY · SEAL → PIPES · LEAVE → GRASS · THEN TIME ×20: STRATA, FOSSIL"};
+let step=0, prev=-1, stepAt=performance.now(), now=performance.now();
+let refsStep=-1; // the reference strip is rebuilt only when the step changes: rebuilding it every frame destroyed the link under the pointer between mousedown and mouseup, so its links could never be clicked
+const U=()=>(now-stepAt)/1000;
+const stepsEl=$("#steps"), TICKS=[];
+ACTS.forEach(([from,name],k)=>{const to=k+1<ACTS.length?ACTS[k+1][0]:STEPS, g=document.createElement("div"); g.className="g"; g.style.flex=String(to-from);
+  g.innerHTML=`<span>${["I","II","III"][k]}&ensp;${name}</span><div class="t">${"<i></i>".repeat(to-from)}</div>`; stepsEl.appendChild(g); g.querySelectorAll("i").forEach((el,j)=>{TICKS[from+j]=el;});});
+const N1="Someday, the way we live will be dug up", N2="like any other animal's tracks."; // the work in one easy sentence (11/10): the script says it third, so it lands whole on 3 s
+
+/* ---------- step 0: the title over the live wall ---------- */
+const live=$("#live"), wallv=$("#wallv"), topv=$("#topv");
+const motionOk=!q.has("still")&&innerWidth>=760&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+// order: the baked videos (assets/wall.mp4, top.mp4) → when they are missing, the live app → when that fails, a still.
+// ?baked=0 skips the videos, ?live=0 skips the app, ?live=1 goes straight to the app.
+const liveWanted=q.get("live")!=="0"&&motionOk;   // ③'s ground from above and ④'s scripted crowds
+// the LANDING shows the render by default (the artist, 11/04 evening: an image on the home is the better compromise — the
+// live column takes 40 s to appear and turns on a black ground); ?live=1 brings the live column back
+const landingLive=q.get("live")==="1"&&motionOk;
+let bakedOk=q.get("live")!=="1"&&q.get("baked")!=="0"&&motionOk;
+let liveState="off", liveTimer=0; // off | loading | on | failed | baked
+function liveReady(){ if(liveState!=="loading")return; liveState="on"; clearTimeout(liveTimer); live.style.opacity="1"; setTimeout(()=>{if(liveState==="on")$("#fallback").style.display="none";},1800);
+  $("#badge").querySelector("span").textContent="LIVE — THE WALL'S COLUMN, TURNING, RENDERED NOW BY THE WORK · homo-inventus-lab.vercel.app"; }
+function liveOn(){
+  if(liveState!=="off"&&liveState!=="failed")return;
+  if(bakedOk){liveState="baked"; wallv.style.display="block"; wallv.currentTime=0; wallv.play().catch(()=>{}); $("#badge").querySelector("span").textContent="THE WALL'S TIMESPACE — BAKED FROM THE WORK, 2026-11-04 · ONE TURN";
+    let failed=false; const fail=()=>{if(failed)return; failed=true; bakedOk=false; wallv.onerror=null; wallv.style.display="none"; liveState="off"; liveOn();};
+    wallv.onerror=fail; for(const src of wallv.querySelectorAll("source")) src.onerror=fail;
+    const probe=(n)=>{if(failed||liveState!=="baked")return; if(wallv.networkState===3||wallv.error){fail();return;} if(wallv.readyState<2&&n<40)setTimeout(()=>probe(n+1),250);}; probe(0); return;}
+  if(!landingLive){liveState="failed";$("#fallback").style.display="block";$("#badge").querySelector("span").textContent="THE WALL'S COLUMN — A RENDER FROM THE WORK, 2026-11-03 · THE LIVE ONE: ?live=1";return;}
+  liveState="loading"; live.src=LIVE_URL+(q.has("rate")?`&rate=${q.get("rate")}`:""); live.style.display="block"; live.style.opacity="0"; live.style.transition="opacity 1.6s";
+  $("#fallback").style.display="block"; $("#badge").querySelector("span").textContent="A RENDER OF THE WALL'S COLUMN — THE LIVE ONE IS LOADING · homo-inventus-lab.vercel.app";
+  liveTimer=setTimeout(()=>{if(liveState==="loading"){liveState="failed";live.style.display="none";live.src="about:blank";$("#badge").querySelector("span").textContent="STILL — THE WALL'S COLUMN, A RENDER";}},45000);
+  live.onload=liveReady;
+}
+let live3State="off";
+function live3On(){ if(live3State!=="off")return;
+  if(bakedOk){live3State="baked"; topv.style.display="block"; topv.style.opacity="0"; topv.currentTime=0; topv.play().catch(()=>{}); topv.style.transition="opacity 1.2s"; requestAnimationFrame(()=>topv.style.opacity="1");
+    $("#badge3").querySelector("span").textContent="THE GROUND FROM ABOVE — a demo crowd folded by the work's own rules, baked 2026-11-04"; $("#badge3").style.display="block";
+    let failed=false; const fail=()=>{if(failed)return; failed=true; bakedOk=false; topv.onerror=null; topv.style.display="none"; $("#badge3").style.display="none"; live3State="off"; live3On();};
+    topv.onerror=fail; for(const src of topv.querySelectorAll("source")) src.onerror=fail;
+    const probe=(n)=>{if(failed||live3State!=="baked")return; if(topv.networkState===3||topv.error){fail();return;} if(topv.readyState<2&&n<40)setTimeout(()=>probe(n+1),250);}; probe(0); return;}
+  if(!liveWanted)return; live3State="on"; const f=$("#live3"); f.src=TOP_URL; f.style.display="block"; f.style.opacity="0"; f.onload=()=>{f.style.transition="opacity 1.2s"; f.style.opacity="1"; $("#badge3").style.display="block";}; }
+// ④: the one shot, recorded from the lab (/v2/global/lab?scenario=all&cam=shot) and retimed by stretch (the artist, 11/05): ×1 while they
+// gather and a slab rises, about ×1.2 while the paths form, then fast-forward ×6 to the fossils. It runs under ④'s talk. The source loads on ②③ so it plays at once on ④.
+const shot4=$("#live4"); let shot4On=false; const SHOT4_RATE=1.2; // the 37.3 s shot ends inside ④'s 30.8 s (11/10): the script got shorter, the file stays
+shot4.onerror=()=>{shot4.style.display="none"; $("#badge4").style.display="none"; shot4On=false; shot4.dataset.failed="1";};
+function live4On(){ if(!liveWanted||PHONE||shot4.src)return; shot4.src="assets/shot4.mp4?v=3"; $("#badge4").querySelector("span").textContent="RECORDED FROM THE WORK · ONE CROWD, ITS OWN RULES · TIME COMPRESSED"; }
+function live4Show(on){ if(!shot4.src||shot4.dataset.failed)return;
+  if(on&&!shot4On){shot4On=true; shot4.style.display="block"; $("#badge4").style.display="block"; try{shot4.currentTime=Math.min(U()*SHOT4_RATE,shot4.duration||U());}catch(e){} shot4.playbackRate=SHOT4_RATE; shot4.play().catch(()=>{}); requestAnimationFrame(()=>{shot4.style.opacity="1";});}
+  else if(!on&&shot4On){shot4On=false; shot4.pause(); shot4.style.opacity="0"; shot4.style.display="none"; $("#badge4").style.display="none";} }
+function live4Next(){ if(step!==5||!shot4On)return; shot4.currentTime=0; shot4.play().catch(()=>{}); } // V: the shot from the start
+// A PHONE: the same shot in a small encode (assets/shot4-phone.mp4, 540 px), drawn into ④'s picture by phoneComposite. It loads once ②③
+// is reached, plays muted and looped while ④ is the screen, and pauses elsewhere; if it fails, the picture keeps the strata drawn under it.
+function phoneShot4(){ if(!PHONE||shot4.dataset.failed)return;
+  if(step>=3&&step<=5&&!shot4.src){ shot4.src="assets/shot4-phone.mp4"; shot4.loop=true; shot4.style.display="block"; shot4.style.opacity="1"; }
+  if(!shot4.src)return;
+  if(step===5){ if(shot4.paused)shot4.play().catch(()=>{}); } else if(!shot4.paused)shot4.pause(); }
+function live3Off(){ if(live3State==="off")return; const f=$("#live3"); f.style.display="none"; f.style.opacity="0"; f.src="about:blank"; topv.pause(); topv.style.display="none"; topv.style.opacity="0"; $("#badge3").style.display="none"; live3State="off"; }
+function liveOff(){ if(liveState==="off")return; clearTimeout(liveTimer); live.style.display="none"; live.src="about:blank"; wallv.pause(); wallv.style.display="none"; $("#fallback").style.display="none"; liveState="off"; }
+function s0(u,g){
+  $("#studio").style.opacity=on(u,0.2,0.7); $("#kaist").style.opacity=on(u,0.4,0.7); $("#visit").style.opacity=on(u,1.6,0.8);
+  glitchTitle(u,g);
+  $("#n1").textContent=u>=3?N1:""; $("#n2").textContent=u>=3?N2:"";
+  $("#notice").querySelector("p").style.opacity=on(u,5.6,0.8); $("#hint").style.opacity=on(u,4.0,0.8);
+  $("#notice").style.opacity=on(u,0.6,0.3).toFixed(3);
+  erode(220,g); drawDissolve(g); // the ground's eroded edge under the paper, and the structure's top melting into it as cells
+  if(liveState==="failed"){const im=$("#fallback img"); im.style.transform=`translateY(${(-40+Math.sin(g*0.08)*40).toFixed(1)}px)`;}
+}
+
+/* ---------- ① the golden spike, rejected ---------- */
+function s1(u){
+  const cx=460, cy=170, cw=380, ch=672, N=14, bh=48;   // the labels left of it start on the page margin
+  for(let i=0;i<N;i++){const a=on(u,0.2+i*0.07,0.4); const gsh=hash(i,3); const g=(i%2?0x2c:0x3e)+Math.floor(gsh*12);
+    fill(cx,cy+i*bh,cw,bh-2,`#${g.toString(16).padStart(2,"0").repeat(3)}`,a);
+    for(let k=0;k<22;k++)sq(cx+hash(i,k)*cw,cy+i*bh+hash(k,i)*bh,2,0.35*a,"#0a0a0b");}
+  box(cx,cy,cw,ch,FAINT,on(u,1.2));
+  txt("NOW",cx-16,cy+14,{px:12,fam:"Neo",col:DIM,a:on(u,1.0),al:"right",ls:1.2});
+  txt("HOLOCENE",cx-16,cy+ch-6,{px:12,fam:"Neo",col:DIM,a:on(u,1.2),al:"right",ls:1.2});
+  txt("STRATA · 지층 단면",cx,cy-14,{px:12,fam:"Neo",col:DIM,a:on(u,0.4),ls:1.2});
+  // the spike: one line, found at the same moment all over the planet
+  const ys=cy+bh*4+0.5, sp=mv(u,1.8,0.9), rej=on(u,6.4,0.7);
+  line(cx,ys,cx+cw*sp,ys,WHITE,sp*mix(1,0.25,rej),2);
+  if(rej>0)line(cx,ys,cx+cw,ys,WHITE,rej*0.8,1,[4,6]);
+  if(sp>0){ctx.fillStyle=rgba(WHITE,sp*mix(1,0.3,rej)); ctx.beginPath(); ctx.moveTo(cx-26,ys-8); ctx.lineTo(cx-10,ys); ctx.lineTo(cx-26,ys+8); ctx.closePath(); ctx.fill();}
+  txt("1952 · Pu",cx-36,ys+7,{px:24,w:700,a:sp*mix(1,0.45,rej),al:"right"});
+  txt("GOLDEN SPIKE · CRAWFORD LAKE",cx-36,ys+28,{px:12,fam:"Neo",col:DIM,a:sp,al:"right",ls:1.2});
+  if(rej>0){txt("REJECTED",cx+cw+16,ys+6,{px:14,fam:"Neo",a:rej,ls:2}); line(cx-150*rej,ys-14,cx-36,ys-14,WHITE,0,1);}
+  txt("a golden spike: one marker in the rock, found worldwide at the same time",cx,cy+ch+34,{px:16,col:DIM,a:on(u,2.6)});
+  // the vote
+  const vx=1040, vy=228;
+  para("The Anthropocene: a proposed new epoch, the age when humans became the main force changing the planet.",vx,156,{px:17,maxW:720,lh:1.3,a:on(u,0.3)});
+  txt("SUBCOMMISSION ON QUATERNARY STRATIGRAPHY · MARCH 2024",vx,vy,{px:13,fam:"Neo",col:DIM,a:on(u,2.8),ls:1.4});
+  for(let i=0;i<16;i++){const a=u>=3.2+i*0.13?1:0; const x=vx+(i%8)*62, y=vy+28+Math.floor(i/8)*62;
+    if(i<4)fill(x,y,48,48,WHITE,a); else box(x,y,48,48,DIM,a);}
+  txt("FOR",vx,vy+170,{px:12,fam:"Neo",col:DIM,a:on(u,5.4),ls:1.4}); txt("AGAINST",vx+4*62,vy+170,{px:12,fam:"Neo",col:DIM,a:on(u,5.4),ls:1.4});
+  txt("4 : 12",vx-4,vy+330,{px:132,w:700,a:on(u,5.4,0.7)});
+  // after the rejection
+  // why, as members told the press: no official reasons were published with the vote
+  if(!PHONE){const a=on(u,6.0,0.6), rx=vx+7*62; txt("WHY · AS MEMBERS REPORTED",rx,vy+264,{px:12,fam:"Neo",col:DIM,a,ls:1.2}); txt("“too recent”",rx,vy+298,{px:22,a}); txt("“an event, not an epoch”",rx,vy+330,{px:22,a});}
+  para("“We are in the Anthropocene, irrespective of a line on the time scale.”",vx,vy+420,{px:28,maxW:720,lh:1.35,a:on(u,6.8,0.7)});
+  // what the vote left: the talk's three questions
+  if(!EMBED){const y0=vy+516; txt("THREE QUESTIONS · 세 질문",vx,y0,{px:12,fam:"Neo",col:DIM,a:on(u,7.8,0.4),ls:1.2});
+   QS.forEach((t,i)=>{const a=on(u,8.1+i*0.5,0.5), y=y0+32+i*33; txt(String(i+1),vx,y,{px:22,fam:"Neo",a}); txt(t,vx+32,y,{px:22,w:700,a});});}
+}
+
+/* ---------- ①′ an epoch is interpreted spacetime: a mass from the present to the future ---------- */
+function s1b(u,g){
+  // an excavation, seen from above and in front with its front walls cut away: the present face at the bottom of the
+  // pit, where we act; the mass of strata as its walls; and on top the future's surface — a plane that widens behind
+  // the pit, on which the archaeologists walk and peer in. The gaze that names the epoch stands up there.
+  const cx=EMBED?960:1180, cy=720, S=150, Hmax=260, iso=(x,y,z)=>[cx+(x-y)*0.866*S, cy+(x+y)*0.5*S-z];
+  const aB=on(u,0.2), H=Math.round(lin(u,1.6,3.0)*18)*14, aT=on(u,4.6,0.8), E=mix(1.04,1.7,Math.round(lin(u,5.0,2.2)*6)/6), aE=on(u,7.6), aA=on(u,8.4,0.8), tk=st(u,3);   // the mass grows a stratum at a time
+  const add=(pts,z)=>{pts.forEach(([px,py],i)=>{const [sx,sy]=iso(px,py,z); i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);}); ctx.closePath();}, poly=(pts,z)=>{ctx.beginPath(); add(pts,z);};
+  const SQ=[[-1,-1],[1,-1],[1,1],[-1,1]];
+  // the present: the ground from above, and the people acting on it
+  if(aB>0){const [ox,oy]=iso(-1,-1,0); ctx.save(); poly(SQ,0); ctx.clip(); fill(cx-400,cy-200,800,400,"#5f605c",aB);
+    if(plan.complete&&plan.naturalWidth){ctx.save(); ctx.globalAlpha=aB*0.6; ctx.filter="grayscale(1)"; const k=2*S/plan.naturalWidth; ctx.transform(0.866*k,0.5*k,-0.866*k,0.5*k,ox,oy); ctx.drawImage(plan,0,0); ctx.restore();}
+    for(let i=0;i<14;i++){const px=(hash(i,1)-0.5)*1.7+Math.sin(tk*0.6+i)*0.08, py=(hash(i,2)-0.5)*1.7+Math.cos(tk*0.5+i*1.7)*0.08; const [sx,sy]=iso(px,py,0); sq(snap(sx,5),snap(sy,5),5,aB,"#ffffff");}
+    ctx.restore(); ctx.strokeStyle=rgba(WHITE,aB); ctx.lineWidth=1; poly(SQ,0); ctx.stroke();}
+  // the mass: the pit's two back walls, strata accumulating upward from the present
+  if(H>1){for(const [p0,p1] of [[[-1,-1],[-1,1]],[[-1,-1],[1,-1]]]){const [ax,ay]=iso(p0[0],p0[1],0),[bx,by]=iso(p1[0],p1[1],0),[qx,qy]=iso(p1[0],p1[1],H),[dx,dy]=iso(p0[0],p0[1],H);
+      ctx.fillStyle="#141415"; ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.lineTo(qx,qy); ctx.lineTo(dx,dy); ctx.closePath(); ctx.fill();
+      for(let z=12;z<H;z+=14){const [x0,y0]=iso(p0[0],p0[1],z),[x1,y1]=iso(p1[0],p1[1],z); line(x0,y0,x1,y1,(z/14|0)%2?"#2a2b29":"#3a3b38",1,1.5); for(let k=0;k<6;k++){const t=hash(k,z); sq(mix(x0,x1,t),mix(y0,y1,t)-3,2,0.5,"#6b6c68");}}
+      line(ax,ay,bx,by,WHITE,0.9); line(bx,by,qx,qy,WHITE,0.9); line(dx,dy,qx,qy,WHITE,0.9); line(ax,ay,dx,dy,WHITE,0.9);}
+    for(const [px,py] of [[1,1],[1,-1],[-1,1]]){const [x0,y0]=iso(px,py,0),[x1,y1]=iso(px,py,H); line(x0,y0,x1,y1,WHITE,0.5,1,[3,6]);}   // the cut front edges
+    // the future's surface: the opening of the pit, and the plane widening behind it
+    const apron=[[-E,-E],[1,-E],[1,1],[-E,1]];
+    if(aT>0){ctx.fillStyle=rgba("#e9e9e5",aT); ctx.beginPath(); add(apron,H); add(SQ,H); ctx.fill("evenodd"); ctx.strokeStyle=rgba(WHITE,aT); ctx.lineWidth=1; poly(apron,H); ctx.stroke();}
+    ctx.strokeStyle=rgba(aT>0.5?"#0a0a0b":WHITE,1); ctx.lineWidth=1.5; poly(SQ,H); ctx.stroke();
+    if(aT>0){const aP=on(u,5.6,1.2), ink="#0a0a0b";   // the archaeologists: along the back rim, walking, stopping to peer in
+      for(let i=0;i<5;i++){const q=tri((tk*0.025+hash(i,9))%1)*2, r=1.22; const px=q<1?-r:-r+2.4*(q-1), py=q<1?r-2.4*q:-r;
+        const peer=Math.sin(tk*0.7+i*1.3)>0.15, lean=peer?1:0, [fx,fy]=iso(px,py,H), dir=Math.sign(cx-fx)||1, stp=peer?0:(Math.floor(tk*3+i)%2);
+        fill(fx-5,fy-8,4,8-stp*3,ink,aP); fill(fx+1,fy-8,4,5+stp*3,ink,aP); fill(fx-5+lean*dir*2,fy-20,10,12,ink,aP); fill(fx-4+lean*dir*5,fy-30+lean*3,8,8,ink,aP);
+        if(peer){const [tx,ty]=iso(px*0.4,py*0.4,0); line(fx+lean*dir*5,fy-24,tx,ty,"#9b9c97",aP*0.9,1.5,[4,6]); box(tx-5,ty-5,10,10,WHITE,aP*0.9);}}
+      if(!EMBED)txt("THE FUTURE · the surface someone will stand on, looking in",cx,iso(-E,-E,H)[1]-20,{px:12,fam:"Neo",col:DIM,a:aT,al:"center",ls:1.2});}}
+  if(!EMBED)txt("THE PRESENT · where we act",cx,cy+S+22,{px:12,fam:"Neo",col:DIM,a:aB,al:"center",ls:1.2});
+  const aL=on(u,0.9); if(aL>0&&!EMBED){const [lx0,ly0]=iso(-1,1,0); ctx.strokeStyle=rgba(WHITE,aL); ctx.lineWidth=2; ctx.beginPath(); ctx.arc(lx0-60,ly0-10,26,0.6,5.9); ctx.stroke();
+    const ex=lx0-60+26*Math.cos(5.9), ey=ly0-10+26*Math.sin(5.9); arrow(ex-6,ey+9,ex+1,ey-1,WHITE,aL,2); txt("actable",lx0-60,ly0+40,{px:15,w:700,a:aL,al:"center"});}
+  // imagined ↑ from the present; interpreted ↓ from the future; the whole mass is the epoch
+  const aUp=on(u,3.0,0.8), aDn=on(u,6.0,0.8), ym=cy-Hmax/2;
+  if(!EMBED){
+  arrow(760,cy+36,760,cy-Hmax-36,WHITE,aUp,4,20); txt("imagined",760,cy-Hmax-92,{px:22,w:700,a:aUp,al:"center"}); txt("from the present",760,cy-Hmax-70,{px:12,fam:"Neo",col:DIM,a:aUp,al:"center",ls:1});
+  arrow(1600,cy-Hmax-36,1600,cy+36,WHITE,aDn,4,20); txt("interpreted",1600,cy+82,{px:22,w:700,a:aDn,al:"center"}); txt("from the future",1600,cy+104,{px:12,fam:"Neo",col:DIM,a:aDn,al:"center",ls:1});
+  }
+  if(aE>0&&!EMBED){const bx=1748, y0=iso(-1.7,-1.7,252)[1], y1=cy+S; line(bx,y0,bx,y1,WHITE,aE,1,[6,6]); line(bx-12,y0+.5,bx,y0+.5,WHITE,aE); line(bx-12,y1+.5,bx,y1+.5,WHITE,aE);
+    txt("EPOCH",1760,y0-16,{px:26,w:700,a:aE,al:"right"}); txt("시대 · interpreted spacetime",1760,y1+26,{px:12,fam:"Neo",col:DIM,a:aE,al:"right",ls:1.2});}
+  // left: future / ?? → the epoch / present
+  if(EMBED)return;
+  const lx=160, lw=360, aQ=on(u,0.8);
+  box(lx,170,lw,100,FAINT,on(u,0.4)); txt("future",lx+lw/2,170+60,{px:26,a:on(u,0.4),al:"center"});
+  box(lx,560,lw,100,FAINT,on(u,0.4)); txt("present",lx+lw/2,560+60,{px:26,a:on(u,0.4),al:"center"});
+  box(lx,290,lw,250,aA>0.5?WHITE:FAINT,aQ,aA>0.5?1.5:1); txt("??",lx+lw/2,290+140,{px:44,w:700,a:aQ*(1-aA),al:"center"});
+  if(aA>0){txt("the epoch",lx+lw/2,290+100,{px:30,w:700,a:aA,al:"center"}); para("a mass of spacetime, from the present to the future",lx+lw/2,290+138,{px:16,maxW:lw-60,lh:1.35,col:DIM,a:aA,al:"center"});}
+  // the title: Homo inventus — humanity, found
+  const aN=on(u,9.6,0.9); if(aN>0){txt("HOMO INVENTUS — HUMANITY, FOUND",lx,710,{px:12,fam:"Neo",col:DIM,a:aN,ls:1.2});
+    let y=738; y+=para("Homo sapiens, faber, ludens: named by what they do.",lx,y,{px:15,maxW:600,lh:1.4,a:aN});
+    y+=para("Inventus: found — and, in the same word, invented.",lx,y+6,{px:15,w:700,maxW:600,lh:1.4,a:aN})+6;
+    para("Homo inventus: humanity named by how it will be found and interpreted.",lx,y,{px:15,maxW:600,lh:1.4,a:aN});}
+}
+
+/* ---------- ② the trace fossil: a walker, then only its footprints ---------- */
+function s2(u){
+  const cx=960, cy=520, k=6.4, pts=life.pts;
+  const p=lin(u,0.6,7.2), idx=p*(pts.length-1), n=Math.floor(idx);
+  const at=i=>{const a=Math.min(pts.length-1,Math.max(0,Math.floor(i))), b=Math.min(pts.length-1,a+1), f=Math.min(1,Math.max(0,i-a)), pa=pts[a], pb=pts[b]; return [cx+(pa[0]+(pb[0]-pa[0])*f)*k,cy+(pa[1]+(pb[1]-pa[1])*f)*k];};
+  txt("Body fossil",160,190,{px:22,w:700,a:on(u,0.3)*mix(1,0.35,on(u,8.4))}); txt("체화석 · bones, shells — what it was",160,214,{px:12,fam:"Neo",col:DIM,a:on(u,0.3)*mix(1,0.45,on(u,8.4)),ls:1.2});
+  line(160,184,160+118,184,WHITE,on(u,8.6,0.5),1);
+  txt("Trace fossil",1760,190,{px:22,w:700,a:on(u,0.3)*mix(0.45,1,on(u,9.0)),al:"right"}); txt("생흔화석 · footprints, burrows, nests — what it kept doing",1760,214,{px:12,fam:"Neo",col:DIM,a:on(u,0.3),ls:1.2,al:"right"});
+  txt("classified by behaviour, not species · Seilacher, from 1953",1760,236,{px:12,fam:"Neo",col:DIM,a:on(u,1.0),ls:1.2,al:"right"});
+  // the way, and the footprints along it
+  if(n>0){ctx.strokeStyle=rgba(WHITE,0.22); ctx.lineWidth=1; ctx.beginPath(); for(let i=0;i<=n;i++){const [x,y]=at(i); i?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke();}
+  for(let i=0;i<=n;i+=3){const [x,y]=at(i), [x2,y2]=at(i+3); const dx=x2-x, dy=y2-y, d=Math.hypot(dx,dy)||1; const side=((i/3)%2?1:-1)*4;
+    sq(x-dy/d*side,y+dx/d*side,4,0.9);}
+  // the body: three cells of a walker, gone by 9.2
+  // the body goes cell by cell, where it stands: nothing flies off
+  const [bx,by]=at(idx), dis=lin(u,7.8,1.4), order=[3,0,4,1,2];
+  if(p>0){[[0,-10],[0,-4],[0,2],[-4,8],[4,8]].forEach(([ox,oy],i)=>{ if(dis*5<=order[i]) sq(bx+ox,by+oy,5,1); });}
+  if(p>0&&p<1)txt(`walking · ${fmt(p*180)}`,bx+16,by-14,{px:12,fam:"Neo",col:DIM,a:1-dis,ls:1.2});
+  if(dis>=1)txt("( gone )",bx,by-18,{px:12,fam:"Neo",col:DIM,a:on(u,9.2),ls:1.2,al:"center"});
+  txt("ONE LIFE'S TRACE · SPECIMEN 5051 · 03:00",160,880,{px:12,fam:"Neo",col:DIM,a:on(u,9.6,0.8),ls:1.2});
+}
+
+/* ---------- ③ living together: top view and section ---------- */
+function s3(u){
+  const px=160, py=170, pw=900, ph=660; box(px,py,pw,ph,FAINT,on(u,0.2));
+  txt("TOP VIEW · 위에서 본 땅",px,py-14,{px:12,fam:"Neo",col:DIM,a:on(u,0.2),ls:1.2});
+  const c=12, C=[[px+300,py+420],[px+620,py+250],[px+690,py+560]].map(p=>[snap(p[0],c),snap(p[1],c)]), O=[snap(px+60,c),snap(py+620,c)], tk=st(u,4);
+  const slabA=k=>on(u,4.2+0.6*k,0.6), pathA=lin(u,7.4,2.6), pipeA=on(u,10.6,1.0);
+  // a path is the cells people wore down: one cell wide at first, frayed at the edges as it hardens
+  const cellsOf=(a,b)=>{const o=[]; let x=a[0]/c, y=a[1]/c; const x1=b[0]/c, y1=b[1]/c, dx=Math.abs(x1-x), dy=Math.abs(y1-y), sx=x<x1?1:-1, sy=y<y1?1:-1; let e=dx-dy;
+    for(;;){o.push([x,y]); if(x===x1&&y===y1)break; const e2=2*e; if(e2>-dy){e-=dy;x+=sx;} if(e2<dx){e+=dx;y+=sy;}} return o;};
+  [[0,1],[1,2],[2,0]].forEach(([a,b],n)=>{const cs=cellsOf(C[a],C[b]); cs.forEach(([x,y],i)=>{ if(i/cs.length>=pathA*1.6)return;
+    fill(x*c,y*c,c-1,c-1,"#8a8b86",0.9); if(hash(i,n+40)<pathA*0.7)fill((x+(hash(i,n)<0.5?1:0))*c,(y+(hash(i,n)<0.5?0:1))*c,c-1,c-1,"#5f605c",0.9);});});
+  // slabs where several stayed in one place and time: a block of sealed cells with an uneven edge
+  C.forEach(([x,y],k)=>{const a=slabA(k); for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){ if(Math.max(Math.abs(i),Math.abs(j))===3&&hash(i+9+k*20,j+9)<0.4)continue; fill(x+i*c,y+j*c,c-1,c-1,"#4a4b47",a);}});
+  // pipes under the ground are laid square, joining the buildings into one tree toward the outfall
+  [[C[2],C[0]],[C[1],C[0]],[C[0],O]].forEach(([a,b])=>{line(a[0]+6,a[1]+6.5,b[0]+6,a[1]+6.5,WHITE,pipeA*0.7,1,[3,5]); line(b[0]+6.5,a[1]+6,b[0]+6.5,b[1]+6,WHITE,pipeA*0.7,1,[3,5]);});
+  if(pipeA>0){fill(O[0],O[1],c-1,c-1,WHITE,pipeA);}
+  // the people, stepping from cell to cell
+  for(let i=0;i<15;i++){const sx=px+80+hash(i,1)*(pw-160), sy=py+60+hash(i,2)*(ph-120); const k=i%3, ph0=hash(i,9);
+    let x,y; const gather=mv(u,1.4+ph0*0.8,1.6);
+    const dwell=[C[k][0]+Math.sin(tk*0.9+i)*14, C[k][1]+Math.cos(tk*0.7+i*2)*14];
+    x=mix(sx+Math.sin(tk*0.5+i)*22,dwell[0],gather); y=mix(sy+Math.cos(tk*0.6+i*1.3)*22,dwell[1],gather);
+    const com=mv(u,6.8,0.8)*(1-mv(u,11.5,0.8)); if(com>0){const to=C[(k+1)%3]; const w=tri((tk-6.8)*0.22+ph0); x=mix(x,mix(dwell[0],to[0]+Math.sin(tk+i)*10,w),com); y=mix(y,mix(dwell[1],to[1]+Math.cos(tk+i)*10,w),com);}
+    fill(snap(x,c)+3,snap(y,c)+3,6,6,"#ffffff",0.95);}
+  label(C[0][0]-130,C[0][1]+96,"/concrete","콘크리트 — several stay in one place",slabA(0));
+  label((C[0][0]+C[1][0])/2-60,(C[0][1]+C[1][1])/2-56,"/path","길 — walked again and again",on(u,8.6),"right");
+  label(O[0]+22,O[1]-30,"/pipe","배관 — under the sealed ground",pipeA);
+  // the section
+  const sx0=1160, sy0=170, sw=600, sh=660, surf=sy0+250; box(sx0,sy0,sw,sh,FAINT,on(u,0.2));
+  txt("SECTION · 단면",sx0,sy0-14,{px:12,fam:"Neo",col:DIM,a:on(u,0.2),ls:1.2});
+  fill(sx0+1,surf,sw-1,sh-250-1,"#141415",on(u,0.4)); line(sx0,surf+.5,sx0+sw,surf+.5,WHITE,on(u,0.6),1);
+  txt("SURFACE",sx0+sw-12,surf-8,{px:12,fam:"Neo",col:DIM,a:on(u,0.6),al:"right",ls:1.2});
+  const a1=slabA(0); fill(sx0+150,surf-54,170,54,"#3a3b38",a1); box(sx0+150,surf-54,170,54,WHITE,a1); txt("slab · 콘크리트",sx0+150,surf-66,{px:12,fam:"Neo",col:DIM,a:a1,ls:1.2});
+  const a2=on(u,8.6); fill(sx0+330,surf+2,250,9,"#7a7b76",a2); txt("compacted path · 다져진 길",sx0+330,surf+34,{px:12,fam:"Neo",col:DIM,a:a2,ls:1.2});
+  const a3=pipeA; ctx.beginPath(); ctx.arc(sx0+235,surf+120,18,0,6.283); ctx.fillStyle=rgba("#1c1c1d",a3); ctx.fill(); ctx.strokeStyle=rgba(WHITE,a3); ctx.lineWidth=1; ctx.stroke();
+  line(sx0+253,surf+120.5,sx0+sw,surf+120.5,"#1c1c1d",a3,10); line(sx0+253,surf+120.5,sx0+sw,surf+120.5,WHITE,a3*0.5,1,[3,5]);
+  txt("sewer · 배관",sx0+150,surf+126,{px:12,fam:"Neo",col:DIM,a:a3,al:"right",ls:1.2});
+}
+
+/* ---------- ④ no build button: four rules, and the strata ---------- */
+function panel(x,y,w,h,en,ko,a){box(x,y,w,h,FAINT,a); txt(en,x,y-14,{px:16,w:700,a}); txt(ko,x+w,y-14,{px:12,col:DIM,a,al:"right"});}
+function s4(u){
+  const P=[[160,190],[590,190],[160,560],[590,560]], pw=380, ph=300;
+  // the two codes, said here so ⑦ can take them back: everything human grey, colour only for plants
+  {const a=on(u,7.6,0.6), ly0=shot4On?176:150; sq(1065,ly0-5,10,a,"#9b9c97"); txt("GREY — everything human",1080,ly0,{px:12,fam:"Neo",col:DIM,a,ls:1.2}); sq(1385,ly0-5,10,a,GREEN); txt("COLOUR — only plants",1400,ly0,{px:12,fam:"Neo",col:DIM,a,ls:1.2});}
+  // each rule plays once on its own clock, ×4, so all four and the wall are done within 10 s
+  const R4=4, clock=t0=>Math.max(0,u-t0)*R4;
+  // a) stay → slab
+  {const [x,y]=P[0], a=on(u,0.2), ul=clock(0.2); panel(x,y,pw,ph,"Stay — a slab rises","",a);
+    const c=[x+pw/2,y+150]; const gat=mv(ul,0.4,1.6), tk=st(u,3), meter=lin(ul,1.8,2.6), slab=on(ul,4.6,0.5), rise=Math.floor(lin(ul,5.6,4)*3);
+    fill(c[0]-40-rise*6,c[1]-40-rise*6,80+rise*12,80+rise*12,"#2e2f2c",slab*a); box(c[0]-40-rise*6,c[1]-40-rise*6,80+rise*12,80+rise*12,WHITE,slab*a);
+    for(let i=0;i<4;i++){const an=hash(i,4)*6.28; const far=[c[0]+Math.cos(an)*150,c[1]+Math.sin(an)*110], near=[c[0]+Math.cos(an+tk*0.6)*18,c[1]+Math.sin(an+tk*0.6)*14];
+      sq(snap(mix(far[0],near[0],gat)),snap(mix(far[1],near[1],gat)),6,a);}
+    txt("presence",x+16,y+ph-32,{px:12,fam:"Neo",col:DIM,a,ls:1.2}); box(x+16,y+ph-24,pw-32,8,FAINT,a); fill(x+17,y+ph-23,(pw-34)*meter,6,WHITE,a);
+    txt("threshold",x+pw-16,y+ph-32,{px:12,fam:"Neo",col:DIM,a:a*on(ul,4.4),al:"right",ls:1.2});
+    txt("several people, one place and time",x,y+ph+22,{px:20,col:WHITE,a});}
+  // b) walk → path
+  {const [x,y]=P[1], a=on(u,2.4,0.8), ul=clock(2.4); panel(x,y,pw,ph,"Walk — a path hardens","",a);
+    const y0=y+150, xa=x+50, xb=x+pw-50; const passes=Math.min(8,Math.floor(ul/1.1));
+    for(let i=0;i<160;i++){const gx=x+20+hash(i,1)*(pw-40), gy=y+30+hash(i,2)*(ph-60); const near=Math.abs(gy-y0)<22; const gone=near&&hash(i,3)<passes*0.18;
+      if(!gone)sq(gx,gy,2,0.45*a,"#9b9c97");}
+    const pa=clamp(passes*0.11); line(xa,y0+.5,xb,y0+.5,"#8a8b86",pa*a,2+10*pa); const paved=passes>=4; if(paved)line(xa,y0+.5,xb,y0+.5,"#b5b6b1",a,10);
+    const wx=mix(xa,xb,tri(ul<8.8?ul/2.2:4+(u-2.4-8.8/R4)/2.2)); sq(wx,y0,6,a);
+    txt(`passes ${passes} · p ${(Math.min(0.45,passes*0.08)).toFixed(2)}${paved?" ≥ 0.3 · PATH":""}`,x+16,y+ph-18,{px:12,fam:"Neo",col:DIM,a,ls:1.2});
+    txt("steady traffic stays a path · Helbing 1997",x,y+ph+22,{px:20,col:WHITE,a});}
+  // c) seal → pipes
+  {const [x,y]=P[2], a=on(u,4.8,0.8), ul=clock(4.8); panel(x,y,pw,ph,"Seal — pipes are laid","",a);
+    const cs=34, cols=10, rows=6, gx=x+20, gy=y+36; for(let i=0;i<=cols;i++)line(gx+i*cs,gy,gx+i*cs,gy+rows*cs,FAINT,0.6*a); for(let j=0;j<=rows;j++)line(gx,gy+j*cs,gx+cols*cs,gy+j*cs,FAINT,0.6*a);
+    const blds=[[1,1,2,2],[5,0,3,2],[2,4,2,2],[7,3,2,2]]; let sealed=0;
+    blds.forEach(([bx,by,bw,bh],i)=>{const ba=on(ul,0.6+i*0.9,0.4); fill(gx+bx*cs,gy+by*cs,bw*cs,bh*cs,"#3a3b38",ba*a); box(gx+bx*cs,gy+by*cs,bw*cs,bh*cs,WHITE,ba*a); sealed+=ba*bw*bh;});
+    const pav=on(ul,4.2,0.6); fill(gx+3*cs,gy+2*cs,cs*2,cs,"#6a6b66",pav*a); fill(gx+4*cs,gy+3*cs,cs,cs*1,"#6a6b66",pav*a); sealed+=pav*3;
+    const share=sealed/(cols*rows);
+    for(let i=0;i<40;i++){const rx=gx+hash(i,7)*cols*cs, ry=gy+((st(u,8)*90+hash(i,8)*rows*cs)%(rows*cs)); sq(rx,ry,2,0.5*a,"#cfcfca");}
+    const pipe=on(ul,6.0,0.8); line(gx+2*cs,gy+rows*cs+14.5,gx+cols*cs+8,gy+rows*cs+14.5,"#1c1c1d",pipe*a,9); line(gx+2*cs,gy+rows*cs+14.5,gx+cols*cs+8,gy+rows*cs+14.5,WHITE,pipe*a*0.5,1,[3,5]);
+    [[2,3],[6,2],[3,6],[8,5]].forEach(([bx,by])=>line(gx+bx*cs,gy+by*cs,gx+bx*cs,gy+rows*cs+10,"#1c1c1d",pipe*a,5));
+    txt(`sealed ${(share).toFixed(2)}${pipe>0?" → runoff → sewers":""}`,x+16,y+ph-18,{px:12,fam:"Neo",col:DIM,a,ls:1.2});
+    txt("rain has nowhere to soak in · Schueler 1994",x,y+ph+22,{px:20,col:WHITE,a});}
+  // d) leave → grass
+  {const [x,y]=P[3], a=on(u,7,0.8), ul=clock(7); panel(x,y,pw,ph,"Leave — vegetation returns","",a);
+    const c=[x+pw/2,y+150]; const tr=lin(ul,0.3,3.6), leave=mv(ul,4.2,1.0), back=lin(ul,5.6,5.0), tk=st(u,3);
+    for(let i=0;i<220;i++){const gx=x+20+hash(i,1)*(pw-40), gy=y+30+hash(i,2)*(ph-60); const d=Math.hypot(gx-c[0],gy-c[1]); const h=hash(i,3);
+      const pressed=d<90&&h<tr; const returned=pressed&&h<back; sq(gx,gy,2,(pressed&&!returned?0.08:0.5)*a,"#9b9c97");}
+    for(let i=0;i<3;i++){const an=tk*0.8+i*2.1; const inx=c[0]+Math.cos(an)*40, iny=c[1]+Math.sin(an)*30; sq(mix(inx,x+pw+30,leave),iny,6,a*(1-leave*0.999));}
+    txt(back>0?"empty hours — grass returns":tr>0?"trampling":"",x+16,y+ph-18,{px:12,fam:"Neo",col:DIM,a,ls:1.2});
+    txt("leaving brings it back · Cole 1995",x,y+ph+22,{px:20,col:WHITE,a});}
+  // the strata: 20 s = one layer; layers sink and change
+  const cx=1060, cy=190, cw=430, bh=15, uw=u*4.2, nb=Math.min(44,Math.floor(uw/0.9)), immut=30;
+  if(!shot4On)txt("THE WALL · 벽 — 20 s = one stratum",cx,cy-14,{px:12,fam:"Neo",col:DIM,a:on(u,0.3),ls:1.2});
+  for(let k=0;k<nb;k++){const y=cy+k*bh; const age=k; const a=on(uw,k*0.9,0.5);
+    if(age<9){box(cx,y,cw,bh-2,"#8a8b86",a);}
+    else if(age<16){box(cx,y,cw,bh-2,"#6a6b66",a); for(let d=0;d<30;d++)sq(cx+hash(k,d)*cw,y+hash(d,k)*(bh-2),2,0.6*a,"#9b9c97");}
+    else if(age<23){fill(cx,y,cw,bh-2,"#2a2b29",a); for(let d=0;d<16;d++)line(cx+hash(k,d)*cw,y,cx+hash(k,d)*cw+8,y+bh-2,"#6a6b66",0.6*a);}
+    else if(age<immut){fill(cx,y,cw,bh-2,"#45463f",a);}
+    else{fill(cx,y,cw,bh-2,"#1e1f1d",a);}}
+  const yI=cy+immut*bh; if(nb>immut)line(cx-10,yI-1.5,cx+cw+10,yI-1.5,WHITE,on(uw,immut*0.9,0.5),1,[2,4]);
+  const bx=cx+cw+18;
+  const lab=(k0,k1,s,e,a)=>{line(bx,cy+k0*bh,bx,cy+k1*bh-2,DIM,a); line(bx,cy+k0*bh+.5,bx+6,cy+k0*bh+.5,DIM,a); line(bx,cy+k1*bh-1.5,bx+6,cy+k1*bh-1.5,DIM,a); txt(s,bx+14,cy+(k0+k1)/2*bh+6,{px:14,a}); para(e,bx+14,cy+(k0+k1)/2*bh+24,{px:11,maxW:230,lh:1.3,col:DIM,a});};
+  lab(0,9,"Present · 9 strata","현재 — still changing",on(uw,9*0.9+0.4));
+  lab(9,immut,"The process band","과정 띠 — overgrown → rot → fused → resin",on(uw,16*0.9+0.4));
+  lab(immut,44,"Final","완전불변 — the immutable line",on(uw,immut*0.9+0.6));
+  if(nb>0&&!shot4On&&!PHONE){line(cx-18,cy+.5,cx-18,cy+bh-1.5,WHITE,on(u,0.6)); txt("20 s",cx-26,cy+bh-3,{px:12,fam:"Neo",col:WHITE,a:on(u,0.6),al:"right",ls:1});}
+}
+
+/* ---------- ⑤ hyperobjects: the whole, refused ---------- */
+function s5(u){
+  // a span no one perceives whole
+  const ty=200; line(-60,ty+.5,W+60,ty+.5,DIM,on(u,0.3,1.2),1);
+  for(let x=-60;x<W+60;x+=120)line(x,ty-4,x,ty+5,DIM,on(u,0.3,1.2)*0.7);
+  txt("← industrialisation, centuries ago",160,ty+30,{px:14,fam:"Neo",col:DIM,a:on(u,0.8),ls:1});
+  txt("strata tens of thousands of years ahead →",1760,ty+30,{px:14,fam:"Neo",col:DIM,a:on(u,0.8),ls:1,al:"right"});
+  sq(960,ty,8,on(u,1.2)); txt("NOW · one life, 03:00",960,ty+30,{px:14,fam:"Neo",a:on(u,1.2),al:"center",ls:1});
+  // left: the whole — the wall, everyone's traces read as a future's excavation
+  const lx=160, ly=310, s=500, la=on(u,1.6);
+  txt("THE WALL",lx,ly-38,{px:20,w:700,a:la}); txt("the whole · 전체",lx+s,ly-38,{px:16,col:DIM,a:la,al:"right"});
+  txt("everyone's traces, as a future's excavation",lx,ly-14,{px:12,fam:"Neo",col:DIM,a:la,ls:1.2});
+  box(lx,ly,s,s,FAINT,la); if(plan.complete&&plan.naturalWidth){ctx.globalAlpha=on(u,1.8,0.9); ctx.filter="grayscale(1)"; ctx.drawImage(plan,lx,ly,s,s); ctx.filter="none"; ctx.globalAlpha=1;}
+  // the one inside, marked on the whole — the same person the middle panel shows from within
+  const wa=on(u,4.2,0.6), sway=t=>[snap(Math.sin(t*0.5)*110,s/16),snap(Math.sin(t*0.8+1)*84,s/16)], [dx,dy]=sway(st(u,2)), mx=lx+s/2+dx, my=ly+s/2+dy; box(mx-22,my-22,44,44,WHITE,wa,1.5); sq(mx,my,5,wa);
+  // middle: the part — as far as sound reaches; others are heard before they are seen
+  const px=740, a=on(u,5.4,0.8), cx=px+s/2+dx, cy=ly+s/2+dy, R=104;
+  line(mx+22,my-22,px,ly,WHITE,a*0.5,1,[3,5]); line(mx+22,my+22,px,ly+s,WHITE,a*0.5,1,[3,5]);
+  txt("THE HEADSET",px,ly-38,{px:20,w:700,a}); txt("a part · 부분",px+s,ly-38,{px:16,col:DIM,a,al:"right"});
+  txt("as far as sound reaches",px,ly-14,{px:12,fam:"Neo",col:DIM,a,ls:1.2}); box(px,ly,s,s,FAINT,a);
+  ctx.save(); ctx.beginPath(); ctx.rect(px,ly,s,s); ctx.clip();
+  {const c=s/16; for(let i=0;i<16;i++)for(let j=0;j<16;j++){const d=Math.hypot(px+(i+.5)*c-cx,ly+(j+.5)*c-cy)/R; if(d<1.1)fill(px+i*c,ly+j*c,c,c,d<0.45?"#34352f":d<0.8?"#232420":"#161714",a);}}  // how far sound reaches, in cells
+  for(let i=0;i<=16;i++){line(px+i*s/16,ly,px+i*s/16,ly+s,"#3a3b38",0.5*a); line(px,ly+i*s/16,px+s,ly+i*s/16,"#3a3b38",0.5*a);}
+  ctx.restore();
+  for(let i=0;i<6;i++){const ox=px+60+hash(i,1)*(s-120)+snap(Math.sin(st(u,2)*0.3+i)*40,s/16), oy=ly+60+hash(i,2)*(s-120)+snap(Math.cos(st(u,2)*0.4+i)*40,s/16), d=Math.hypot(ox-cx,oy-cy);
+    const vis=clamp(1-(d-R*0.6)/(R*0.6)); if(vis>0)glyphC(glyphs[i].dots,ox-12,oy-12,24,{a:vis*a,grid:false});}
+  sq(cx,cy,7,a);
+  txt("and you go back and forth",lx,ly+s+36,{px:18,a:on(u,8.6,0.8)});
+  // right: the idea in plain words
+  const rx=1320, ra=on(u,2.4,0.8);
+  txt("HYPEROBJECT · 하이퍼객체 · T. MORTON",rx,ly+8,{px:13,fam:"Neo",col:DIM,a:ra,ls:1.4});
+  para("So spread out in time and space that no one can see it whole.",rx,ly+50,{px:30,w:"700",maxW:440,lh:1.25,a:ra});
+  const ca=on(u,4.4,0.8); para("You feel a hot day, but you never see the climate.",rx,ly+184,{px:22,maxW:440,a:ca});
+}
+
+
+/* ---------- ⑥ sound: a name is a melody; the same event at two scales ---------- */
+function s6(u,g){
+  const col=Math.floor(g/0.22)%8;
+  txt("ONE PERSON · 헤드셋",160,156,{px:12,fam:"Neo",col:DIM,a:on(u,0.2),ls:1.2});
+  const ax=160, ay=230, S=200; const near=mv(u,1.2,3.0), locked=u>=4.4;
+  const bx=ax+S+snap(mix(460,120,near),25);   // it comes near a cell at a time
+  glyphC(fig.a.dots,ax,ay,S,{a:on(u,0.3),cur:col}); txt("/name",ax,ay+S+30,{px:22,w:700,a:on(u,0.3)}); txt("이름 · my name · 5051",ax,ay+S+50,{px:12,fam:"Neo",col:DIM,a:on(u,0.3),ls:1.2}); txt("an eight-step score",ax,ay+S+70,{px:12,fam:"Neo",col:DIM,a:on(u,0.3),ls:1.2});
+  glyphC(fig.b.dots,bx,ay,S,{a:on(u,0.9),cur:locked?col:(col+3)%8}); txt("/another",bx,ay+S+30,{px:22,w:700,a:on(u,0.9)}); txt("타인 · 5527",bx,ay+S+50,{px:12,fam:"Neo",col:DIM,a:on(u,0.9),ls:1.2});
+  // distance, then harmony
+  const dy=ay+S/2; line(ax+S+10,dy+.5,bx-10,dy+.5,DIM,on(u,1.0)*(locked?0:1),1,[3,5]);
+  txt("stay near · 6 s",ax+S+60,dy-10,{px:12,fam:"Neo",col:DIM,a:on(u,1.0)*(1-on(u,4.4,0.4)),ls:1.2});
+  const ha=on(u,4.4,0.6); line(ax,ay-24,bx+S,ay-24,WHITE,ha,1); line(ax,ay-24,ax,ay-12,WHITE,ha); line(bx+S,ay-24,bx+S,ay-12,WHITE,ha);
+  txt("HARMONY · 화음 — the melodies lock",ax,ay-36,{px:14,a:ha});
+  para("Sound surrounds you, and sounds overlap without hiding each other.",160,ay+S+110,{px:16,maxW:780,col:DIM,a:on(u,5.6,0.9)});
+  txt("LISTEN · ONE AT A TIME · 들어보기",160,ay+S+206,{px:11,fam:"Neo",col:DIM,a:on(u,0.3,0.8),ls:1.4});
+  // the whole
+  const cx=1160, cy=230, cw=600, ch=430; txt("THE WHOLE · 벽",cx,156,{px:12,fam:"Neo",col:DIM,a:on(u,0.4),ls:1.2});
+  for(let k=0;k<12;k++)line(cx,cy+k*36+.5,cx+cw,cy+k*36+.5,FAINT,on(u,0.5+k*0.05),1); box(cx,cy,cw,ch,FAINT,on(u,0.5));
+  const sa=on(u,4.9,0.6); fill(cx,cy+2,90,32,"#3a3b38",sa); box(cx,cy+2,90,32,WHITE,sa);
+  line(bx+S,ay-23.5,cx+45,ay-23.5,WHITE,sa*0.6,1,[3,5]); line(cx+45.5,ay-24,cx+45.5,cy+2,WHITE,sa*0.6,1,[3,5]);   // the two scales, joined square
+  txt("the same event, on the wall: a slab",cx+60,cy-14,{px:14,a:sa});
+  txt("one cell of a structure",cx+100,cy+22,{px:12,fam:"Neo",col:DIM,a:sa,ls:1.2});
+  // the low band
+  const la=on(u,6.8,0.8); const lx=cx, ly=cy+ch+50; glyphC([],lx,ly,150,{a:la}); glyphs.slice(0,19).forEach(gl=>glyphC(gl.dots,lx,ly,150,{a:la,grid:false,squash:0.22,alpha:0.4}));
+  txt("/low band",lx+170,ly+70,{px:22,w:700,a:la}); para("on the speakers, every melody sinks into one mass",lx+170,ly+92,{px:12,fam:"Neo",maxW:420,col:DIM,a:la,lh:1.6});
+}
+
+/* ---------- ⑥ one life, in plain words: what the headset says; what an answer leaves ---------- */
+const LIFE_LINES=[[0.4,"풀밭을 걷고 있습니다.","You are walking on the grass.",0],[1.2,"지나온 자리의 풀이 사라졌습니다.","The grass where you walked is gone.",0],[2.0,"1분째 혼자입니다. 혼자서는 집을 지을 수 없습니다.","You've been alone for a minute. You can't build a house alone.",0],
+  [3.0,"합주 중… 함께 집을 짓습니다.","In ensemble: building a house together.",0],[4.4,"태어나시겠습니까?","Will you be born?",1],[5.0,"[ 예 ]   아니요 · 선택할 수 없습니다","the only answer is yes",2],
+  [6.0,"그만 살기: X 키를 1초 동안 누르세요","Stop living: hold X for one second.",2],[7.0,"저런. 그만 살기에 실패했습니다. 삶은 계속됩니다.","Oh. Stopping living has failed. Life goes on.",3],
+  [8.2,"삶이 끝났습니다. 기록은 남습니다.","Life has ended. The record is kept.",1]];
+function seedHead(x,y,size,o={}){const {a=1,turn=0.7,n=24,keep=1,col=WHITE}=o; if(a<=0.005||size<=0.5)return; const st=size*0.9, r=size*0.55, cy=y-st;
+  line(x,y,x,cy,col,a,1.2);
+  for(let i=0;i<n;i++){ if(hash(i,91)>=keep)continue; const dy=1-(2*(i+0.5))/n, ring=Math.sqrt(Math.max(0,1-dy*dy)), an=i*2.399963+turn, L=r*(0.8+hash(i,92)*0.4);
+    const tx=x+Math.cos(an)*ring*L, ty=cy-dy*L, depth=0.55+0.45*(Math.sin(an)*0.5+0.5); line(x,cy,tx,ty,col,a*depth,0.9); sq(tx,ty,3,a*depth,col);} }
+function s6a(u,g){
+  // left: the personal view as it is — a render of the live screen — and, under it, why it is like this
+  const x0=160, y0=170, w=840, h=472;
+  txt("THE PERSONAL VIEW · 개인 뷰 — the screen as it is",x0,y0-14,{px:12,fam:"Neo",col:DIM,a:on(u,0.2),ls:1.2});
+  if(!drawImg(PV.attempt,x0,y0,w,h,on(u,0.4,0.9))){fill(x0,y0,w,h,"#050505",on(u,0.4)); txt("render: assets/pv/attempt.jpg",x0+20,y0+30,{px:12,fam:"Neo",col:FAINT,a:on(u,0.4)});}
+  box(x0,y0,w,h,FAINT,on(u,0.4));
+  txt("an attempt to stop living, failed",x0,y0+h+26,{px:13,col:DIM,a:on(u,1.4)});
+  para("The screen is mostly empty, so you listen.",x0,y0+h+66,{px:16,maxW:840,col:DIM,a:on(u,3.6,0.9)});
+  // right: the screen's own words, one after another; the two screens that frame a life
+  const rx=1060; txt("WHAT THE SCREEN SAYS · 화면의 문장들",rx,y0-14,{px:12,fam:"Neo",col:DIM,a:on(u,0.2),ls:1.2});
+  let ly=y0+4;
+  for(const [t,ko,en,kind] of LIFE_LINES){ if(u<t)continue; const a=1, col=kind===3?"#ffffff":kind===2?DIM:WHITE;   // a log: each line lands whole
+    txt(ko,rx,ly+16,{px:kind===3?18:15,fam:"Neo",col,a,ls:0.5});
+    txt(en,rx,ly+34,{px:11,col:kind===3?WHITE:FAINT,a});
+    ly+=47; }
+  const sy=y0+4+9*47+10, sw=340, sh=191;
+  [[PV.live,"the log, in everyday sentences",1.4],[PV.consent,"born without being asked · only yes",4.6]].forEach(([im,cap,t],i)=>{const a=on(u,t,0.8), x=rx+i*(sw+20); if(!drawImg(im,x,sy,sw,sh,a))return; box(x,sy,sw,sh,FAINT,a); txt(cap,x,sy+sh+18,{px:10.5,fam:"Neo",col:DIM,a,ls:1});});
+}
+/* ---------- ⑥″ what a name leaves: a call, an answer, a new word — and the seed head on the wall ---------- */
+function s6c(u,g){
+  const col=Math.floor(g/0.22)%8; const x0=160, y0=170;
+  txt("A CALL, AN ANSWER, A NEW WORD · 부름 · 응답 · 새 어휘",x0,y0-14,{px:12,fam:"Neo",col:DIM,a:on(u,0.2),ls:1.2});
+  const S=170, gy=y0, g2=x0+315, wx=960-S;   // three glyphs, evenly across the column
+  glyphC(fig.a.dots,x0,gy,S,{a:on(u,0.3),cur:col}); txt("/my name",x0,gy+S+28,{px:20,w:700,a:on(u,0.3)}); txt("5051 · a melody",x0,gy+S+48,{px:11,fam:"Neo",col:DIM,a:on(u,0.3),ls:1});
+  txt("+",x0+S+72,gy+S/2+10,{px:30,col:DIM,a:on(u,0.9),al:"center"});
+  glyphC(fig.b.dots,g2,gy,S,{a:on(u,0.9),cur:(col+3)%8}); txt("/another's call",g2,gy+S+28,{px:20,w:700,a:on(u,0.9)}); txt("5527 · heard before seen",g2,gy+S+48,{px:11,fam:"Neo",col:DIM,a:on(u,0.9),ls:1});
+  const aa=on(u,2.4,0.6), ax0=g2+S+24, ax1=wx-24; line(ax0,gy+S/2+.5,ax1,gy+S/2+.5,WHITE,aa,1.5); txt("SPACE",(ax0+ax1)/2,gy+S/2-12,{px:10,fam:"Neo",col:DIM,a:aa,ls:1,al:"center"}); txt("answer",(ax0+ax1)/2,gy+S/2+24,{px:10,fam:"Neo",col:DIM,a:aa,ls:1,al:"center"});
+  const wa=on(u,3.0,0.7); glyphC(fig.word,wx,gy,S,{a:wa,cur:col});
+  txt("/new word",wx,gy+S+28,{px:20,w:700,a:wa}); txt("mixes the two melodies",wx,gy+S+48,{px:11,fam:"Neo",col:DIM,a:wa,ls:1});
+  // the same moment in the personal view: its own log, recorded from the work
+  const py=gy+S+84, pw=800, ph1=Math.round(pw*180/1144), ph2=Math.round(pw*100/1144), a1=on(u,1.2,0.6), a2=on(u,3.2,0.6);
+  txt("IN THE PERSONAL VIEW · 개인 뷰 — the screen as it is",x0,py,{px:12,fam:"Neo",col:DIM,a:a1,ls:1.2});
+  if(drawImg(PV.call,x0,py+16,pw,ph1,a1))box(x0,py+16,pw,ph1,WHITE,a1);
+  if(drawImg(PV.answered,x0,py+16+ph1+16,pw,ph2,a2))box(x0,py+16+ph1+16,pw,ph2,WHITE,a2);
+  const rx=1020, ry=y0, rw=740, rh=416; txt("ON THE WALL · 벽 — a render",rx,y0-14,{px:12,fam:"Neo",col:DIM,a:on(u,4.4),ls:1.2});
+  const ra=on(u,4.6,0.9);
+  if(!drawImg(PV.seeds,rx,ry,rw,rh,ra)){ fill(rx,ry,rw,rh,"#050505",ra); line(rx+40,ry+rh-80+.5,rx+rw-40,ry+rh-80+.5,WHITE,ra); seedHead(rx+rw/2,ry+rh-80,150,{a:ra}); }
+  box(rx,ry,rw,rh,FAINT,ra);
+  txt("seed heads where answers were given",rx,ry+rh+26,{px:13,col:DIM,a:ra});
+  const fy=ry+rh+66; txt("WHAT BECOMES OF IT · 그 뒤",rx,fy,{px:12,fam:"Neo",col:DIM,a:on(u,7.0),ls:1.2});
+  [["FOUND","the next one who passes finds the word: “개체 5527이 남긴 말 발견”",7.4],["KEPT","some stay as fossils",8.6],["GONE","some disappear",9.8]].forEach(([k,v,t],i)=>{const a=on(u,t,0.6); txt(k,rx,fy+32+i*34,{px:10,fam:"Neo",col:FAINT,a,ls:1.4}); txt(v,rx+70,fy+32+i*34,{px:15,a});});
+}
+
+/* ---------- ⑦ the present and the record: two codes on the surface, one mass lower down ---------- */
+function s6d(u,g){
+  const x0=160, x1=990, y0=200, w=770, h=433;
+  const la=on(u,0.2); panel(x0,y0,w,h,"The present — two codes","현재 — 두 코드",la);
+  drawImg(REC.present,x0,y0,w,h,la);
+  {const a=on(u,1.4,0.5); sq(x0+6,y0+h+31,10,a,"#9b9c97"); txt("GREY — everything human: slabs, paths, pipes",x0+22,y0+h+36,{px:15,a});}
+  {const a=on(u,2.0,0.5); sq(x0+6,y0+h+61,10,a,GREEN); txt("COLOUR — only plants",x0+22,y0+h+66,{px:15,a});}
+  const aa=on(u,3.0,0.6); arrow(x0+w+12,y0+h/2,x1-12,y0+h/2,WHITE,aa,1.5,10);
+  // lower down: the same column, revealed from the top, the way the strata sink into it
+  const ra=on(u,3.4,0.4), wipe=Math.floor(lin(u,3.4,1.8)*14)/14; panel(x1,y0,w,h,"Lower down — one mass","아래 — 한 덩어리",ra);
+  if(wipe>0){ctx.save(); ctx.beginPath(); ctx.rect(x1,y0,w,h*wipe); ctx.clip(); drawImg(REC.record,x1,y0,w,h,ra); ctx.restore();}
+  para("Plants gather on the slabs and rot into peat; the slabs swell around them like bone and coral. Which was building, which was grass?",x1,y0+h+36,{px:15,maxW:w,lh:1.5,a:on(u,5.4,0.6)});
+  txt("THE SAME COLUMN · A RENDER FROM THE WORK, 2026-11-03 · NOTHING MODELLED: FOLDED FROM WHO STAYED AND WALKED WHERE",x0,y0-44,{px:11,fam:"Neo",col:FAINT,a:la,ls:1.1});
+  // the rock already does it
+  const pa=on(u,6.6,0.7), py=y0+h+128;
+  line(x0,py-26.5,x1+w,py-26.5,FAINT,pa);
+  txt("IN THE ROCK ALREADY",x0,py,{px:12,fam:"Neo",col:DIM,a:pa,ls:1.2});
+  txt("Plastiglomerate — plastic melted together with beach sand, lava, shell and wood into one stone.",x0+330,py+1,{px:17,a:pa});
+  txt("Kamilo Beach, Hawai‘i · Corcoran, Moore & Jazvac 2014",x0+330,py+30,{px:22,col:WHITE,a:pa});
+}
+
+/* ---------- ⑧ the record remains: a specimen card ---------- */
+function s7(u,g){
+  const x=160, y=190; const ta=on(u,0.2);
+  txt("SPECIMEN CARD · 개체 기록표 — the end screen of one life (sample values)",x,y-14,{px:12,fam:"Neo",col:DIM,a:ta,ls:1.2});
+  line(x,y+.5,x+1000,y+.5,WHITE,ta,1); txt("Specimen 5051",x,y+42,{px:30,w:700,a:ta}); txt("Lived 03:00",x+1000,y+42,{px:30,w:700,a:ta,al:"right"});
+  const rows=[["GLYPH · 고유 어휘",null],["COMMUNITY · 군집","Lived with 3 others · 00:24 in company"],["VOCABULARY · 어휘 변화","1 new word after contact · called 2 · answered 1"],["STRUCTURES · 구조물","6 cells of concrete · 4 vocabularies found in the same layer"],["MOVEMENT · 이동","About 120 m · stayed 00:40 · formed 2 cells of path · used existing paths"],["VEGETATION · 식생","3.1 cell-minutes of vegetation lost along the way · partly recovered"],["CAUSE · 사인","Overwork — the cause follows what the visitor actually did"]];
+  let yy=y+78;
+  rows.forEach(([k,v],i)=>{const a=on(u,0.8); line(x,yy+.5,x+1000,yy+.5,FAINT,a);
+    txt(k,x,yy+30,{px:13,fam:"Neo",col:DIM,a,ls:1.2});
+    if(v===null){glyphC(fig.a.dots,x+230,yy+10,64,{a,cur:Math.floor(g/0.22)%8}); yy+=86;}
+    else{txt(v,x+230,yy+32,{px:21,a}); if(i===2)glyphC(fig.word,x+230+ctx.measureText(v).width+24,yy+8,40,{a}); yy+=52;}});
+  line(x,yy+.5,x+1000,yy+.5,WHITE,on(u,0.8),1);
+  // the footprint map
+  const mx=1260, my=y, ms=300, k=ms/100; const ma=on(u,1.4);
+  box(mx,my,ms,ms,DIM,ma*0.6); txt("FOOTPRINT MAP · 발자국 지도",mx,my-14,{px:12,fam:"Neo",col:DIM,a:ma,ls:1.2});
+  ctx.strokeStyle=rgba(WHITE,ma); ctx.lineWidth=1.2; ctx.beginPath(); life.pts.forEach(([px,pz],i)=>{const X=mx+(50+px)*k, Y=my+(50+pz)*k; i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}); ctx.stroke();
+  const f=life.pts[0], l=life.pts[life.pts.length-1]; fill(mx+(50+f[0])*k-3,my+(50+f[1])*k-3,7,7,WHITE,ma); box(mx+(50+l[0])*k-3,my+(50+l[1])*k-3,7,7,WHITE,ma);
+  txt("■ born · □ ended · 1 px = 60 % white",mx,my+ms+22,{px:11,fam:"Neo",col:DIM,a:ma,ls:1});
+  // the record, under the card
+  const ea=on(u,7.0,0.9);
+  txt("기록은 남습니다. 흔적은 읽힐 수도, 읽히지 않을 수도 있습니다.",x,yy+44,{px:24,fam:"Neo",a:ea});
+  txt("The record is kept. The traces may be read, or they may not.",x,yy+72,{px:15,col:DIM,a:ea});
+  // what it was all for
+  const ya=my+ms+64, ta2=on(u,3.0,0.8);
+  txt("ONE EXPERIENCE · 목표 경험",mx,ya,{px:12,fam:"Neo",col:DIM,a:ta2,ls:1.2});
+  para("Feeling your small act enter a whole you can't see.",mx,ya+36,{px:24,w:"700",maxW:500,lh:1.25,a:ta2});
+  ["limited sight","everyday sentences","sound before image","a life with an end","a wall where you find your own traces"].forEach((en,i)=>{const a=on(u,4.2), yl=ya+112+i*32; sq(mx+4,yl-5,5,a); txt(en,mx+20,yl,{px:17,a});});
+  // the question it leaves with, small: the answer is the key line
+  const qa=on(u,7.6,0.8); txt("LEAVING WITH · 남는 질문",mx,ya+296,{px:12,fam:"Neo",col:DIM,a:qa,ls:1.2});
+  para("How do I live with the present, and how do I decide what to do?",mx,ya+322,{px:15,maxW:500,lh:1.4,col:DIM,a:qa});
+}
+
+const DRAW=[s0,s1,s1b,s2,s3,s4,s5,s6a,s6,s6c,s6d,s7];
+
+/* ---------- render ---------- */
+function animU(s,u){return u/PACE[s];}
+const keyAt=()=>9; // key sentence and references: at the end of the motion, so a screen is whole by 10 s
+function render(){
+  const u=U(), g=now/1000;
+  ctx.clearRect(0,0,W,H);
+  const t0=step===0;
+  $("#sky").style.height=t0?"220px":"110px";
+  for(const id of ["#studio","#kaist","#notice","#shade","#badge","#hint","#ref0"]) $(id).style.display=t0?"block":"none"; $("#credit").style.display=t0?"flex":"none"; $("#visit").style.display=t0?"block":"none";
+  for(const id of ["#h-title","#h-homo","#h-sec","#foot","#h-ref","#refs"]) $(id).style.display=t0?"none":"block";
+  if(t0)liveOn(); else liveOff();
+  // ④'s shot loads during ②③, and shows on ④
+  if(PHONE)phoneShot4(); else{ if(step>=3&&step<=5)live4On(); live4Show(step===5); }
+  if(!t0&&REFS[step]){ if(refsStep!==step){refsStep=step; $("#refs").innerHTML="REFERENCES ↗"+REFS[step].map(([t,id])=>`<a href="references.html#${id}" target="_blank" rel="noopener">${t}</a>`).join("");} $("#refs").style.opacity=on(u,keyAt(step),1.0).toFixed(3);}
+  TICKS.forEach((el,i)=>{el.classList.toggle("on",i===step); el.classList.toggle("done",i<step);});
+  {const cur=t0?-1:ACTS.filter(x=>x[0]<=step).length-1; [...stepsEl.children].forEach((g,k)=>g.classList.toggle("on",k===cur)); $("#q0").style.display=t0?"block":"none";}
+  {const a=ASK[step], el=$("#h-ask"); el.style.display=a?"block":"none"; if(a){el.children[0].textContent=a[0]; el.children[1].textContent=a[1]; }}
+  if(!t0){$("#h-sec b").textContent=SEC[step][0]; $("#h-sec span").textContent=SEC[step][1];
+    $("#f-en").textContent=KEY[step][0]; $("#f-en").style.fontFamily=KEY[step][1]==="neo"?"Neo, monospace":""; $("#f-en").style.fontWeight=KEY[step][1]==="neo"?"400":""; $("#foot").style.opacity=on(u,keyAt(step),1.0).toFixed(3);}
+  else{$("#notice").style.opacity="0";}
+  if(!t0&&!EMBED)erode(110,0);
+  DRAW[step](animU(step,u),g);
+  if(PHONE&&matchMedia("(orientation: portrait)").matches)phoneComposite(performance.now());
+  soundDemoLine();
+  if(PHONE&&window.__drawMobileHome)window.__drawMobileHome(performance.now());
+  $("#hud").textContent=`step ${step}  u=${u.toFixed(2)}s`;
+}
+
+/* ---------- the reading plates between the sections: a quote, a figure, the sources — read while the talk goes on ---------- */
+const SV=(w,h,inner)=>`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" font-family="Pretendard, sans-serif">${inner}</svg>`;
+const R=(x,y,w,h,o={})=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${o.f||"none"}" stroke="${o.s||"none"}" stroke-width="${o.sw||1}"${o.d?` stroke-dasharray="${o.d}"`:""}/>`;
+const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.px||13}" fill="${o.c||"#0b0b0b"}" text-anchor="${o.a||"start"}"${o.neo?' font-family="Neo, monospace" letter-spacing="1.4"':""}${o.b?' font-weight="700"':""}${o.i?' font-style="italic"':""}>${t}</text>`;
+const Ln=(x1,y1,x2,y2,o={})=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.c||"#0b0b0b"}" stroke-width="${o.sw||1}"${o.d?` stroke-dasharray="${o.d}"`:""}/>`;
+const Pth=(d,o={})=>`<path d="${d}" fill="${o.f||"none"}" stroke="${o.c||"#0b0b0b"}" stroke-width="${o.sw||1.2}"${o.d?` stroke-dasharray="${o.d}"`:""} stroke-linecap="round" stroke-linejoin="round"/>`;
+const Ci=(cx,cy,r,o={})=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${o.f||"none"}" stroke="${o.c||"#0b0b0b"}" stroke-width="${o.sw||1}"/>`;
+const wrapL=(t,n)=>{const out=[];let l="";for(const q of t.split(" ")){if((l+" "+q).trim().length>n&&l){out.push(l);l=q;}else l=(l+" "+q).trim();}if(l)out.push(l);return out;};
+// the notes screens are gone (the artist, 11/05: one screen per section); their figures and detail are on references.html
+const INTER={};
+const interEl=$("#inter"); let inter=false;
+const DARKMAP={"#0b0b0b":"#e9e9e5","#ffffff":"#0a0a0b","#fff":"#0a0a0b","#5f605c":"#9b9c97","#3c3d3a":"#9b9c97","#c6c7c2":"#55564f","#e9e9e5":"#141415","#d7d8d3":"#232423","#b9bab5":"#3a3b38","#9b9c97":"#6b6c68"};
+const toDark=t=>t.replace(/#(?:0b0b0b|ffffff|fff|5f605c|3c3d3a|c6c7c2|e9e9e5|d7d8d3|b9bab5|9b9c97)(?![0-9a-f])/gi,m=>DARKMAP[m.toLowerCase()]||m).replace(/rgb\((\d+),(\d+),(\d+)\)/g,(m,r)=>{const k=20+Math.round((233-(+r))*0.72); return `rgb(${k},${k},${k})`;});
+function showInter(){const d=INTER[step]; if(!d)return; inter=true; let fig=""; try{fig=toDark(d.fig());}catch(err){console.error(err); dbg("figure error: "+err.message);}
+  interEl.innerHTML=`<div class="tag">${d.tag} · NOTES WHILE THE TALK GOES ON</div><div class="q">${d.para?d.q:"“"+d.q+"”"}<small>${d.by}</small></div><div class="fig">${fig}</div><div class="cap">${d.cap}</div><div class="src"><h4>SOURCES · 출처</h4>${d.src.map(([id,l,g])=>`<div><b>${l}</b> <span>— ${g}</span><a href="references.html#n-${id}" target="_blank" rel="noopener">OPEN ↗</a></div>`).join("")}</div>${d.note?`<div class="note">${d.note}</div>`:""}<div class="foot">NOTES · → CONTINUE · ← BACK</div><div class="foot2">${SEC[step][0].toUpperCase()}</div>`;
+  interEl.style.display="block"; dbg("notes on");}
+function hideInter(){ if(!inter)return; inter=false; interEl.style.display="none"; interEl.innerHTML=""; }
+// one beat forward: the section → its reading plate → the next section; ?nointer=1 skips the plates
+function next(){ if(!inter&&INTER[step]&&!q.has("nointer")&&!PHONE){showInter();return;} hideInter(); go(step+1); }
+function back(){ if(inter){hideInter();return;} go(step-1); }
+
+/* ---------- a phone: one screen per section ---------- */
+const PHONE_MQ="(max-width:519px), (max-width:759px) and (pointer:coarse)"; // the stylesheet's own query, so CSS and script agree
+const isPhone=()=>matchMedia(PHONE_MQ).matches; let PHONE=isPhone();
+{const wrap=$("#mpages"), cards=[];
+  // what the slide says in small or late type, said under the picture instead (the phone's picture would make it unreadable)
+  const NOTE={1:`<span class="qs">${QS.map((t,i)=>`<i>${i+1}</i>${t}`).join("<br>")}</span>The Anthropocene: a proposed new epoch, the age when humans became the main force changing the planet. Why it failed, as members reported: “too recent”, “an event, not an epoch”. After the vote: “We are in the Anthropocene, irrespective of a line on the time scale.”`,
+    2:"Homo sapiens, faber, ludens: named by what they do. Inventus: found — and, in the same word, invented. Homo inventus: humanity named by how it will be found.",
+    3:"Body fossil · bones, shells — what it was. Trace fossil · footprints, burrows, nests — what it kept doing. Classified by behaviour, not species · Seilacher, from 1953.",
+    5:"The lower picture is recorded from the work: one crowd under its own rules, time compressed.",
+    6:"Hyperobject (T. Morton): so spread out in time and space that no one can see it whole. You feel a hot day, but you never see the climate. ← industrialisation, centuries ago · NOW · one life, 03:00 · strata tens of thousands of years ahead →",
+    10:"In the rock already: plastiglomerate — plastic melted together with beach sand, lava, shell and wood into one stone. Kamilo Beach, Hawai‘i · Corcoran, Moore & Jazvac 2014."};
+  const notesOf=i=>{const d=INTER[i]; if(!d)return ""; let fig=""; try{fig=toDark(d.fig());}catch(err){}
+    return `<div class="notes"><div class="tag">${d.tag}</div><div class="q">${d.para?d.q:"“"+d.q+"”"}<small>${d.by}</small></div><div class="fig">${fig}</div>${d.note?`<div class="note">${d.note}</div>`:""}<h5>SOURCES · 출처</h5><div class="src">${d.src.map(([id,l,g])=>`<div><b>${l}</b> <span>— ${g}</span><a href="references.html#n-${id}">OPEN ↗</a></div>`).join("")}</div></div>`;};
+  for(let i=1;i<STEPS;i++){ const sec=document.createElement("section"); sec.className="pg"; sec.dataset.step=String(i);
+    sec.innerHTML=`<div class="ph">${SEC[i][1]} · ${SEC[i][0].toUpperCase()}${ASK[i]?`<span class="ask"><i>${ASK[i][0]}</i>${ASK[i][1]}</span>`:""}</div><canvas class="pcv" aria-label="${SEC[i][0]}"></canvas><div class="pt"><b>${KEY[i][0]}</b>${NOTE[i]?`<span class="nt">${NOTE[i]}</span>`:""}${i===8?'<div class="lbtns"></div>':""}${REFS[i]?`<span class="r">REFERENCES ↗ ${REFS[i].map(([t,id])=>`<a href="references.html#${id}">${t}</a>`).join("")}</span>`:""}${INTER[i]?`<a class="nl" href="#mn${i}">NOTES ↓</a>`:""}</div>`;
+    wrap.appendChild(sec); cards[i]=sec;
+    if(INTER[i]){ const n=document.createElement("section"); n.className="pg pg-notes"; n.id=`mn${i}`; n.dataset.step=String(i); n.dataset.notes="1"; n.innerHTML=notesOf(i); wrap.appendChild(n); } }
+  window.__cards=cards;
+  setTimeout(()=>{const lb=$("#mpages .lbtns"); if(lb){soundButtons(lb); const o=document.createElement("div"); o.className="o"; lb.appendChild(o);}},0); // after the engine block below has run
+  // scrolling turns the page: the screen under two fifths of the viewport is the section; a notes screen keeps its section
+  const probe=()=>{ if(!PHONE)return; const vh=document.documentElement.clientHeight||innerHeight; const el=document.elementFromPoint(Math.round(innerWidth/2),Math.round(vh*0.4)); const pg=el&&el.closest?el.closest(".pg"):null; if(!pg)return; const i=+(pg.dataset.step||0); if(i!==step){hideInter(); go(i);} phoneWipeHidden(); };
+  let probeQ=false; addEventListener("scroll",()=>{ if(probeQ)return; probeQ=true; requestAnimationFrame(()=>{probeQ=false; probe();}); },{passive:true}); setTimeout(probe,400);
+  // THE PHONE'S HOME: the paper's eroded edge, the column's top melting up into it as cells, the column, the title as on the poster
+  const mh=$("#mhome"); let mhLast=0, mhSm=null;
+  window.__drawMobileHome=(nowMs)=>{ if(!PHONE||!mh)return; const rc=mh.getBoundingClientRect(), vh=document.documentElement.clientHeight||innerHeight; if(rc.bottom<0||rc.top>vh)return; if(nowMs-mhLast<100)return; mhLast=nowMs;
+    const MW=1080, MH=1240, c=mh.getContext("2d"), g=nowMs/1000, t=Math.floor(g/0.5), C=12, y0=96;
+    c.clearRect(0,0,MW,MH); c.fillStyle="#000"; c.fillRect(0,0,MW,MH); c.fillStyle="#fff"; c.fillRect(0,0,MW,y0);
+    const im=$("#fallback img"), ok=im&&im.complete&&im.naturalWidth>0;
+    if(ok){ const sw=MW*1.3, sh=im.naturalHeight*sw/im.naturalWidth, sx=(MW-sw)/2, sy=y0-sh*0.05;
+      c.save(); c.beginPath(); c.rect(0,y0+C,MW,MH-y0); c.clip(); c.drawImage(im,sx,sy,sw,sh); c.restore();
+      if(!mhSm){mhSm=document.createElement("canvas"); mhSm.width=Math.ceil(MW/C); mhSm.height=12;}
+      const sc=mhSm.getContext("2d"); sc.fillStyle="#000"; sc.fillRect(0,0,mhSm.width,mhSm.height); sc.drawImage(im,sx/C,(sy-y0)/C,sw/C,sh/C);
+      const d=sc.getImageData(0,0,mhSm.width,mhSm.height).data, cols=mhSm.width;
+      for(let r=0;r<12;r++){ const rr=r<4?r+2:r;
+        for(let x=0;x<cols;x++){ const i=(Math.min(11,rr)*cols+x)*4, lum=(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11)/255; if(lum<0.1)continue;
+          const above=8-r; if(above>0){ const p=0.85*Math.pow(Math.max(0,1-above/8),1.6); if((hash(x*13+above,7)<p)===(hash(x*17+above,t)<0.06))continue; const k=Math.round(70+lum*110); c.fillStyle=`rgb(${k},${k},${k})`; c.fillRect(x*C,y0-above*C,C,C);} } } }
+    for(let x=0;x<MW/C;x++)for(let r=0;r<3;r++){ const dn=[0.42,0.17,0.06][r], up=[0.3,0.09,0][r];
+      if((hash(x*3+r,11)<dn)!==(hash(x*7+r,t)<0.04)){c.fillStyle="#fff"; c.fillRect(x*C,y0+r*C,C,C);}
+      if(up>0&&(hash(x*5+r,29)<up)!==(hash(x*11+r,t+1)<0.04)){c.fillStyle="#000"; c.fillRect(x*C,y0-(r+1)*C,C,C);} }
+    const S="발견된 인류", px=150, x=MW-36, y=MH-150; c.font=`900 ${px}px PreBlack, Pretendard`; c.textAlign="right"; c.textBaseline="alphabetic";
+    const w=c.measureText(S).width, top=y-px*0.92, h=px*1.08; c.fillStyle="#fff"; c.fillText(S,x,y);
+    const seed=Math.floor(g/0.12);
+    for(let i=0;i<12;i++){ if(hash(seed,i)<0.55)continue; const sy2=top+hash(i,seed+1)*h, sh2=2+hash(i+7,seed)*8, dx=(hash(seed+3,i)-0.5)*28;
+      c.save(); c.beginPath(); c.rect(x-w-60,sy2,w+120,sh2); c.clip(); c.clearRect(x-w-60,sy2,w+120,sh2); c.fillStyle="#fff"; c.fillText(S,x+dx,y); c.restore(); }
+    for(let k=0;k<320;k++){ const cx0=x-w+hash(k,101)*w, cy0=top+hash(k,202)*h, sz=3+hash(k,303)*5; if((hash(k,404)<0.5)!==(hash(k*3,seed)<0.16)) c.clearRect(cx0,cy0,sz,sz); }
+    c.font=`italic 400 44px Garamond, Baskerville, "Times New Roman", serif`; c.letterSpacing="10px"; c.fillStyle="#fff"; c.fillText("Homo inventus",x+4,y+56); c.letterSpacing="0px"; };
+}
+
+/* ---------- the headset's engine, in the deck: buttons on the sound slide (and the phone's sound page) ---------- */
+const SD_KINDS=["name","walk","path","stay","concrete","grass","places"];
+const SD_EN={name:"A NAME",walk:"OPEN GROUND",path:"A PATH",stay:"STAYING BESIDE SOMEONE",concrete:"CONCRETE",grass:"GRASS",places:"FROM ONE GATHERING TO THE NEXT"};
+const SD_KO={name:"이름 받기",walk:"걷기 · 열린 땅",path:"길 위 · 베이스",stay:"곁에 머묾 · lock → 화음 · 집",concrete:"콘크리트 곁 · 먹먹함",grass:"식생 · 노이즈",places:"자리마다 조성 · A → 열린 땅 → B"};
+const SD_DESC={name:"a life begins with a melody",walk:"my melody on the place's chord",path:"a bass starts under my steps",stay:"someone comes near: the melodies lock",concrete:"the sound goes dull and close",grass:"a soft noise of vegetation",places:"walking across, the key changes"};
+let sdLoading=null;
+function soundLib(){ if(window.HomoSound)return Promise.resolve(window.HomoSound); if(sdLoading)return sdLoading;
+  sdLoading=new Promise((ok,no)=>{const sc=document.createElement("script"); sc.src="assets/sound-demo.js"; sc.onload=()=>ok(window.HomoSound); sc.onerror=()=>no(new Error("the engine did not load")); document.head.appendChild(sc);}); return sdLoading; }
+function soundDemoPlay(k){ soundLib().then(H=>{ H.setMaster(0.5); return H.play(k); }).catch(()=>{}); }
+function soundDemoStop(){ if(window.HomoSound)window.HomoSound.stop(); }
+function soundButtons(root){ root.innerHTML=SD_KINDS.map(k=>`<button type="button" data-k="${k}">▶ ${SD_EN[k]}</button>`).join("")+`<button type="button" data-k="">■ STOP</button>`;
+  root.querySelectorAll("button").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation(); const k=b.dataset.k; if(k)soundDemoPlay(k); else soundDemoStop();})); }
+soundButtons($("#listen8 .b"));
+function soundDemoLine(){ const el=$("#listen8"); const onSlide=step===8; el.style.display=onSlide?"block":"none";
+  const H=window.HomoSound, st=H?H.state():null, kind=st&&st.kind||"";
+  if(!onSlide&&kind&&!PHONE)soundDemoStop();
+  let line; if(!kind)line="press a situation · the headset's engine plays it here"; else{const d=st.debug||{}; line=`▶ ${SD_KO[kind]||kind} — ${SD_DESC[kind]||""} · ${d.chord||"–"} · lock ${d.lock!=null?(+d.lock).toFixed(2):"–"}`;}
+  for(const root of document.querySelectorAll("#listen8, .lbtns")){ root.querySelectorAll("button").forEach(b=>b.classList.toggle("on",!!kind&&b.dataset.k===kind)); const o=root.querySelector(".o"); if(o&&o.textContent!==line)o.textContent=line; } }
+
+/* ---------- control ---------- */
+
+function go(n){n=clamp(n,0,STEPS-1); if(n===step) return; if(PHONE&&n===5&&shot4.src){try{shot4.currentTime=0;}catch(err){}} prev=step; step=n; stepAt=now; const cs=window.__cards||[]; cs.forEach((li,i)=>{if(li)li.classList.toggle("on",i===n);});
+}
+/* THE PHONE'S PICTURE (the artist, 11/04 night: no panning — split the diagram by its parts and lay them out to fit):
+   each slide's panels (stage rects) re-laid for a portrait window — stacked, two side by side when both are narrow —
+   scaled to fit, drawn from the deck's own canvas each frame; a crossfade carries one section into the next. The slide's
+   words are in the cards. */
+const PANELS=[
+  [[1000,500,900,560]],                                           // home: the title corner
+  [[170,140,800,760],[1030,205,510,385]],                          // ①: the strata and the spike; the vote (the definition and the quote: the card's note)
+  [[700,140,1070,770],[150,160,400,520]],                         // ①′: the pit with both arrows and EPOCH; the three faces (the title's meaning: the card's note)
+  [[600,262,720,660]],                                            // ②: one life's trace, close (the two labels: the card's note)
+  [[150,140,930,710],[1150,140,620,450]],                         // ③: the ground from above; the section, to the sewer
+  [[150,150,850,740],[1060,190,700,670,"shot4"]],                 // ④: the four rules; the shot recorded from the work (the strata under it until the video has a frame)
+  [[150,245,520,615],[730,245,520,615]],                          // ⑤: the wall; the headset's reach, one under the other (the timeline and the idea: the card's note)
+  [[150,145,870,590],[1050,145,720,680]],                         // ⑥: the screen itself; its words
+  [[150,140,590,420],[1150,140,620,730]],                         // ⑥′: one person's harmony; the wall's cell and the low band
+  [[150,145,820,540],[1010,145,760,680]],                         // ⑥″: a call, an answer, a word, in the log; the wall's seed heads and what becomes of them
+  [[150,150,790,590],[980,150,790,600]],                          // ⑦: the present with its legend; lower down with its words (the plastiglomerate line: the card's note)
+  [[150,145,1040,745],[1250,160,520,770]]];                       // ⑧: the specimen card; the experience, down to the question
+/** A step's phone panels: each entry is a stage rect [x,y,w,h(,source)] on a row of its own, or an array of rects laid side by side. */
+function phoneLayout(n,hw,hh){ const ps=PANELS[Math.min(n,PANELS.length-1)], gap=10, rows=ps.map(e=>typeof e[0]==="number"?[e]:e);
+  const laid=[]; let y=0; for(const row of rows){ const rw=row.reduce((t,q)=>t+q[2],0)+gap*(row.length-1), sc=hw/rw, rh=Math.max(...row.map(q=>q[3]))*sc; let x=0;
+    for(const q of row){ const dw=q[2]*sc, dh=q[3]*sc; laid.push({q,dx:x,dy:y+(rh-dh)/2,dw,dh}); x+=dw+gap*sc; } y+=rh+gap; }
+  const total=y-gap, f=Math.min(1,hh/total), oy=Math.max(0,(hh-total*f)/2), ox=(hw-hw*f)/2;
+  const out=laid.map(l=>({q:l.q,dx:ox+l.dx*f,dy:oy+l.dy*f,dw:l.dw*f,dh:l.dh*f})); out.total=total; return out; }
+/* Each screen has its own canvas, so nothing carries over between sections: the new screen fades in from black as its
+   motion starts (the old crossfade painted the previous section's picture into the new window — the artist, 11/06: "the
+   previous graphic flickers in the window as I scroll"). */
+function phoneComposite(nowMs){ const pc=document.querySelector(`#mpages .pg[data-step="${step}"]:not([data-notes]) .pcv`); if(!pc)return; const hw=pc.clientWidth||innerWidth, dpr=Math.min(2,devicePixelRatio||1);
+  // the picture's height: the screen's room for it, or the panels at full width if they need more (the page then scrolls past one screen)
+  const pg=pc.closest(".pg"), vh=document.documentElement.clientHeight||innerHeight, room=vh-(pg.querySelector(".ph").offsetHeight+pg.querySelector(".pt").offsetHeight+54);
+  const need=phoneLayout(step,hw,1e6).total, hh=Math.round(Math.max(160,room,need));
+  if(pc.style.height!==hh+"px"){pc.style.flex="none"; pc.style.height=hh+"px";}
+  const pw=Math.round(hw*dpr), ph=Math.round(hh*dpr); if(pc.width!==pw||pc.height!==ph){pc.width=pw; pc.height=ph;}
+  const c=pc.getContext("2d"); c.setTransform(dpr,0,0,dpr,0,0); c.imageSmoothingEnabled=true; c.imageSmoothingQuality="high";
+  c.globalAlpha=1; c.fillStyle="#000"; c.fillRect(0,0,hw,hh); pc.dataset.drawn="1";
+  c.globalAlpha=ease(clamp(U()/0.35)); for(const l of phoneLayout(step,hw,hh)){ const [sx,sy,sw,sh,src]=l.q;
+    if(src==="shot4"&&shot4.src&&!shot4.dataset.failed&&shot4.readyState>=2){ c.drawImage(shot4,0,0,shot4.videoWidth,shot4.videoHeight,l.dx,l.dy,l.dw,l.dh); continue; } // the phone's own encode of ④'s shot, in the picture
+    c.drawImage(cv,sx,sy,sw,sh,l.dx,l.dy,l.dw,l.dh); }
+  c.globalAlpha=1; }
+/** A screen that has left the viewport loses its last frame, so coming back to it never shows a stale picture that then jumps. */
+function phoneWipeHidden(){ const vh=document.documentElement.clientHeight||innerHeight;
+  for(const pc of document.querySelectorAll("#mpages .pcv")){ if(pc.dataset.drawn!=="1")continue; const pg=pc.closest(".pg"); if(+pg.dataset.step===step)continue;
+    const r=pc.getBoundingClientRect(); if(r.bottom>0&&r.top<vh)continue; pc.getContext("2d").clearRect(0,0,pc.width,pc.height); pc.dataset.drawn=""; } }
+function fit(){PHONE=isPhone();
+  if(PHONE&&matchMedia("(orientation: portrait)").matches){ stage.style.left="-4000px"; stage.style.transform="none"; return;} // a phone upright: the deck draws off-screen; each screen has its own picture
+  if(stage.style.left){stage.style.left="";}
+  const s=Math.min(innerWidth/W,innerHeight/H); stage.style.transform=`translate(${((innerWidth-W*s)/2).toFixed(1)}px,${((innerHeight-H*s)/2).toFixed(1)}px) scale(${s.toFixed(4)})`;}
+addEventListener("resize",fit); try{matchMedia(PHONE_MQ).addEventListener("change",fit); matchMedia("(orientation: portrait)").addEventListener("change",fit);}catch(err){} fit();
+let frozen=q.has("still"), auto=q.has("auto");
+const DUR=HOLD.reduce((a,b)=>a+b,0);
+function setT(t){t=((t%DUR)+DUR)%DUR; let s=0; while(s<STEPS-1&&t>=HOLD[s]){t-=HOLD[s];s++;} prev=s-1; step=s; now=t*1000; stepAt=0;}
+window.__seek=t=>{frozen=true;setT(t);render();return step;};
+window.__go=n=>{now=performance.now();go(n);render();};
+window.__ready=Promise.all([document.fonts.load("700 20px Pretendard"),document.fonts.load("400 20px Pretendard"),document.fonts.load("20px Neo"),document.fonts.load("900 20px PreBlack").catch(()=>0),document.fonts.load("italic 20px Garamond").catch(()=>0),plan.decode().catch(()=>0)]).then(()=>true);
+let cursorT=0;
+addEventListener("mousemove",()=>{document.body.classList.add("cursor");cursorT=performance.now();});
+const SEC_KEY=[0,1,3,4,5,6,7,10,11]; // 1–8 → ①–⑧; the ′ and ″ screens are → from there
+addEventListener("keydown",e=>{ dbg(`key ${e.key} → step ${step}`);
+  if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"||e.key==="Enter"){e.preventDefault();next();}
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"||e.key==="Backspace"){e.preventDefault();back();}
+  else if(/^[0-8]$/.test(e.key)){hideInter(); go(SEC_KEY[+e.key]);}
+  else if(e.key==="Home"){hideInter(); go(0);} else if(e.key==="End"){hideInter(); go(STEPS-1);}
+  else if(e.key==="r"){prev=-1;stepAt=now;}
+  else if(e.key==="f"||e.key==="F"){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(err){}}
+  else if(e.key==="h") $("#hud").style.opacity=$("#hud").style.opacity==="1"?"0":"1";
+  else if(e.key==="v"||e.key==="V") live4Next();
+  else if(e.key==="m"||e.key==="M") soundDemoStop();
+},true);
+// input — pointerdown in the capture phase, so nothing under the pointer (the reference links, a video, an iframe that
+// took the focus) can swallow the advance; keys are read in the capture phase for the same reason. ?debug=1 logs them.
+const dbgEl=$("#dbg"), dbgOn=q.has("debug"); if(dbgOn){dbgEl.style.display="block";$("#hud").style.opacity="1";}
+const dbgLines=[]; function dbg(t){ if(!dbgOn)return; dbgLines.push(`${(performance.now()/1000).toFixed(1)}s ${t}`); while(dbgLines.length>8)dbgLines.shift(); dbgEl.textContent=dbgLines.join("\n"); }
+let lastPtr=-1e9;
+function advanceAt(x){ if(step===0)return; if(x>innerWidth*0.2)next();else back(); }   // the home is a page, not the deck: it starts from the START line or the keys
+addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse"&&e.button!==0)return; if(PHONE)return; lastPtr=performance.now(); try{window.focus();}catch(err){}
+  const tg=e.target&&e.target.closest?e.target:null; if(tg&&tg.closest("#h-title,#h-homo")){hideInter(); go(0); dbg("home"); return;} if(tg&&tg.closest("a,button,input,label"))return;
+  advanceAt(e.clientX); dbg(`pointerdown ${e.pointerType} on ${e.target&&e.target.tagName}#${e.target&&e.target.id} → step ${step}`); },true);
+addEventListener("click",e=>{ if(performance.now()-lastPtr<1000){dbg("click (after pointerdown, ignored)");return;} if(e.target&&e.target.closest&&e.target.closest("a,button,input,label,#h-title,#h-homo"))return;
+  if(PHONE){ if(!(e.target&&e.target.closest&&e.target.closest("#stage")))return; }
+  advanceAt(e.clientX); dbg(`click without pointerdown on ${e.target&&e.target.tagName} → step ${step}`); },true);
+addEventListener("touchend",e=>{ if(performance.now()-lastPtr<1000)return; const t=e.changedTouches&&e.changedTouches[0]; if(t){lastPtr=performance.now();advanceAt(t.clientX);dbg(`touchend → step ${step}`);} },true);
+for(const f of [live,$("#live3")]) f.setAttribute("tabindex","-1");
+await window.__ready;
+if(q.has("step")){step=clamp(+q.get("step"),0,STEPS-1); prev=step-1;}
+if(q.has("inter"))showInter();
+if(frozen){setT(+(q.get("t")||0));render();}
+const t0=performance.now(); stepAt=t0;
+(function tick(ms){
+  if(!frozen){ if(auto){setT((ms-t0)/1000);} else now=ms; try{render();}catch(err){console.error(err); dbg("render error: "+(err&&err.message)); $("#hud").textContent=`step ${step} · render error: ${err&&err.message}`; $("#hud").style.opacity="1";}
+    if(document.body.classList.contains("cursor")&&ms-cursorT>2000)document.body.classList.remove("cursor"); }
+  requestAnimationFrame(tick);
+})(t0);
+})();
+</script>
+</body>
+</html>
