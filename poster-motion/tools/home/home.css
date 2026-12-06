@@ -15,18 +15,25 @@
 html,body{background:#000}
 body{color:var(--ink)}
 main{max-width:none;margin:0;padding:0}
-header.top{position:static;display:flex;justify-content:space-between;align-items:center;gap:16px 24px;height:56px;padding:0 48px;border:0;background:var(--paper0);backdrop-filter:none}
-header.top .t{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:13px;font-weight:400;letter-spacing:.1em;line-height:1.2;margin:0;padding:0;border:0;max-width:none;color:var(--ink)}
+/* the band holds two things, and both are meant to be seen (the artist, 2026-12-06: "한/영이랑 작품제목 너무 죽는데 … 미니멀이
+   아니라 어디 보자라 보임"): the work's name and the language, in the label face at twice its size (22 px — its own
+   pixels doubled, the eroded edge's kin), ink on paper. The language not in use is faint; no box around either. */
+header.top{position:static;display:flex;justify-content:space-between;align-items:center;gap:16px 24px;height:76px;padding:0 48px;border:0;background:var(--paper0);backdrop-filter:none}
+header.top .t{display:flex;align-items:baseline;gap:0 22px;flex-wrap:wrap;font-family:Neo,monospace;font-size:22px;font-weight:400;letter-spacing:.04em;line-height:1;margin:0;padding:0;border:0;max-width:none;color:var(--ink)}
 header.top .t a{border:0;color:inherit}
-header.top .t small{display:inline;font-family:inherit;font-size:13px;font-weight:400;letter-spacing:.04em;color:var(--dim);margin:0 0 0 14px}
-header.top nav{font-family:Neo,monospace;font-size:11px;letter-spacing:.14em;color:#3c3d3a;display:flex;align-items:center}
+header.top .t small{display:inline;font-family:inherit;font-size:22px;font-weight:400;letter-spacing:.02em;color:var(--ink);margin:0}
+header.top nav{display:flex;align-items:center}
+header.top .lang{border:0;gap:18px}
+header.top .lang button{font-family:Neo,monospace;font-size:22px;letter-spacing:.04em;line-height:1;padding:6px 0 5px;border:0;border-bottom:2px solid transparent;background:none;color:var(--faint);cursor:pointer}
+header.top .lang button:hover,header.top .lang button:focus-visible{color:var(--ink)}
+header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--ink)}
 #edge{display:block;width:100%;height:40px;background:#000}
 /* the grid every section stands on */
 .hero2,.sec,main>footer{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-content:start;padding-left:48px;padding-right:48px;background:#000;color:var(--white)}
 .sl{grid-column:1/4;display:block;font-family:Neo,monospace;font-size:11px;font-weight:400;letter-spacing:.14em;line-height:2;color:#8b8c86;margin:0;padding:0;border:0}
 .sc{grid-column:4/13;min-width:0}
 /* the first screen: the work's two sentences and the two ways in */
-.hero2{min-height:calc(100svh - 96px);align-content:end;padding-top:48px;padding-bottom:64px}
+.hero2{min-height:calc(100svh - 116px);align-content:end;padding-top:48px;padding-bottom:64px}
 .hero2 .cue{grid-column:1/4;align-self:end;font-family:Neo,monospace;font-size:11px;color:#55564f;line-height:2}
 .hero2 .hb{grid-column:4/13}
 .hero2 .line{margin:0 0 36px;max-width:none;font-size:16px;font-weight:400;line-height:1.9;letter-spacing:.06em;color:#fff}
@@ -142,7 +149,7 @@ html.reading .reader{transform:none;visibility:visible;transition:transform .34s
 .doc #mapwrap{margin:0 0 48px}
 .doc .more a{color:var(--ink);border-bottom-color:var(--rule)}
 .doc .more a:hover,.doc .more a:focus-visible{border-bottom-color:var(--ink)}
-th,.cover b,.entry .k small,.lang button,.mono{font-size:11px}
+th,.cover b,.entry .k small,.mono{font-size:11px}
 #map{max-width:100%}
 main>footer{padding-top:36px;padding-bottom:56px;border-top:1px solid #1c1d1b;margin:0;font:inherit}
 main>footer .sc{display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.75;color:#8b8c86}
@@ -155,14 +162,16 @@ main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;borde
   header.top,.sec,.deckfig.look{scroll-snap-align:start}
   .sec,.deckfig.look{min-height:100svh}
   .deckfig.look{display:flex;align-items:center}.deckfig.look .dfw{flex:1}
+  /* (경험 stands at the foot of its screen, as the first screen's two sentences do — the artist, 2026-12-06: "경험 이거 아래쪽으로 내리고") */
+  .exp{align-content:end;padding-bottom:64px}
   main>footer{scroll-snap-align:end}
 }
 @media (max-width:900px){
   html{scroll-snap-type:y proximity}
   .sec:not(.gal+.gal),.deckfig.look{scroll-snap-align:start}
-  header.top{height:52px;padding:0 20px}
+  header.top{height:64px;padding:0 20px}header.top .t small{font-size:11px;letter-spacing:.14em;text-transform:uppercase}header.top .lang{gap:14px}
   .hero2,.sec,main>footer{display:block;padding-left:20px;padding-right:20px}
-  .hero2{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100svh - 92px);padding-bottom:48px}.hero2 .cue{display:none}
+  .hero2{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100svh - 104px);padding-bottom:48px}.hero2 .cue{display:none}
   .hero2 .line{font-size:15px;letter-spacing:.03em;margin-bottom:28px}.way{flex:1 1 130px;min-width:0}
   .sec{padding-top:64px;padding-bottom:64px}.sl{margin-bottom:20px}
   .exp .sc{display:block}.how{margin-top:36px}
