@@ -46,10 +46,12 @@ document.addEventListener("click",e=>{ if(e.target.closest(".rx, #scrim")){ clos
   show(t[0],t[1],false); });
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&open){ e.preventDefault(); close(); } });
 // the motion graphic (the talk's diagram, the diagram only): it runs while it is on screen, and stops when it leaves or the sheet is over it.
-// (the deck draws on a 1920 × 1080 stage; its iframe is 1280 × 720, scaled to the band and lifted so that the diagram — y 118–924 — fills it;
+// (the deck draws on a 1920 × 1080 stage; its iframe is 1280 × 720, scaled and shifted so that the window shows only what is drawn;
 //  opened as a local file the deck cannot read its data — the browser refuses fetch() from file:// — so say it, not a black box)
 const DECK="index.html", LOCAL=location.protocol==="file:";
-function fit(f){ const w=f.querySelector(".dfw"); f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/1280).toFixed(4)}) translateY(${(-118*720/1080).toFixed(2)}px)`; }
+// (the window shows a part of the stage — data-crop: x, y, width, height on the 1920 × 1080 stage — scaled to its own width)
+function fit(f){ const w=f.querySelector(".dfw"), [x,y,cw]=(f.dataset.crop||"0,118,1920,806").split(",").map(Number), k=1280/1920;
+  f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/(cw*k)).toFixed(4)}) translate(${(-x*k).toFixed(2)}px,${(-y*k).toFixed(2)}px)`; }
 function play(f){ if(f.dataset.on)return; f.dataset.on="1"; fit(f);
   if(LOCAL){ const w=f.querySelector(".dfw"); if(!w.querySelector(".nofile")){ const n=document.createElement("p"); n.className="nofile"; n.innerHTML='<span class="ko">파일로 열면 이 그림은 재생되지 않습니다. 웹 주소(http)로 열어 주세요.</span><span class="en">This figure does not play from a local file. Open the page from a web address (http).</span>'; w.appendChild(n); } return; }
   f.querySelector("iframe").src=`${DECK}?step=${f.dataset.step}&embed=1&live=0`; }
@@ -102,7 +104,7 @@ if(netEl){ const lb=document.getElementById("listenbox"), ts=(k,e)=>`<tspan clas
 // SCREENS: the scroll settles on each part (CSS scroll snap: touch, a trackpad, the keys). A mouse wheel turns in notches
 // too small to leave a part — the page would spring back — so a notch goes one part on. Inside a part taller than the
 // screen (the map with the sound's rows open) the wheel scrolls it as usual, up to its edge.
-const parts=[...document.querySelectorAll("header.top, .sec, .deckfig.look")]; let busyTo=0;
+const parts=[...document.querySelectorAll("header.top, .sec")]; let busyTo=0;
 addEventListener("wheel",e=>{ if(open||e.ctrlKey||e.metaKey||innerWidth<=900||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return; const wd=e.wheelDeltaY||0;
   if(!(e.deltaMode===1||(wd!==0&&Math.abs(wd)%120===0&&Math.abs(Math.abs(e.deltaY)*3-Math.abs(wd))>1)))return;   // (a trackpad's wheelDelta is exactly three times its delta)
   const dir=Math.sign(e.deltaY), vh=innerHeight, y=scrollY, cur=parts.find(p=>{ const r=p.getBoundingClientRect(); return r.top<=1&&r.bottom>=vh-1; });

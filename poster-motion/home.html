@@ -158,8 +158,15 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 @media (max-width:1180px){.way{grid-column:span 3}}
 /* what is put forward: 16 px, regular, a measure of about thirty-four characters of Hangul */
 .sec{padding-top:96px;padding-bottom:48px}
+/* 개념: the text on four of the content's columns, the motion graphic on five, beside it */
+.claim .sc{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));column-gap:24px;align-items:start}
+.claim .ctext{grid-column:1/5;min-width:0}
+.claim .look{grid-column:5/10;margin-top:-8px}
 .claim .sc p,.feel p{margin:0 0 .9em;max-width:34em;font-size:16px;font-weight:400;line-height:1.8;letter-spacing:0;color:#fff;text-wrap:balance}   /* (lines of even length: no word left alone on a line) */
 .claim .sc p:last-child,.feel p:last-child{margin-bottom:0}
+/* (the quote the concept opens on: as it was said, its source in the 13 under it) */
+.claim .sc p.q{margin-bottom:1.6em}
+.claim .q small{display:block;margin-top:8px;font-size:13px;line-height:1.75;letter-spacing:0;color:#8b8c86}
 /* a way further in: one line with an arrow, at the place it belongs to */
 .sec .sc p.more,.doc p.more{margin:48px 0 0;max-width:none;font-size:13px;line-height:1.4;letter-spacing:.08em}
 .more a{display:inline-flex;align-items:baseline;gap:14px;border:0;border-bottom:1px solid #55564f;padding:0 0 6px;color:#fff}
@@ -168,7 +175,7 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 .more a:hover,.more a:focus-visible{border-bottom-color:#fff}
 .sys .sc p.more{margin-top:32px}
 .deckfig{margin:0;max-width:none;background:#000}
-.dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
+.dfw{position:relative;width:100%;aspect-ratio:760/710;background:#000;overflow:hidden}
 .dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
 .dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:11px;letter-spacing:.1em}
 /* 경험: the feeling, then — under it, on the same edge and the same measure, not beside it — how to try it
@@ -274,14 +281,14 @@ main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;borde
 /* SCREENS: the scroll settles on each part */
 @media (min-width:901px){
   html{scroll-snap-type:y mandatory}
-  header.top,.sec,.deckfig.look{scroll-snap-align:start}
-  .sec,.deckfig.look{min-height:100svh}
-  .deckfig.look{display:flex;align-items:center}.deckfig.look .dfw{flex:1}
+  header.top,.sec{scroll-snap-align:start}
+  .sec{min-height:100svh}
   main>footer{scroll-snap-align:end}
 }
 @media (max-width:900px){
   html{scroll-snap-type:y proximity}
-  .sec:not(.gal+.gal),.deckfig.look{scroll-snap-align:start}
+  .sec:not(.gal+.gal){scroll-snap-align:start}
+  .claim .sc{display:block}.claim .look{margin:40px -20px 0}
   header.top{height:56px;padding:0 20px}header.top .lang{gap:14px}
   .hero2,.sec,main>footer{display:block;padding-left:20px;padding-right:20px}
   .hero2{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100svh - 96px);padding-bottom:20px}.hero2 .cue{display:none}
@@ -327,19 +334,20 @@ main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;borde
   <section class="sec claim" id="concept">
     <h2 class="sl"><span class="ko">개념</span><span class="en">CONCEPT</span></h2>
     <div class="sc">
-      <p><span class="ko">2024년, 인류세는 공식 지질 시대가 되지 못했다.</span><span class="en">In 2024 the Anthropocene failed to become a formal geological epoch.</span></p>
-      <p><span class="ko">시대의 이름은 그 안에 사는 사람이 붙이지 못한다. 미래가 돌아보며 붙인다.</span><span class="en">No one names the epoch they live in. The future does, looking back.</span></p>
-      <p><span class="ko">그때 발굴되는 것은 한 번의 사건이 아니라 우리가 날마다 되풀이한 일이다. 모여 살고, 같은 길을 걷고, 땅을 덮는 일.</span><span class="en">What it digs up will not be one event but what we repeated every day: gathering, walking the same paths, sealing the ground.</span></p>
-      <p><span class="ko">〈발견된 인류〉에서 관객은 약 3분의 삶을 살고, 그 삶이 지층이 되는 것을 미래의 자리에서 내려다본다.</span><span class="en">In <i>Homo inventus</i> a visitor lives a life of about three minutes, and looks down from the future as it becomes strata.</span></p>
-      <p><span class="ko">우리는 세계를 아는 주체이면서, 흔적으로 읽힐 한 종이다.</span><span class="en">We are the subject that knows the world, and a species that will be read by its traces.</span></p>
+      <div class="ctext">
+      <p class="q">“We are in the Anthropocene, irrespective of a line on the time scale.”<small><span class="ko">프랜신 매카시 · 크로퍼드 호수 연구 책임<br>인류세 제안이 부결된 직후, 『뉴욕 타임스』 2024년 3월 5일</span><span class="en">Francine McCarthy · lead of the Crawford Lake research<br>just after the proposal was voted down, The New York Times, 5 March 2024</span></small></p>
+      <p><span class="ko">시대의 전체 풍경은 과거가 상상하고, 미래가 해석하며, 현재가 구성한다.</span><span class="en">The whole landscape of an epoch is imagined by the past, interpreted by the future, and composed by the present.</span></p>
+      <p><span class="ko">〈발견된 인류〉는 이 세 시선을 한 교차로에 놓는다.<br>그리고 질문을 던진다.<br>인류라는 종은 어떤 모습으로 발견될 것인지,<br>그 속에서 자신은 무엇으로 남고 싶은지.</span><span class="en"><i>Homo inventus</i> sets these three gazes at one crossing.<br>And it asks:<br>in what form will the species called humanity be found,<br>and what, within it, does one want to remain as?</span></p>
+      <p><span class="ko">우리는 세계를 살아가는 주체인 동시에, 그저 다른 종과 다를 바 없는 흔적이다.</span><span class="en">We are subjects who live the world and, at the same time, traces no different from any other species'.</span></p>
       <p class="more"><a href="#text" data-doc="text"><i><span class="ko">글</span><span class="en">TEXT</span></i><b><span class="ko">시대는 상상되는 한편 해석된다 →</span><span class="en">An epoch, imagined and interpreted →</span></b></a></p>
+      </div>
+      <figure class="deckfig look" data-step="2" data-crop="580,190,760,710"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>
     </div>
   </section>
-  <figure class="deckfig look" data-step="2"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>
   <section class="sec exp" id="experience">
     <h2 class="sl"><span class="ko">경험</span><span class="en">EXPERIENCE</span></h2>
     <div class="sc">
-      <div class="feel"><p><span class="ko">기후에는 한번 넘으면 되돌릴 수 없는 문턱이 있다.<br>티핑 포인트라고 부른다.</span><span class="en">The climate has thresholds that cannot be uncrossed.<br>They are called tipping points.</span></p><p><span class="ko">그 앞에서 한 사람의 삶은 너무 작아진다.<br>겨우 이런 것으로는 아무것도 바꿀 수 없을지도 모른다.</span><span class="en">Before them one person's life becomes very small.<br>Something this slight may change nothing.</span></p><p><span class="ko">그래도 태어난 이상, 우리는 무엇을 하며 살아갈지 매 순간 생각하고 결정한다.<br>그리고 그 작은 파문이 세상으로 퍼져 나가는 것을 지켜볼 수 있어야 한다.</span><span class="en">Still, having been born, we think and decide at every moment what to do with a life.<br>And we should be able to watch that small ripple spread into the world.</span></p><p><span class="ko">나는 그 관찰의 순간을 붙잡아 다시 보여 주고 싶다.</span><span class="en">I want to catch that moment of watching, and show it again.</span></p></div>
+      <div class="feel"><p><span class="ko">기후 위기를 이야기할 때 우리는 티핑 포인트를 말한다.<br>한번 넘으면 되돌릴 수 없는 문턱이다.</span><span class="en">When we talk about the climate crisis, we speak of tipping points:<br>thresholds that cannot be uncrossed.</span></p><p><span class="ko">거대한 현상 앞에서 개인의 삶은 작아진다.<br>알고자 할수록 회의주의와 비관론은 달콤해지고,<br>무지에 머무르는 것이 그럴싸한 선택지로 보이기도 한다.<br>어차피 그 삶이 너무 작아 아무것도 아니라면.</span><span class="en">Before a phenomenon so vast, an individual life grows small.<br>The more one tries to know, the sweeter scepticism and pessimism become, and staying ignorant can look like a plausible choice.<br>If that life is too small to be anything at all, anyway.</span></p><p><span class="ko">그래도 태어난 이상, 우리는 무엇을 하며 살아갈지 매 순간 사유하고 결정하며,<br>그 작은 파문이 세상으로 퍼져 나가는 것을 관찰할 수 있어야 한다.<br>나는 그 관찰의 순간을 포착하고 재현하고자 한다.</span><span class="en">Still, having been born, we should think and decide at every moment what to do with our lives, and be able to observe that small ripple spreading into the world.<br>I want to capture that moment of observation, and reproduce it.</span></p></div>
       <ol class="how"><li><span class="ko">휴대폰으로 들어가 이어폰을 끼세요.</span><span class="en">Open it on your phone and put in earphones.</span></li><li><span class="ko">태어나세요.</span><span class="en">Be born.</span></li><li><span class="ko">걸어 보세요. 누가 곁에 오면 머물러 보세요. 물으면 응답해 보세요.</span><span class="en">Walk. Stay when someone comes near. Answer when asked.</span></li><li><span class="ko">벽에서 당신의 빛기둥을 찾아보세요.</span><span class="en">Find your column of light on the wall.</span></li><li><span class="ko">삶이 끝나면 표본 카드를 받으세요.</span><span class="en">When the life ends, take your specimen card.</span></li></ol>
     </div>
   </section>
@@ -1090,10 +1098,12 @@ document.addEventListener("click",e=>{ if(e.target.closest(".rx, #scrim")){ clos
   show(t[0],t[1],false); });
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&open){ e.preventDefault(); close(); } });
 // the motion graphic (the talk's diagram, the diagram only): it runs while it is on screen, and stops when it leaves or the sheet is over it.
-// (the deck draws on a 1920 × 1080 stage; its iframe is 1280 × 720, scaled to the band and lifted so that the diagram — y 118–924 — fills it;
+// (the deck draws on a 1920 × 1080 stage; its iframe is 1280 × 720, scaled and shifted so that the window shows only what is drawn;
 //  opened as a local file the deck cannot read its data — the browser refuses fetch() from file:// — so say it, not a black box)
 const DECK="index.html", LOCAL=location.protocol==="file:";
-function fit(f){ const w=f.querySelector(".dfw"); f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/1280).toFixed(4)}) translateY(${(-118*720/1080).toFixed(2)}px)`; }
+// (the window shows a part of the stage — data-crop: x, y, width, height on the 1920 × 1080 stage — scaled to its own width)
+function fit(f){ const w=f.querySelector(".dfw"), [x,y,cw]=(f.dataset.crop||"0,118,1920,806").split(",").map(Number), k=1280/1920;
+  f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/(cw*k)).toFixed(4)}) translate(${(-x*k).toFixed(2)}px,${(-y*k).toFixed(2)}px)`; }
 function play(f){ if(f.dataset.on)return; f.dataset.on="1"; fit(f);
   if(LOCAL){ const w=f.querySelector(".dfw"); if(!w.querySelector(".nofile")){ const n=document.createElement("p"); n.className="nofile"; n.innerHTML='<span class="ko">파일로 열면 이 그림은 재생되지 않습니다. 웹 주소(http)로 열어 주세요.</span><span class="en">This figure does not play from a local file. Open the page from a web address (http).</span>'; w.appendChild(n); } return; }
   f.querySelector("iframe").src=`${DECK}?step=${f.dataset.step}&embed=1&live=0`; }
@@ -1146,7 +1156,7 @@ if(netEl){ const lb=document.getElementById("listenbox"), ts=(k,e)=>`<tspan clas
 // SCREENS: the scroll settles on each part (CSS scroll snap: touch, a trackpad, the keys). A mouse wheel turns in notches
 // too small to leave a part — the page would spring back — so a notch goes one part on. Inside a part taller than the
 // screen (the map with the sound's rows open) the wheel scrolls it as usual, up to its edge.
-const parts=[...document.querySelectorAll("header.top, .sec, .deckfig.look")]; let busyTo=0;
+const parts=[...document.querySelectorAll("header.top, .sec")]; let busyTo=0;
 addEventListener("wheel",e=>{ if(open||e.ctrlKey||e.metaKey||innerWidth<=900||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return; const wd=e.wheelDeltaY||0;
   if(!(e.deltaMode===1||(wd!==0&&Math.abs(wd)%120===0&&Math.abs(Math.abs(e.deltaY)*3-Math.abs(wd))>1)))return;   // (a trackpad's wheelDelta is exactly three times its delta)
   const dir=Math.sign(e.deltaY), vh=innerHeight, y=scrollY, cur=parts.find(p=>{ const r=p.getBoundingClientRect(); return r.top<=1&&r.bottom>=vh-1; });

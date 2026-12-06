@@ -48,8 +48,15 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 @media (max-width:1180px){.way{grid-column:span 3}}
 /* what is put forward: 16 px, regular, a measure of about thirty-four characters of Hangul */
 .sec{padding-top:96px;padding-bottom:48px}
+/* 개념: the text on four of the content's columns, the motion graphic on five, beside it */
+.claim .sc{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));column-gap:24px;align-items:start}
+.claim .ctext{grid-column:1/5;min-width:0}
+.claim .look{grid-column:5/10;margin-top:-8px}
 .claim .sc p,.feel p{margin:0 0 .9em;max-width:34em;font-size:16px;font-weight:400;line-height:1.8;letter-spacing:0;color:#fff;text-wrap:balance}   /* (lines of even length: no word left alone on a line) */
 .claim .sc p:last-child,.feel p:last-child{margin-bottom:0}
+/* (the quote the concept opens on: as it was said, its source in the 13 under it) */
+.claim .sc p.q{margin-bottom:1.6em}
+.claim .q small{display:block;margin-top:8px;font-size:13px;line-height:1.75;letter-spacing:0;color:#8b8c86}
 /* a way further in: one line with an arrow, at the place it belongs to */
 .sec .sc p.more,.doc p.more{margin:48px 0 0;max-width:none;font-size:13px;line-height:1.4;letter-spacing:.08em}
 .more a{display:inline-flex;align-items:baseline;gap:14px;border:0;border-bottom:1px solid #55564f;padding:0 0 6px;color:#fff}
@@ -58,7 +65,7 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 .more a:hover,.more a:focus-visible{border-bottom-color:#fff}
 .sys .sc p.more{margin-top:32px}
 .deckfig{margin:0;max-width:none;background:#000}
-.dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
+.dfw{position:relative;width:100%;aspect-ratio:760/710;background:#000;overflow:hidden}
 .dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
 .dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:11px;letter-spacing:.1em}
 /* 경험: the feeling, then — under it, on the same edge and the same measure, not beside it — how to try it
@@ -164,14 +171,14 @@ main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;borde
 /* SCREENS: the scroll settles on each part */
 @media (min-width:901px){
   html{scroll-snap-type:y mandatory}
-  header.top,.sec,.deckfig.look{scroll-snap-align:start}
-  .sec,.deckfig.look{min-height:100svh}
-  .deckfig.look{display:flex;align-items:center}.deckfig.look .dfw{flex:1}
+  header.top,.sec{scroll-snap-align:start}
+  .sec{min-height:100svh}
   main>footer{scroll-snap-align:end}
 }
 @media (max-width:900px){
   html{scroll-snap-type:y proximity}
-  .sec:not(.gal+.gal),.deckfig.look{scroll-snap-align:start}
+  .sec:not(.gal+.gal){scroll-snap-align:start}
+  .claim .sc{display:block}.claim .look{margin:40px -20px 0}
   header.top{height:56px;padding:0 20px}header.top .lang{gap:14px}
   .hero2,.sec,main>footer{display:block;padding-left:20px;padding-right:20px}
   .hero2{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100svh - 96px);padding-bottom:20px}.hero2 .cue{display:none}

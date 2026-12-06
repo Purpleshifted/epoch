@@ -89,22 +89,32 @@ def more(doc, ko, en, lab=None):
     k = f'<i>{L(*lab)}</i>' if lab else ""
     return f'<p class="more"><a href="#{doc}" data-doc="{doc}">{k}<b>{L(ko + " →", en + " →")}</b></a></p>'
 t_ko, t_en = re.search(r'<span class="ko">(.*?)</span>', h1).group(1), re.search(r'<span class="en">(.*?)</span>', h1).group(1)
-# the claim: the fact, the turn, what will be dug up, what the visitor does, what follows
-CLAIM = [("2024년, 인류세는 공식 지질 시대가 되지 못했다.", "In 2024 the Anthropocene failed to become a formal geological epoch."),
-         ("시대의 이름은 그 안에 사는 사람이 붙이지 못한다. 미래가 돌아보며 붙인다.", "No one names the epoch they live in. The future does, looking back."),
-         ("그때 발굴되는 것은 한 번의 사건이 아니라 우리가 날마다 되풀이한 일이다. 모여 살고, 같은 길을 걷고, 땅을 덮는 일.", "What it digs up will not be one event but what we repeated every day: gathering, walking the same paths, sealing the ground."),
-         ("〈발견된 인류〉에서 관객은 약 3분의 삶을 살고, 그 삶이 지층이 되는 것을 미래의 자리에서 내려다본다.", "In <i>Homo inventus</i> a visitor lives a life of about three minutes, and looks down from the future as it becomes strata."),
-         ("우리는 세계를 아는 주체이면서, 흔적으로 읽힐 한 종이다.", "We are the subject that knows the world, and a species that will be read by its traces.")]
-claim = sec("concept", "개념", "CONCEPT", "".join(f"      <p>{L(k, e)}</p>\n" for k, e in CLAIM) + "      " + more("text", t_ko, t_en, ("글", "TEXT")) + "\n", " claim")
-look = '  <figure class="deckfig look" data-step="2"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>\n'
+# 개념 — the artist's own text (2026-12-06, "아래버전으로 고쳐봤는데 손봐줘"), touched up lightly: the passive "~에 의해 ~되고"
+# made active, spacing, 〈 〉. It opens on the words of the Crawford Lake team's lead, quoted as they stood on the site's
+# first references page (The New York Times, 5 March 2024) — her "인류세는 이미 존재하는 개념이다 … 그대로 인용해".
+QUOTE = ("“We are in the Anthropocene, irrespective of a line on the time scale.”",
+         "프랜신 매카시 · 크로퍼드 호수 연구 책임<br>인류세 제안이 부결된 직후, 『뉴욕 타임스』 2024년 3월 5일",
+         "Francine McCarthy · lead of the Crawford Lake research<br>just after the proposal was voted down, The New York Times, 5 March 2024")
+CLAIM = [("시대의 전체 풍경은 과거가 상상하고, 미래가 해석하며, 현재가 구성한다.", "The whole landscape of an epoch is imagined by the past, interpreted by the future, and composed by the present."),
+         ("〈발견된 인류〉는 이 세 시선을 한 교차로에 놓는다.<br>그리고 질문을 던진다.<br>인류라는 종은 어떤 모습으로 발견될 것인지,<br>그 속에서 자신은 무엇으로 남고 싶은지.",
+          "<i>Homo inventus</i> sets these three gazes at one crossing.<br>And it asks:<br>in what form will the species called humanity be found,<br>and what, within it, does one want to remain as?"),
+         ("우리는 세계를 살아가는 주체인 동시에, 그저 다른 종과 다를 바 없는 흔적이다.", "We are subjects who live the world and, at the same time, traces no different from any other species'.")]
+# the one motion graphic — the future looking down into the past (the talk's ①′, the diagram only) — stands beside the
+# concept, on the same screen (the artist, 2026-12-06: "이 모션 그래픽이 '개념' 수정버전 옆에 뜨도록 비율 조정해"): the text on four
+# of the content's columns, the graphic on five; its window shows only what is drawn (x 580–1340, y 190–900 of the stage)
+LOOK = '<figure class="deckfig look" data-step="2" data-crop="580,190,760,710"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>'
+claim = sec("concept", "개념", "CONCEPT", f'      <div class="ctext">\n      <p class="q">{QUOTE[0]}<small>{L(QUOTE[1], QUOTE[2])}</small></p>\n'
+            + "".join(f"      <p>{L(k, e)}</p>\n" for k, e in CLAIM) + "      " + more("text", t_ko, t_en, ("글", "TEXT")) + "\n      </div>\n      " + LOOK + "\n", " claim")
+look = ""
 
 # ── 경험: the everyday feeling first, then how to try it ───────────────────────────────────────────────────────────────
-# (a sentence a line; the artist's own words, 2026-12-06, smoothed at her asking — "이거 좀 부드럽게 고쳐봐"; the first line, on tipping points, was
-#  asked for by her and worded here: hers to change)
-FEEL = [("기후에는 한번 넘으면 되돌릴 수 없는 문턱이 있다.<br>티핑 포인트라고 부른다.", "The climate has thresholds that cannot be uncrossed.<br>They are called tipping points."),
-        ("그 앞에서 한 사람의 삶은 너무 작아진다.<br>겨우 이런 것으로는 아무것도 바꿀 수 없을지도 모른다.", "Before them one person's life becomes very small.<br>Something this slight may change nothing."),
-        ("그래도 태어난 이상, 우리는 무엇을 하며 살아갈지 매 순간 생각하고 결정한다.<br>그리고 그 작은 파문이 세상으로 퍼져 나가는 것을 지켜볼 수 있어야 한다.", "Still, having been born, we think and decide at every moment what to do with a life.<br>And we should be able to watch that small ripple spread into the world."),
-        ("나는 그 관찰의 순간을 붙잡아 다시 보여 주고 싶다.", "I want to catch that moment of watching, and show it again.")]
+# (a sentence a line; the artist's own text, 2026-12-06 — second version, her words kept: spacing, "그것" named, "원한다" →
+#  "하고자 한다"; the opener begins "기후 위기를 이야기할 때", as she asked, and is worded here: hers to change)
+FEEL = [("기후 위기를 이야기할 때 우리는 티핑 포인트를 말한다.<br>한번 넘으면 되돌릴 수 없는 문턱이다.", "When we talk about the climate crisis, we speak of tipping points:<br>thresholds that cannot be uncrossed."),
+        ("거대한 현상 앞에서 개인의 삶은 작아진다.<br>알고자 할수록 회의주의와 비관론은 달콤해지고,<br>무지에 머무르는 것이 그럴싸한 선택지로 보이기도 한다.<br>어차피 그 삶이 너무 작아 아무것도 아니라면.",
+         "Before a phenomenon so vast, an individual life grows small.<br>The more one tries to know, the sweeter scepticism and pessimism become, and staying ignorant can look like a plausible choice.<br>If that life is too small to be anything at all, anyway."),
+        ("그래도 태어난 이상, 우리는 무엇을 하며 살아갈지 매 순간 사유하고 결정하며,<br>그 작은 파문이 세상으로 퍼져 나가는 것을 관찰할 수 있어야 한다.<br>나는 그 관찰의 순간을 포착하고 재현하고자 한다.",
+         "Still, having been born, we should think and decide at every moment what to do with our lives, and be able to observe that small ripple spreading into the world.<br>I want to capture that moment of observation, and reproduce it.")]
 HOW = [("휴대폰으로 들어가 이어폰을 끼세요.", "Open it on your phone and put in earphones."),
        ("태어나세요.", "Be born."),
        ("걸어 보세요. 누가 곁에 오면 머물러 보세요. 물으면 응답해 보세요.", "Walk. Stay when someone comes near. Answer when asked."),
