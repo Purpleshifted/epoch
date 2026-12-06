@@ -471,7 +471,7 @@ function s1b(u,g){
   // an excavation, seen from above and in front with its front walls cut away: the present face at the bottom of the
   // pit, where we act; the mass of strata as its walls; and on top the future's surface — a plane that widens behind
   // the pit, on which the archaeologists walk and peer in. The gaze that names the epoch stands up there.
-  const cx=1180, cy=720, S=150, Hmax=260, iso=(x,y,z)=>[cx+(x-y)*0.866*S, cy+(x+y)*0.5*S-z];
+  const cx=EMBED?960:1180, cy=720, S=150, Hmax=260, iso=(x,y,z)=>[cx+(x-y)*0.866*S, cy+(x+y)*0.5*S-z];
   const aB=on(u,0.2), H=Math.round(lin(u,1.6,3.0)*18)*14, aT=on(u,4.6,0.8), E=mix(1.04,1.7,Math.round(lin(u,5.0,2.2)*6)/6), aE=on(u,7.6), aA=on(u,8.4,0.8), tk=st(u,3);   // the mass grows a stratum at a time
   const add=(pts,z)=>{pts.forEach(([px,py],i)=>{const [sx,sy]=iso(px,py,z); i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);}); ctx.closePath();}, poly=(pts,z)=>{ctx.beginPath(); add(pts,z);};
   const SQ=[[-1,-1],[1,-1],[1,1],[-1,1]];
@@ -495,17 +495,20 @@ function s1b(u,g){
         const peer=Math.sin(tk*0.7+i*1.3)>0.15, lean=peer?1:0, [fx,fy]=iso(px,py,H), dir=Math.sign(cx-fx)||1, stp=peer?0:(Math.floor(tk*3+i)%2);
         fill(fx-5,fy-8,4,8-stp*3,ink,aP); fill(fx+1,fy-8,4,5+stp*3,ink,aP); fill(fx-5+lean*dir*2,fy-20,10,12,ink,aP); fill(fx-4+lean*dir*5,fy-30+lean*3,8,8,ink,aP);
         if(peer){const [tx,ty]=iso(px*0.4,py*0.4,0); line(fx+lean*dir*5,fy-24,tx,ty,"#9b9c97",aP*0.9,1.5,[4,6]); box(tx-5,ty-5,10,10,WHITE,aP*0.9);}}
-      txt("THE FUTURE · the surface someone will stand on, looking in",cx,iso(-E,-E,H)[1]-20,{px:12,fam:"Neo",col:DIM,a:aT,al:"center",ls:1.2});}}
-  txt("THE PRESENT · where we act",cx,cy+S+22,{px:12,fam:"Neo",col:DIM,a:aB,al:"center",ls:1.2});
-  const aL=on(u,0.9); if(aL>0){const [lx0,ly0]=iso(-1,1,0); ctx.strokeStyle=rgba(WHITE,aL); ctx.lineWidth=2; ctx.beginPath(); ctx.arc(lx0-60,ly0-10,26,0.6,5.9); ctx.stroke();
+      if(!EMBED)txt("THE FUTURE · the surface someone will stand on, looking in",cx,iso(-E,-E,H)[1]-20,{px:12,fam:"Neo",col:DIM,a:aT,al:"center",ls:1.2});}}
+  if(!EMBED)txt("THE PRESENT · where we act",cx,cy+S+22,{px:12,fam:"Neo",col:DIM,a:aB,al:"center",ls:1.2});
+  const aL=on(u,0.9); if(aL>0&&!EMBED){const [lx0,ly0]=iso(-1,1,0); ctx.strokeStyle=rgba(WHITE,aL); ctx.lineWidth=2; ctx.beginPath(); ctx.arc(lx0-60,ly0-10,26,0.6,5.9); ctx.stroke();
     const ex=lx0-60+26*Math.cos(5.9), ey=ly0-10+26*Math.sin(5.9); arrow(ex-6,ey+9,ex+1,ey-1,WHITE,aL,2); txt("actable",lx0-60,ly0+40,{px:15,w:700,a:aL,al:"center"});}
   // imagined ↑ from the present; interpreted ↓ from the future; the whole mass is the epoch
   const aUp=on(u,3.0,0.8), aDn=on(u,6.0,0.8), ym=cy-Hmax/2;
+  if(!EMBED){
   arrow(760,cy+36,760,cy-Hmax-36,WHITE,aUp,4,20); txt("imagined",760,cy-Hmax-92,{px:22,w:700,a:aUp,al:"center"}); txt("from the present",760,cy-Hmax-70,{px:12,fam:"Neo",col:DIM,a:aUp,al:"center",ls:1});
   arrow(1600,cy-Hmax-36,1600,cy+36,WHITE,aDn,4,20); txt("interpreted",1600,cy+82,{px:22,w:700,a:aDn,al:"center"}); txt("from the future",1600,cy+104,{px:12,fam:"Neo",col:DIM,a:aDn,al:"center",ls:1});
-  if(aE>0){const bx=1748, y0=iso(-1.7,-1.7,252)[1], y1=cy+S; line(bx,y0,bx,y1,WHITE,aE,1,[6,6]); line(bx-12,y0+.5,bx,y0+.5,WHITE,aE); line(bx-12,y1+.5,bx,y1+.5,WHITE,aE);
+  }
+  if(aE>0&&!EMBED){const bx=1748, y0=iso(-1.7,-1.7,252)[1], y1=cy+S; line(bx,y0,bx,y1,WHITE,aE,1,[6,6]); line(bx-12,y0+.5,bx,y0+.5,WHITE,aE); line(bx-12,y1+.5,bx,y1+.5,WHITE,aE);
     txt("EPOCH",1760,y0-16,{px:26,w:700,a:aE,al:"right"}); txt("시대 · interpreted spacetime",1760,y1+26,{px:12,fam:"Neo",col:DIM,a:aE,al:"right",ls:1.2});}
   // left: future / ?? → the epoch / present
+  if(EMBED)return;
   const lx=160, lw=360, aQ=on(u,0.8);
   box(lx,170,lw,100,FAINT,on(u,0.4)); txt("future",lx+lw/2,170+60,{px:26,a:on(u,0.4),al:"center"});
   box(lx,560,lw,100,FAINT,on(u,0.4)); txt("present",lx+lw/2,560+60,{px:26,a:on(u,0.4),al:"center"});

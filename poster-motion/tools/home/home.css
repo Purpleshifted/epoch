@@ -1,161 +1,85 @@
-/* HOME (2026-12-06): the work's site, in the site's own frame — the paper band, the eroded boundary, the ground
-   (as on the poster, the deck and gallery.html). First the work: its name, the wall moving, the way in. Then one list
-   on the ground; a row that is chosen turns to paper, and an open row is a sheet of paper laid there.
+/* HOME (2026-12-06): the work's archive, in the site's own frame — the paper band, the eroded boundary, the ground
+   (as on the poster, the deck and gallery.html). The work's two sentences and the two ways in; then three rows on the
+   ground: 갤러리 · 작품 설명 · 배경 · 정보. A row that is chosen turns to paper, and an open row is a sheet laid there.
    One interaction: choose a row, it opens where it stands.
-   (The artist's references, xdlab.net and jeanyoon.ch/oi, are for the interaction only — not for the look.) */
-@font-face{font-family:"PreBlack";font-weight:900;src:url("fonts/Pretendard-Black-title.woff2") format("woff2")}
-@font-face{font-family:"Garamond";font-style:italic;src:url("fonts/EBGaramond-Italic.woff2") format("woff2")}
+   Type is small, regular and tracked (the artist, 2026-12-06: "자간 좀 늘리고 사이즈 줄여서 미니멀한 맛 … 너무 볼드함 제목이나
+   목록"). Her references (xdlab.net, jeanyoon.ch/oi) are for the interaction only — not for the look. */
 html,body{background:#000}
 body{color:var(--ink)}
-header.top{position:static;display:flex;justify-content:space-between;align-items:flex-start;gap:16px 24px;flex-wrap:wrap;padding:26px 60px 22px;border:0;background:var(--paper0);backdrop-filter:none}
-header.top .t{font-family:Neo,monospace;font-size:13px;font-weight:400;letter-spacing:.3em;line-height:1;color:var(--ink);border:0}
-header.top .t small{display:block;font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;color:#3c3d3a;margin-top:9px}
+header.top{position:static;display:flex;justify-content:space-between;align-items:baseline;gap:16px 24px;flex-wrap:wrap;padding:22px 60px 20px;border:0;background:var(--paper0);backdrop-filter:none}
+header.top .t{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:14px;font-weight:400;letter-spacing:.14em;line-height:1.2;margin:0;padding:0;border:0;max-width:none;color:var(--ink)}
+header.top .t a{border:0;color:inherit}
+header.top .t small{display:inline;font-family:inherit;font-size:14px;font-weight:400;letter-spacing:.14em;color:var(--dim);margin:0 0 0 16px}
 header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;color:#3c3d3a;display:flex;gap:10px 20px;flex-wrap:wrap;align-items:center}
-header.top nav a{border:0;color:inherit}header.top nav a:hover{color:var(--ink)}
 main{max-width:none;margin:0;padding:0}
 #edge{display:block;width:100%;height:40px;background:#000}
-/* the work first: its name, the work's own line, the two ways in (no moving picture on the home — the artist, 2026-12-06) */
+/* the home: the work's own two sentences and the two ways in — nothing else */
 .hero2{background:#000;color:var(--white)}
-.hero2 .hb{display:flex;justify-content:space-between;align-items:flex-end;gap:36px 64px;flex-wrap:wrap;padding:11vh 60px 9vh}
-.hero2 h1{font-family:PreBlack,Pretendard,sans-serif;font-weight:900;font-size:clamp(52px,9.6vw,150px);line-height:.96;letter-spacing:-.02em;margin:0;padding:0;border:0;max-width:none;color:#fff}
-.hero2 h1 em{display:block;font-family:Garamond,Baskerville,serif;font-style:italic;font-weight:400;font-size:.25em;letter-spacing:.32em;line-height:1;margin-top:.62em;color:var(--white)}
-.hero2 .hl{max-width:520px}
-.hero2 .hl p{margin:0 0 26px;max-width:none;font-size:17px;line-height:1.62;color:var(--white)}
-.ways{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.way{display:block;background:#fff;color:var(--ink);padding:16px 18px 15px;border:0;outline:1px solid #fff}
-.way b{display:block;font-size:22px;font-weight:700;letter-spacing:-.01em;line-height:1.2;margin-bottom:8px}
-.way>span{display:block;font-size:13px;line-height:1.45;color:#3c3d3a}
-.way:hover,.way:focus-visible{background:#000;color:#fff}.way:hover>span,.way:focus-visible>span{color:#a9aaa5}
-.listbar{display:flex;justify-content:space-between;gap:16px;padding:14px 60px 12px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;color:#6d6e68}
+.hero2 .hb{display:flex;justify-content:space-between;align-items:flex-end;gap:36px 64px;flex-wrap:wrap;padding:15vh 60px 12vh}
+.hero2 .line{margin:0;max-width:none;font-size:17px;font-weight:400;line-height:1.9;letter-spacing:.08em;color:#fff}
+.ways{display:flex;gap:10px;flex-wrap:wrap}
+.way{display:block;min-width:150px;background:#fff;color:var(--ink);padding:11px 14px 12px;border:0;outline:1px solid #fff}
+.way i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:var(--dim);margin-bottom:7px}
+.way b{display:block;font-size:14px;font-weight:400;letter-spacing:.1em;line-height:1.2}
+.way:hover,.way:focus-visible{background:#000;color:#fff}.way:hover i,.way:focus-visible i{color:#a9aaa5}
+.listbar{display:flex;justify-content:flex-end;gap:16px;padding:14px 60px 12px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;color:#6d6e68}
 .listbar button{font:inherit;letter-spacing:inherit;color:#9b9c97;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0}
 .listbar button:hover{color:#fff;border-color:#fff}
 /* a row on the ground */
 .row{border-top:1px solid #2a2b29}
 main>.row:last-of-type{border-bottom:1px solid #2a2b29}
-.rh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:52px 1fr 28px;align-items:baseline;gap:0 14px;width:100%;padding:17px 60px 19px;cursor:pointer;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:700;font-size:clamp(22px,2.7vw,36px);letter-spacing:-.02em;line-height:1.2;color:var(--white)}
+.rh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:52px 1fr 28px;align-items:baseline;gap:0 14px;width:100%;padding:19px 60px 20px;cursor:pointer;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:400;font-size:16px;letter-spacing:.14em;line-height:1.3;color:var(--white)}
 .rh i{font-family:Neo,monospace;font-style:normal;font-weight:400;font-size:12px;letter-spacing:.14em;color:#6d6e68}
-.rh .rd{font-weight:400;font-size:.5em;letter-spacing:0;color:#8b8c86;margin-left:1.3em;white-space:nowrap}
 .rh small{display:none}
-.rh .pm{font-family:Neo,monospace;font-weight:400;font-size:16px;text-align:right}
+.rh .pm{font-family:Neo,monospace;font-weight:400;font-size:14px;text-align:right}
 .rh .pm::before{content:"+"}
 .row.open>.rh .pm::before{content:"−"}
 .rh:hover,.rh:focus-visible,.row.open>.rh{background:var(--paper0);color:var(--ink)}
-.rh:hover i,.rh:focus-visible i,.row.open>.rh i,.rh:hover .rd,.rh:focus-visible .rd,.row.open>.rh .rd{color:#5f605c}
+.rh:hover i,.rh:focus-visible i,.row.open>.rh i{color:#5f605c}
 main>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--rule)}
 .rb{height:0;overflow:hidden;visibility:hidden}
 .row.open>.rb{height:auto;overflow:visible;visibility:visible;background:var(--paper0);padding:34px 60px 76px 126px}
-.rb h3,.rb .entry,.rb .row.sub{scroll-margin-top:90px}
-/* a row inside a sheet (the statement's chapters, the literature's branches): on paper, so its inverse is ink */
+.rb h3,.rb .entry,.rb .row.sub{scroll-margin-top:84px}
+.rb h3{font-size:15px;font-weight:700;letter-spacing:.04em;margin:38px 0 8px}
+/* a row inside a sheet (the parts of 작품 설명 and 배경, the literature's branches): on paper, so its inverse is ink */
 .row.sub{border-top:1px solid var(--rule);max-width:1180px}
 .row.sub:last-of-type{border-bottom:1px solid var(--rule)}
 .row.sub.chap{max-width:none}
-.row.sub>.rh{grid-template-columns:40px 1fr 24px;padding:12px 12px 13px;font-size:clamp(17px,1.6vw,21px);letter-spacing:-.01em;color:var(--ink)}
+.row.sub>.rh{grid-template-columns:40px 1fr 24px;padding:13px 12px 14px;font-size:14.5px;letter-spacing:.1em;color:var(--ink)}
 .row.sub>.rh i{color:var(--dim)}
 .row.sub>.rh:hover,.row.sub>.rh:focus-visible,.row.sub.open>.rh{background:var(--ink);color:#fff}
 .row.sub>.rh:hover i,.row.sub>.rh:focus-visible i,.row.sub.open>.rh i{color:#a9aaa5}
 .row.sub.open>.rb{padding:26px 12px 44px 66px}
 .essayhead{margin:0 0 30px}
-.essayhead .et{display:block;font-size:clamp(28px,3.6vw,48px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;padding:0;border:0}
-.essayhead .by{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;color:var(--dim);margin:0 0 22px;max-width:none}
-/* 질문: the graphics as elements of the page — a strata column that stands beside the text, the count in the page's type.
-   They arrive in steps, on a beat; nothing fades. */
-.duo{display:grid;grid-template-columns:minmax(0,820px) minmax(210px,1fr);gap:0 48px;align-items:start;max-width:1180px}
-.duo-g{position:sticky;top:96px;padding:40px 0 20px}
-.strata{width:150px;margin:0 auto}
-.strata .lab{display:block;font-family:Neo,monospace;font-size:12px;letter-spacing:.08em;color:var(--dim);padding:7px 0;margin:0 -60px;text-align:center;white-space:nowrap}
-.strata .col{position:relative;display:flex;flex-direction:column-reverse;height:min(54vh,460px);border:1px solid var(--ink);border-top:0}
-.strata .col i{flex:1;border-top:1px solid var(--ink);background:#e9e9e5;visibility:hidden}
-.strata .col i:nth-of-type(3n){background:#cfd0cb}.strata .col i:nth-of-type(4n+1){background:#f6f6f3}.strata .col i:nth-of-type(7n+2){background:#b9bab4}
-.strata .col i.on{visibility:visible}
-.strata .spike{position:absolute;left:-16px;right:-16px;top:calc(100% * 4 / 14 - 1px);border-top:2px solid var(--ink);visibility:hidden}
-.strata.full.s2 .spike{visibility:visible}
-.strata.s3 .spike{border-top-style:dashed}
-.strata .spike b{position:absolute;right:100%;top:-11px;margin-right:8px;white-space:nowrap;font-size:15px;font-weight:700}
-.strata .spike em{position:absolute;left:100%;top:-9px;margin-left:8px;white-space:nowrap;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;visibility:hidden}
-.strata.full.s3 .spike em{visibility:visible}
-.strata .capg{font-size:12.5px;line-height:1.5;color:var(--dim);margin:8px -30px 0;max-width:none;text-align:center}
-.votebig{display:flex;align-items:flex-end;gap:18px 40px;flex-wrap:wrap;margin:22px 0 26px}
-.votebig .num{font-weight:700;font-size:clamp(72px,11vw,168px);line-height:.86;letter-spacing:-.03em;font-variant-numeric:tabular-nums;display:flex;gap:.14em}
-.votebig .num span{font-weight:400}
-.votebig .sq{display:grid;grid-template-columns:repeat(8,30px);gap:7px}
-.votebig .sq i{display:block;width:30px;height:30px;box-sizing:border-box;border:1px solid var(--rule)}
-.votebig .sq i.for{background:var(--ink);border-color:var(--ink)}
-.votebig .sq i.ag{border-color:var(--ink)}
-.votebig .vl{display:flex;gap:0;font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;color:var(--dim);margin-top:8px}
-.votebig .vl span:first-child{width:148px}
-/* every figure is ink on the sheet: no black plates, no boxes (the dark drawings are turned over, not redrawn) */
-.rb .fig,.rb .fig.dark,.rb #map{background:none;border:0;padding:0;margin-top:22px;max-width:1180px}
-.rb .fig.dark svg,.rb #map svg{filter:invert(1)}
-.rb .fig .tip,.rb .fig.dark .tip,.rb #map .tip{font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;line-height:1.6;color:var(--dim);border:0;padding:10px 0 0;margin:0}
+.essayhead .et{display:block;font-size:20px;font-weight:400;line-height:1.5;letter-spacing:.1em;margin:0 0 16px;padding:0;border:0}
 .rb table{max-width:1180px}
 th,.cover b,.entry .k small,.lang button,.mono{font-size:12px}
-/* 작품: the screen beside the six steps */
-.screen{width:210px;margin:0 auto}
-.screen .scr{position:relative;aspect-ratio:9/16;border:1px solid var(--ink);overflow:hidden}
-.screen .sc{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:18px 16px;visibility:hidden;font-size:13px;line-height:1.5}
-.screen[data-s="1"] .s1,.screen[data-s="2"] .s2,.screen[data-s="3"] .s3,.screen[data-s="4"] .s4,.screen[data-s="5"] .s5,.screen[data-s="6"] .s6{visibility:visible}
-.screen .sc p{margin:0;max-width:none;font-size:13px}
-.screen .q{font-weight:700;font-size:15px!important;margin-top:8px!important}
-.screen .chips{display:flex;flex-wrap:wrap;gap:6px}
-.screen .chips b,.screen .chips s{font-family:Neo,monospace;font-weight:400;font-size:12px;letter-spacing:.06em;border:1px solid var(--ink);padding:5px 7px;text-decoration:none}
-.screen .chips .inv{background:var(--ink);color:#fff}
-.screen .chips s{color:var(--faint);border-color:var(--rule);text-decoration:line-through}
-.screen .cap,.screen .lab,.tracebox .lab{font-family:Neo,monospace;font-size:12px!important;letter-spacing:.08em;color:var(--dim)}
-.screen .lab{display:block;padding-top:8px;text-align:right}
-.screen .glyph{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;height:96px;align-items:end}
-.screen .glyph u{display:block;height:16px;background:var(--ink);margin-bottom:calc(var(--h) * 20px);text-decoration:none}
-.screen .field{position:relative;height:150px}
-.screen .field i{position:absolute;display:block}
-.screen .me{left:calc(50% - 5px);top:calc(50% - 5px);width:10px;height:10px;background:var(--ink)}
-.screen .ring{left:calc(50% - 62px);top:calc(50% - 62px);width:124px;height:124px;border:1px dashed var(--dim);border-radius:50%;box-sizing:border-box}
-.screen .o{width:7px;height:7px;border:1px solid var(--ink);box-sizing:border-box}
-.screen .o1{left:30%;top:34%}.screen .o2{left:66%;top:58%}.screen .o3{left:58%;top:24%}
-.screen .beam{left:calc(50% - .5px);top:0;width:1px;height:50%;background:var(--ink)}
-.screen .card{border:1px solid var(--ink);padding:12px;display:flex;flex-direction:column;gap:8px}
-.screen .card b{font-family:Neo,monospace;font-weight:400;font-size:14px;letter-spacing:.06em}
-.screen .card svg{width:100%;height:56px}
-.screen .card em{font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;color:var(--dim)}
-.duo-t ol li.cur>b:first-child{background:var(--ink);color:#fff;padding:0 5px;margin-left:-5px}
-/* the wall, as recorded: a band of the ground across the sheet */
-.vband{margin:30px -60px 34px -126px;background:#000}
-.vband video{display:block;width:100%;max-height:74vh;object-fit:cover;background:#000}
-.vband figcaption{font-family:Neo,monospace;font-size:12px;letter-spacing:.08em;color:#8b8c86;padding:10px 60px 14px}
-/* 객체가 된 인류: the three names and the fourth; the epoch filled from below */
-.names{margin:26px 0 34px;max-width:1180px}
-.names p{display:grid;grid-template-columns:minmax(0,auto) 5ch 1fr;align-items:baseline;gap:0 22px;margin:0;max-width:none;font-size:clamp(30px,5.2vw,76px);line-height:1.12;letter-spacing:-.03em;color:var(--faint);visibility:hidden}
-.names p.on{visibility:visible}
-.names b{font-weight:700;font-style:italic}
-.names i,.names span{font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.08em;color:var(--dim)}
-.names .inv{color:var(--ink)}
-.strata.epoch .layer{position:absolute;left:-16px;right:-16px;top:-12px;height:12px;background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 8px);visibility:hidden}
-.strata.epoch.full .layer{visibility:visible}
-.strata.epoch .beam{position:absolute;left:62%;top:-13px;width:2px;height:calc(100% * 9 / 14 + 13px);background:var(--ink);visibility:hidden}
-.strata.epoch.s2 .beam{visibility:visible}
-.strata.epoch .col{border-top:1px solid var(--ink)}
-/* 생흔화석: the track of one life */
-.tracebox{width:260px;margin:0 auto}
-.tracebox canvas{display:block;width:260px;height:260px;border:1px solid var(--rule)}
-.tracebox .lab{display:block;padding-top:8px}
-/* 인간과 자연: two crops of one render */
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:26px 0 34px;max-width:1180px}
-.pair>div{visibility:hidden}.pair>div.on{visibility:visible}
-.pair img{display:block;width:100%;height:auto;background:#000}
-.pair figcaption{font-size:13.5px;line-height:1.5;color:var(--dim);padding-top:8px}
-.pair figcaption b{display:block;font-family:Neo,monospace;font-weight:400;font-size:12px;letter-spacing:.1em;color:var(--ink);margin-bottom:2px}
-.row.sub>.rb>.vband{margin:26px -72px 26px -192px}
-main>footer{margin:0;padding:34px 60px 60px;border-top:0;color:#6d6e68}
-main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#fff}
-@media (max-width:900px){.duo{display:block}.duo-g{position:static;padding:8px 0 26px}.strata .col{height:240px}.screen{width:180px}}
+#map{max-width:1180px}
+/* 갤러리: the renders as they are, on the ground, each with what it is and its date */
+#images.open>.rb{background:#000;color:var(--white);padding:26px 60px 72px}
+.arch{display:grid;grid-template-columns:1fr 1fr;gap:30px 18px}
+.arch figure{margin:0}
+.arch .wide{grid-column:1/-1}
+.arch a{display:block;border:0}
+.arch img{display:block;width:100%;height:auto;background:#000}
+.arch figcaption{font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:#8b8c86;padding-top:9px}
+/* the one motion graphic (the future looking down into the past): a band of the ground across the sheet, the diagram only */
+.deckfig{margin:30px -60px 34px -126px;max-width:none;background:#000}
+.row.sub>.rb>.deckfig{margin:26px -72px 30px -192px}
+.row.sub>.rb>.deckfig:first-child{margin-top:-26px}
+.dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
+.dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
+.dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
+main>footer{margin:0;padding:30px 60px 56px;border-top:0;color:#6d6e68;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
 @media (max-width:760px){
-  header.top{padding:18px 16px 16px}
-  .hero2 .hb{padding:7vh 16px 6vh}.ways{grid-template-columns:1fr}
-  .listbar{padding:10px 16px;justify-content:flex-end}.listbar>span{display:none}
-  .rh{grid-template-columns:30px 1fr 22px;padding:15px 16px 16px;font-size:clamp(21px,6vw,26px)}
-  .rh .rd{display:block;margin:5px 0 0;font-size:13px;white-space:normal}
+  header.top{padding:16px 16px 14px}
+  .hero2 .hb{padding:9vh 16px 8vh}.hero2 .line{font-size:15.5px;letter-spacing:.05em}.way{flex:1 1 130px;min-width:0}
+  .listbar{padding:10px 16px}
+  .rh{grid-template-columns:30px 1fr 22px;padding:17px 16px 18px;font-size:15.5px}
   .row.open>.rb{padding:22px 16px 54px}
-  .row.sub>.rh{grid-template-columns:26px 1fr 20px;padding:11px 8px;font-size:17px}.row.sub.open>.rb{padding:16px 8px 30px}
-  .vband{margin:22px -16px 26px}.vband figcaption{padding:8px 16px 12px}.pair{grid-template-columns:1fr}.names p{grid-template-columns:1fr;gap:2px}.names i{display:none}
-  .votebig .sq{grid-template-columns:repeat(8,26px);gap:6px}.votebig .sq i{width:26px;height:26px}.votebig .vl span:first-child{width:128px}
+  #images.open>.rb{padding:18px 16px 54px}.arch{grid-template-columns:1fr}
+  .row.sub>.rh{grid-template-columns:26px 1fr 20px;padding:12px 8px;font-size:14.5px}.row.sub.open>.rb{padding:16px 8px 30px}
+  .row.sub>.rb>.deckfig{margin:16px -24px 22px}.row.sub>.rb>.deckfig:first-child{margin-top:-16px}
   main>footer{padding:26px 16px 44px}
 }
-@media print{html,body{background:#fff}.rh{color:#000!important}.rb{height:auto!important;visibility:visible!important;overflow:visible!important;padding:16px 0 32px!important}.rh .pm,.listbar,.vband,header.top nav,#edge{display:none!important}main>.row.open>.rh{position:static}.hero2,.hero2 h1,.hero2 .hl p{background:#fff;color:#000}}
+@media print{html,body{background:#fff}.rh{color:#000!important}.rb{height:auto!important;visibility:visible!important;overflow:visible!important;padding:16px 0 32px!important;background:#fff!important;color:#000!important}.rh .pm,.listbar,.deckfig,header.top nav,#edge,.ways{display:none!important}main>.row.open>.rh{position:static}.hero2,.hero2 .line{background:#fff;color:#000}}
