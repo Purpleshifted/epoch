@@ -74,7 +74,7 @@ hero = f'''  <canvas id="edge" height="40" aria-hidden="true"></canvas>
   <section class="hero2">
     <span class="cue" aria-hidden="true">↓</span>
     <div class="hb">
-      <p class="line">{L("현재의 당신은 무엇을 남기시겠습니까?", "You, in the present: what will you leave?")}</p>
+      <p class="line">{L("미래의 고고학자들이 멸망한 인류를 발굴 중입니다.<br>현재의 당신은 무엇을 남기시겠습니까?", "Future archaeologists are excavating extinct humanity.<br>You, in the present: what will you leave?")}</p>
       <div class="ways">
         <a class="way" href="{ENTER}" target="_blank" rel="noopener"><i>{L("체험", "ONE LIFE")}</i><b>{L("태어나기 ↗", "Be born ↗")}</b></a>
         <a class="way" href="{WALL}" target="_blank" rel="noopener"><i>{L("벽", "THE WALL")}</i><b>{L("발굴하기 ↗", "Excavate ↗")}</b></a>
@@ -124,11 +124,13 @@ sysmap = sec("system", "구조", "SYSTEM", '      <div class="net" id="net"></di
              + more("rules", "규칙과 값", "The rules and their values") + "\n", " sys")
 facts = exp + sysmap
 
-def shot(n, h, ko, en, cls=""):
-    return (f'<figure{cls}><a href="assets/gallery/shot{n}-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot{n}-2560.webp" srcset="assets/gallery/shot{n}-1280.webp 1280w, assets/gallery/shot{n}-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 50vw" width="2560" height="{h}" loading="lazy" alt="{en}"></a>'
-            f'<figcaption>{L(ko, en.upper())}</figcaption></figure>\n    ')
-gallery = sec("gallery", "갤러리", "GALLERY", '      <div class="arch">\n    ' + shot(3, 1818, "기둥 전체 · 렌더 · 2026-11-03", "The whole column · render · 2026-11-03", ' class="wide"')
-           + shot(2, 1646, "기둥 안 · 렌더 · 2026-11-03", "Inside the column · render · 2026-11-03") + shot(1, 1443, "위에서 본 땅 · 렌더 · 2026-11-03", "The ground from above · render · 2026-11-03") + "\n      </div>\n", " gal")
+def shot(n, h, ko, en, first=False):
+    fig = (f'<figure><a href="assets/gallery/shot{n}-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot{n}-2560.webp" srcset="assets/gallery/shot{n}-1280.webp 1280w, assets/gallery/shot{n}-2560.webp 2560w" sizes="(max-width: 900px) 100vw, 75vw" width="2560" height="{h}" loading="lazy" alt="{en}"></a>'
+           f'<figcaption>{L(ko, en.upper())}</figcaption></figure>')
+    if first: return sec("gallery", "갤러리", "GALLERY", "      " + fig + "\n", " gal")
+    return f'  <section class="sec gal">\n    <div class="sc">\n      {fig}\n    </div>\n  </section>\n'
+gallery = (shot(3, 1818, "기둥 전체 · 렌더 · 2026-11-03", "The whole column · render · 2026-11-03", True)
+           + shot(2, 1646, "기둥 안 · 렌더 · 2026-11-03", "Inside the column · render · 2026-11-03") + shot(1, 1443, "위에서 본 땅 · 렌더 · 2026-11-03", "The ground from above · render · 2026-11-03"))
 
 # ── THE SHEET: what is further in, to read. Three documents; each is opened from the place it belongs to ────────────────
 CH = ["work", "start", "object", "trace", "hyper", "nature", "limits"]

@@ -84,8 +84,8 @@ if(netEl){ const lb=document.getElementById("listenbox"), ts=(k,e)=>`<tspan clas
   function listen(on){ if(!lb)return; if(!on&&lb.classList.contains("on")){ const s=document.getElementById("listen-stop"); if(s) s.click(); } lb.classList.toggle("on",on); }
   function build(){ const m=innerWidth<760?"list":"map"; if(m===mode)return; mode=m; cur=null; clearInterval(tm); if(lb){ listen(false); netEl.after(lb); }
     if(m==="list"){ netEl.className="net"; netEl.innerHTML='<ul class="netlist">'+NET.n.map(n=>`<li data-id="${n[0]}"><button type="button">${two(n[3],n[4])}</button><div class="more">${two(n[5],n[6])}${n[7].map(s=>`<i>${two(s[0],s[1])}</i>`).join("")}</div></li>`).join("")+"</ul>"; if(lb) netEl.querySelector('li[data-id="sound"]').appendChild(lb); return; }
-    netEl.innerHTML=`<svg viewBox="0 0 1000 500" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${P[a][1]}" y1="${P[a][2]}" x2="${P[b][1]}" y2="${P[b][2]}"/>`).join("")
-      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${n[1]},${n[2]})"><rect class="hit" x="-12" y="-16" width="170" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
+    netEl.innerHTML=`<svg viewBox="0 0 1000 500" preserveAspectRatio="xMinYMid meet" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${P[a][1]}" y1="${P[a][2]}" x2="${P[b][1]}" y2="${P[b][2]}"/>`).join("")
+      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${n[1]},${n[2]})"><rect class="hit" x="-12" y="-16" width="170" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="4.5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
   function pick(id){ if(mode==="list"){ netEl.querySelectorAll("li").forEach(li=>li.classList.toggle("on",li.dataset.id===id&&!li.classList.contains("on"))); listen(!!netEl.querySelector('li.on[data-id="sound"]')); return; }
     clearInterval(tm); cur=cur===id?null:id; const nb=new Set(); netEl.classList.toggle("sel",!!cur);
     netEl.querySelectorAll("line").forEach(l=>{ const on=!!cur&&(l.dataset.a===cur||l.dataset.b===cur); l.classList.toggle("on",on); if(on){ nb.add(l.dataset.a); nb.add(l.dataset.b); } });
@@ -99,6 +99,18 @@ if(netEl){ const lb=document.getElementById("listenbox"), ts=(k,e)=>`<tspan clas
   build(); addEventListener("resize",build);
   // the map says how it is used by being used once: when it first comes on screen the visitor's node is chosen
   if("IntersectionObserver" in window){ const io=new IntersectionObserver(es=>{ if(!es.some(x=>x.isIntersecting))return; io.disconnect(); if(!cur&&!netEl.querySelector("li.on")) pick("visitor"); },{threshold:.5}); io.observe(netEl); } }
+// SCREENS: the scroll settles on each part (CSS scroll snap: touch, a trackpad, the keys). A mouse wheel turns in notches
+// too small to leave a part — the page would spring back — so a notch goes one part on. Inside a part taller than the
+// screen (the map with the sound's rows open) the wheel scrolls it as usual, up to its edge.
+const parts=[...document.querySelectorAll("header.top, .sec, .deckfig.look")]; let busyTo=0;
+addEventListener("wheel",e=>{ if(open||e.ctrlKey||e.metaKey||innerWidth<=900||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return; const wd=e.wheelDeltaY||0;
+  if(!(e.deltaMode===1||(wd!==0&&Math.abs(wd)%120===0&&Math.abs(Math.abs(e.deltaY)*3-Math.abs(wd))>1)))return;   // (a trackpad's wheelDelta is exactly three times its delta)
+  const dir=Math.sign(e.deltaY), vh=innerHeight, y=scrollY, cur=parts.find(p=>{ const r=p.getBoundingClientRect(); return r.top<=1&&r.bottom>=vh-1; });
+  if(cur){ const r=cur.getBoundingClientRect(); if(dir>0?r.bottom>vh+2:r.top<-2)return; }
+  e.preventDefault(); const now=performance.now(); if(now<busyTo)return; busyTo=now+520;
+  const end=document.documentElement.scrollHeight-vh, stops=[...new Set(parts.map(p=>Math.min(end,Math.round(p.getBoundingClientRect().top+y))).concat(end))].sort((m,n)=>m-n);
+  const to=dir>0?stops.find(s=>s>y+2):stops.reverse().find(s=>s<y-2); if(to==null)return;
+  scrollTo({top:to,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); },{passive:false});
 later();
 if(location.hash.length>1) sync();   // (after everything above exists)
 })();
