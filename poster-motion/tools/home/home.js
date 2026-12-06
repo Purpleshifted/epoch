@@ -41,7 +41,8 @@ addEventListener("hashchange",()=>reveal(decodeURIComponent(location.hash.slice(
 if(location.hash.length>1) reveal(decodeURIComponent(location.hash.slice(1)));
 // the talk's screens: one plays while it is on screen in an open row, and stops when it leaves
 const DECK="index.html";
-function fit(f){ const w=f.querySelector(".dfw"); f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/1280).toFixed(4)})`; }
+// (the deck draws on a 1920 × 1080 stage; its iframe is 1280 × 720, scaled to the band and lifted so that the diagram — y 118–924 — fills it)
+function fit(f){ const w=f.querySelector(".dfw"); f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/1280).toFixed(4)}) translateY(${(-118*720/1080).toFixed(2)}px)`; }
 // (opened as a local file the deck cannot read its data — the browser refuses fetch() from file:// — so say it, not a black box)
 const LOCAL=location.protocol==="file:";
 function play(f){ if(f.dataset.on)return; f.dataset.on="1"; fit(f);

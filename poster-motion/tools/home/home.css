@@ -41,16 +41,17 @@ main>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(-
 .row.sub>.rh:hover,.row.sub>.rh:focus-visible,.row.sub.open>.rh{background:var(--ink);color:#fff}
 .row.sub>.rh:hover i,.row.sub>.rh:focus-visible i,.row.sub.open>.rh i,.row.sub>.rh:hover .ro,.row.sub>.rh:focus-visible .ro,.row.sub.open>.rh .ro{color:#a9aaa5}
 .row.sub.open>.rb{padding:8px 12px 30px 66px}
-/* the talk's screens as figures: they play while they are on screen */
-.deckfig{margin:0 0 32px;max-width:1180px}
-.dfw{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;outline:1px solid var(--rule)}
+/* the talk's diagrams, without the talk's frame: a band of the page's own ground from edge to edge, the diagram only
+   (y 118–924 of the deck's 1080 stage). They play while they are on screen. */
+.deckfig{margin:34px -60px 34px -126px;max-width:none;background:#000}
+.rb>.deckfig:first-child{margin-top:-34px}
+.dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
 .dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
-.rb .fig,.rb #mapwrap,.rb table{max-width:1180px}
 .dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
-.deckfig .cap{display:flex;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;font-family:Neo,monospace;font-size:11px;letter-spacing:.1em;color:var(--dim);padding-top:8px}
-.deckfig .cap>span:first-child{margin-right:auto}
-.deckfig .cap button,.deckfig .cap a{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--rule);cursor:pointer;padding:0}
-.deckfig .cap button:hover,.deckfig .cap a:hover{color:var(--ink);border-color:var(--ink)}
+.rb .fig,.rb #mapwrap,.rb table{max-width:1180px}
+.deckfig .cap{display:flex;justify-content:flex-end;gap:12px 22px;flex-wrap:wrap;font-family:Neo,monospace;font-size:11px;letter-spacing:.1em;color:#6d6e68;padding:0 60px 14px}
+.deckfig .cap button,.deckfig .cap a{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0}
+.deckfig .cap button:hover,.deckfig .cap a:hover{color:#fff;border-color:#fff}
 main>footer{margin:0;padding:34px 60px 60px;border-top:0;color:#6d6e68}
 main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#fff}
 @media (max-width:760px){
@@ -60,6 +61,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   .rh{grid-template-columns:30px 1fr 22px;padding:14px 16px 15px;font-size:clamp(17px,4.8vw,21px)}
   .rh .ro{display:none}
   .row.open>.rb{padding:22px 16px 54px}
+  .deckfig{margin:22px -16px}.rb>.deckfig:first-child{margin-top:-22px}.deckfig .cap{padding:0 16px 12px}
   .row.sub>.rh{grid-template-columns:28px 1fr 20px;padding:10px 8px}.row.sub.open>.rb{padding:6px 8px 22px}
   main>footer{padding:26px 16px 44px}
 }

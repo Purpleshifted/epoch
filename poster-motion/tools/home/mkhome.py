@@ -44,12 +44,12 @@ FIGS = {"work": [(5, "④", None), (7, "⑥", '<h3><span class="ko">벽</span>')
         "object": [(2, "①′", None)],
         "trace": [(3, "②", None), (4, "③", '<h3><span class="ko">도시 인류라는 개체군</span>')],
         "hyper": [(6, "⑤", None)],
-        "nature": [(10, "⑦", None)],
-        "sound": [(8, "⑥′", None)]}
+        "nature": [(10, "⑦", None)]
+        }  # (the sound row keeps its own diagram and the listen cards; the talk's sound screen was the talk's)
 
 def fig(step, mark):
     return (f'<figure class="deckfig" data-step="{step}"><div class="dfw"><iframe title="From the talk {mark}" tabindex="-1" aria-hidden="true"></iframe></div>'
-            f'<figcaption class="cap"><span><span class="ko">발표 그림 {mark}</span><span class="en">FROM THE TALK {mark}</span></span>'
+            f'<figcaption class="cap">'
             f'<a href="index.html?step={step}" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a>'
             f'<button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>\n')
 

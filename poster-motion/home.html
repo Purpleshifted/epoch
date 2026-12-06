@@ -151,16 +151,17 @@ main>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(-
 .row.sub>.rh:hover,.row.sub>.rh:focus-visible,.row.sub.open>.rh{background:var(--ink);color:#fff}
 .row.sub>.rh:hover i,.row.sub>.rh:focus-visible i,.row.sub.open>.rh i,.row.sub>.rh:hover .ro,.row.sub>.rh:focus-visible .ro,.row.sub.open>.rh .ro{color:#a9aaa5}
 .row.sub.open>.rb{padding:8px 12px 30px 66px}
-/* the talk's screens as figures: they play while they are on screen */
-.deckfig{margin:0 0 32px;max-width:1180px}
-.dfw{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;outline:1px solid var(--rule)}
+/* the talk's diagrams, without the talk's frame: a band of the page's own ground from edge to edge, the diagram only
+   (y 118–924 of the deck's 1080 stage). They play while they are on screen. */
+.deckfig{margin:34px -60px 34px -126px;max-width:none;background:#000}
+.rb>.deckfig:first-child{margin-top:-34px}
+.dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
 .dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
-.rb .fig,.rb #mapwrap,.rb table{max-width:1180px}
 .dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
-.deckfig .cap{display:flex;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;font-family:Neo,monospace;font-size:11px;letter-spacing:.1em;color:var(--dim);padding-top:8px}
-.deckfig .cap>span:first-child{margin-right:auto}
-.deckfig .cap button,.deckfig .cap a{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--rule);cursor:pointer;padding:0}
-.deckfig .cap button:hover,.deckfig .cap a:hover{color:var(--ink);border-color:var(--ink)}
+.rb .fig,.rb #mapwrap,.rb table{max-width:1180px}
+.deckfig .cap{display:flex;justify-content:flex-end;gap:12px 22px;flex-wrap:wrap;font-family:Neo,monospace;font-size:11px;letter-spacing:.1em;color:#6d6e68;padding:0 60px 14px}
+.deckfig .cap button,.deckfig .cap a{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0}
+.deckfig .cap button:hover,.deckfig .cap a:hover{color:#fff;border-color:#fff}
 main>footer{margin:0;padding:34px 60px 60px;border-top:0;color:#6d6e68}
 main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#fff}
 @media (max-width:760px){
@@ -170,6 +171,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   .rh{grid-template-columns:30px 1fr 22px;padding:14px 16px 15px;font-size:clamp(17px,4.8vw,21px)}
   .rh .ro{display:none}
   .row.open>.rb{padding:22px 16px 54px}
+  .deckfig{margin:22px -16px}.rb>.deckfig:first-child{margin-top:-22px}.deckfig .cap{padding:0 16px 12px}
   .row.sub>.rh{grid-template-columns:28px 1fr 20px;padding:10px 8px}.row.sub.open>.rb{padding:6px 8px 22px}
   main>footer{padding:26px 16px 44px}
 }
@@ -191,7 +193,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <section class="row" id="work">
     <button type="button" class="rh" aria-expanded="false"><i>01</i><span class="rt"><span class="ko">작품</span><span class="en">The work</span></span><span class="ro" aria-hidden="true"><span class="ko">The work</span><span class="en">작품</span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="5"><div class="dfw"><iframe title="From the talk ④" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><span><span class="ko">발표 그림 ④</span><span class="en">FROM THE TALK ④</span></span><a href="index.html?step=5" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="5"><div class="dfw"><iframe title="From the talk ④" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=5" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">〈발견된 인류〉는 우리 시대를 미래에 발굴될 지층으로 놓고, 한 사람의 짧은 삶이 그 지층의 일부가 되는 과정을 겪게 하는 인터랙티브 미디어 설치 작품이다. 이 글은 작품이 인류세 논쟁에서 어떤 자리에 서는지 밝히고, 작품의 규칙이 기대는 문헌을 함께 싣는다.</p>
   <p class="lead en"><i>Homo inventus</i> (발견된 인류, “discovered humanity”) is an interactive media installation that sets our age as strata a future will excavate, and lets one person live through a short life becoming part of them. This statement sets out where the work stands in the Anthropocene debate, and gives the literature its rules lean on.</p>
@@ -212,7 +214,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
     <li><b>Being found.</b> When a future excavator comes near, “The future is gazing at you…”; closer still, “The future has found your life.” — and what the future will see appears around the visitor for a moment, then blows away.</li>
     <li><b>The end.</b> When a life ends, the visitor gets a specimen card in the voice of someone recording a specimen. At the gallery the card can be printed and taken away.</li>
   </ol>
-  <figure class="deckfig" data-step="7"><div class="dfw"><iframe title="From the talk ⑥" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><span><span class="ko">발표 그림 ⑥</span><span class="en">FROM THE TALK ⑥</span></span><a href="index.html?step=7" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="7"><div class="dfw"><iframe title="From the talk ⑥" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=7" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
   <h3><span class="ko">벽</span><span class="en">The wall</span></h3>
   <p class="ko">벽은 큰 세로 화면 하나에 서 있는 시공간의 기둥이다. 아래로 갈수록 과거이고, 맨 위가 현재다. 여럿이 한자리에 머문 곳에는 건물이 오르고, 여럿이 거듭 지난 곳에는 길이 나고, 덮인 땅의 빗물은 배관으로 흘러가고, 사람이 떠난 곳에는 식생이 돌아온다. 지어진 부재는 지어진 때부터 저마다 시간을 세며 깎이고, 한 덩어리로 엉기고, 화석이 되었다가 마침내 사라진다. 지금 살고 있는 관객은 한 사람마다 벽에 빛기둥 하나로 나타나고, 이 빛기둥은 기둥 꼭대기를 넘어 미래의 땅까지 이어진다.</p>
   <p class="en">The wall is a column of spacetime standing on one large portrait screen: the past below, the present at the top. Where several people stay together a building rises; where several pass again and again a path forms; the rain on sealed ground runs into pipes; where people leave, vegetation returns. Each built part ages on its own clock: it erodes, fuses into one mass, becomes a fossil and finally leaves. Every visitor alive at the moment stands on the wall as a column of light, reaching above the top of the block to the ground of the future.</p>
@@ -225,7 +227,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <section class="row" id="start">
     <button type="button" class="rh" aria-expanded="false"><i>02</i><span class="rt"><span class="ko">출발점: 2024년 부결과 세 질문</span><span class="en">The starting point: the 2024 vote and three questions</span></span><span class="ro" aria-hidden="true"><span class="ko">The vote · three questions</span><span class="en">부결 · 세 질문</span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="1"><div class="dfw"><iframe title="From the talk ①" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><span><span class="ko">발표 그림 ①</span><span class="en">FROM THE TALK ①</span></span><a href="index.html?step=1" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="1"><div class="dfw"><iframe title="From the talk ①" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=1" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">2024년 3월, 인류세를 공식 지질 시대로 정하자는 제안이 부결되었다. 부결 뒤에도 인류세는 비공식 용어로 계속 쓰이고, 개념과 지층 기록 사이의 틈이 그대로 남았다. 이 작품은 그 틈에서 시작한다.</p>
   <p class="lead en">In March 2024 the proposal to make the Anthropocene a formal geological epoch was voted down. The term goes on being used informally, and the gap between the concept and its record in the strata remains. The work begins in that gap.</p>
@@ -297,7 +299,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <section class="row" id="object">
     <button type="button" class="rh" aria-expanded="false"><i>03</i><span class="rt"><span class="ko">객체가 된 인류: 미래의 시선과 제목</span><span class="en">Humanity as an object: the gaze from the future, and the title</span></span><span class="ro" aria-hidden="true"><span class="ko">Humanity as an object</span><span class="en">객체가 된 인류</span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="2"><div class="dfw"><iframe title="From the talk ①′" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><span><span class="ko">발표 그림 ①′</span><span class="en">FROM THE TALK ①′</span></span><a href="index.html?step=2" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="2"><div class="dfw"><iframe title="From the talk ①′" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=2" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">이 작품의 의의는 인류를 스스로를 설명하는 주체가 아니라 미래에 발견될 한 종으로 놓고, 그 시선을 자기 삶 안에서 겪게 한다는 데 있다.</p>
   <p class="lead en">The work sets humanity not as the subject that explains itself but as one species to be found in the future, and lets a visitor meet that gaze inside a life of their own.</p>
@@ -315,7 +317,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <section class="row" id="trace">
     <button type="button" class="rh" aria-expanded="false"><i>04</i><span class="rt"><span class="ko">인류의 생흔화석과 도시 인류라는 개체군</span><span class="en">Humanity's trace fossil, and urban humanity as a population</span></span><span class="ro" aria-hidden="true"><span class="ko">Trace fossils</span><span class="en">생흔화석</span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="3"><div class="dfw"><iframe title="From the talk ②" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><span><span class="ko">발표 그림 ②</span><span class="en">FROM THE TALK ②</span></span><a href="index.html?step=3" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="3"><div class="dfw"><iframe title="From the talk ②" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=3" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">고생물학의 <b>생흔화석</b>은 몸이 아니라 동물이 거듭한 행동의 자취다. 발자국과 굴은 누구의 몸이었는지보다 그 동물이 어떻게 살았는지를 말해 준다. 이 작품은 같은 방식으로 인류를 읽는다. 남는 것은 개인의 이름이나 업적이 아니라, 살아가며 반복한 일이다.</p>
   <p class="lead en">In palaeontology a <b>trace fossil</b> keeps not the body but what an animal kept doing. Footprints and burrows say less about whose body it was than about how the animal lived. The work reads humanity in the same way: what remains is not a person's name or achievements but what they repeated in living.</p>
@@ -327,7 +329,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <p class="ko">자일라허는 이어서(1964, 1967) 흔적들이 늘 <b>비슷한 조합</b>으로 함께 나타나고, 그 조합이 환경, 특히 물의 깊이와 물살의 세기와 바닥의 성질에 따라 달라진다는 것을 밝혔다. 세로로 뚫린 거주관(<i>Skolithos</i>)은 움직이는 해안 모래를, 가로로 기고 먹은 자국(<i>Cruziana</i>)은 대륙붕을, 접힌 섭식 구조(<i>Zoophycos</i>)는 더 조용하고 깊은 물을, 구불구불한 풀 뜯은 자국(<i>Nereites</i>)은 심해저를 가리킨다. 이런 조합을 찾은 지질학자는 몸 화석이 하나도 없어도 그곳이 어떤 곳이었는지 말할 수 있다. 벽도 이렇게 읽을 수 있다. 한 구역에 섞인 건물과 길과 배관은, 그만한 밀도로 모여 사는 삶이 남긴 생흔상이다.</p>
   <p class="en">Seilacher's second move (1964, 1967) was to notice that traces come in <b>recurring assemblages</b> tied to the environment — above all to water depth, energy and substrate. Vertical dwelling tubes (<i>Skolithos</i>) mark the shifting sands of a shoreface; horizontal crawling and feeding traces (<i>Cruziana</i>) the shelf; folded feeding structures (<i>Zoophycos</i>) quieter, deeper water; and meandering grazing trails (<i>Nereites</i>) the deep-sea floor. A geologist who finds the assemblage can say what kind of place it was without a single body. On the wall the same reading is possible: the mix of buildings, paths and pipes in a quarter is the ichnofacies of living together at that density.</p>
   <div class="fig dark"><svg id="fig-facies" viewBox="0 0 820 300" role="img" aria-label="Seilacher's ichnofacies from the shore to the deep sea"></svg><div class="tip"><span class="ko">자일라허 1967, 「생흔화석의 수심」. 대표 흔적의 이름을 딴 고전적인 해양 생흔상 네 가지를 해안에서 심해까지 늘어놓았다.</span><span class="en">Seilacher 1967, Bathymetry of trace fossils: the four classic marine ichnofacies, named after a type trace, arranged from the shore to the abyss.</span></div></div>
-  <figure class="deckfig" data-step="4"><div class="dfw"><iframe title="From the talk ③" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><span><span class="ko">발표 그림 ③</span><span class="en">FROM THE TALK ③</span></span><a href="index.html?step=4" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="4"><div class="dfw"><iframe title="From the talk ③" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=4" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
   <h3><span class="ko">도시 인류라는 개체군</span><span class="en">Urban humanity as a population</span></h3>
   <p class="ko">작품에서 화석이 되는 것은 인류 일반이 아니라 도시에 사는 개체군의 습성이다. 이들은 모여서 짓고, 같은 경로를 반복해 걷고, 땅을 덮어 물을 배관으로 보내고, 떠난 자리를 식생에 내준다. 건물과 길과 배관의 조합은, 고생물학이 흔적의 조합으로 서식 환경을 읽는 방식(Seilacher 1967)으로 읽을 수 있다. 앞선 사람이 남긴 길과 건물은 다음 사람의 조건이 되므로, 이 개체군은 자기가 바꾼 환경을 물려받으며 산다(Odling-Smee et al. 2003).</p>
   <p class="en">What becomes a fossil in the work is not humanity in general but the habits of a population that lives in cities. They gather and build, walk the same routes again and again, seal the ground and send the water into pipes, and give the places they leave to vegetation. The mix of buildings, paths and pipes can be read the way palaeontology reads a habitat from an assemblage of traces (Seilacher 1967). The paths and buildings one person leaves become the next person's conditions, so this population lives by inheriting the environment it has changed (Odling-Smee et al. 2003).</p>
@@ -348,7 +350,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <section class="row" id="hyper">
     <button type="button" class="rh" aria-expanded="false"><i>05</i><span class="rt"><span class="ko">규모의 문제: 발견되는 입장과 행위하는 입장</span><span class="en">The problem of scale: being found and acting, at once</span></span><span class="ro" aria-hidden="true"><span class="ko">Scale</span><span class="en">규모</span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="6"><div class="dfw"><iframe title="From the talk ⑤" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><span><span class="ko">발표 그림 ⑤</span><span class="en">FROM THE TALK ⑤</span></span><a href="index.html?step=6" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="6"><div class="dfw"><iframe title="From the talk ⑤" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=6" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">관객은 자기 화면 안에서 고르고 행위하지만, 같은 순간 벽에서 그 행위는 이미 발견될 흔적이 되어 있다. 관객은 자기 삶을 사는 동시에 그 삶이 발굴되는 쪽에 선다.</p>
   <p class="lead en">Inside their own screen the visitor chooses and acts; at the same moment, on the wall, that act is already a trace waiting to be found. The visitor lives a life and, at once, stands where that life is excavated.</p>
@@ -386,7 +388,7 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <section class="row" id="nature">
     <button type="button" class="rh" aria-expanded="false"><i>06</i><span class="rt"><span class="ko">기록 속에서 사라지는 인간과 자연의 구분</span><span class="en">The line between human and nature, lost in the record</span></span><span class="ro" aria-hidden="true"><span class="ko">Human and nature</span><span class="en">인간과 자연</span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="10"><div class="dfw"><iframe title="From the talk ⑦" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><span><span class="ko">발표 그림 ⑦</span><span class="en">FROM THE TALK ⑦</span></span><a href="index.html?step=10" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
+  <figure class="deckfig" data-step="10"><div class="dfw"><iframe title="From the talk ⑦" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><a href="index.html?step=10" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
 
   <p class="lead ko">작품의 맨 위, 현재는 인간의 흔적을 무채색으로, 식생만 색으로 그린다. 우리가 보통 세계를 나누는 방식을 따른 것이다. 시간이 지나면 이 구분은 흐려진다.</p>
   <p class="lead en">At the top, the present, the work draws human traces in greyscale and only vegetation in colour, following the way we usually divide the world. With time the division blurs.</p>
@@ -465,8 +467,6 @@ main>footer a{border-color:#3a3b38}main>footer a:hover{color:#fff;border-color:#
   <section class="row" id="sound">
     <button type="button" class="rh" aria-expanded="false"><i>B</i><span class="rt"><span class="ko">소리</span><span class="en">Sound</span></span><span class="ro" aria-hidden="true"><span class="ko">Sound</span><span class="en">소리</span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
-  <figure class="deckfig" data-step="8"><div class="dfw"><iframe title="From the talk ⑥′" tabindex="-1" aria-hidden="true"></iframe></div><figcaption class="cap"><span><span class="ko">발표 그림 ⑥′</span><span class="en">FROM THE TALK ⑥′</span></span><a href="index.html?step=8" target="_blank" rel="noopener"><span class="ko">크게 보기 ↗</span><span class="en">FULL SCREEN ↗</span></a><button type="button" class="replay"><span class="ko">다시 보기 ↻</span><span class="en">REPLAY ↻</span></button></figcaption></figure>
-
   <p class="ko">소리는 브라우저가 만든다. 녹음 파일은 쓰지 않는다. 관객의 휴대폰이나 노트북에서 Web Audio 엔진이 벽과 같은 사건 기록을 읽어 연주하고, 작가가 NoiseCraft로 만든 패치가 숨은 페이지에서 두 번째 악기로 함께 돈다. 이름은 그 삶의 멜로디이고, 곁에 누가 머물러 묻고 답하면 두 멜로디가 대위로 얽힌다. 함께 지으면 합주가 되고, 미래가 지나가면 몽상 같은 소리가 겹친다. 벽이 있는 방의 스피커는 같은 기록을 전체의 규모에서 소리로 바꾼다. Google Magenta의 기계학습 변주는 연결만 해 두고 꺼 두었다.</p>
   <p class="en">The sound is made by the browser; no recordings are used. On the visitor's phone or laptop a Web Audio engine plays from the same event record as the wall, and the artist's NoiseCraft patch runs alongside as a second instrument in a hidden page. A name is the melody of a life; when someone stays near and a question is answered, two melodies weave into counterpoint. Building together becomes an ensemble, and when the future passes, a daydream-like sound joins. The speakers in the wall's room read the same record at the scale of the whole. Google Magenta's machine-learned variation is wired in and switched off.</p>
   <div class="fig dark"><svg id="sndmap" viewBox="0 0 1600 760" role="img" aria-label="The sound architecture"></svg><div class="tip"><span class="ko">11월 판의 소리 구조. 하나의 사건 기록, 두 규모. 상자는 apps/web/src/lib/sound의 모듈이고, 점선 상자는 NoiseCraft 페이지, 회색 상자는 선택이거나 전시에서 꺼 둔 것이다.</span><span class="en">The sound architecture as of November. One event log, two scales. Boxes are modules of apps/web/src/lib/sound; the dashed box is the NoiseCraft page; grey boxes are optional or off for the show.</span></div></div>
@@ -965,7 +965,8 @@ addEventListener("hashchange",()=>reveal(decodeURIComponent(location.hash.slice(
 if(location.hash.length>1) reveal(decodeURIComponent(location.hash.slice(1)));
 // the talk's screens: one plays while it is on screen in an open row, and stops when it leaves
 const DECK="index.html";
-function fit(f){ const w=f.querySelector(".dfw"); f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/1280).toFixed(4)})`; }
+// (the deck draws on a 1920 × 1080 stage; its iframe is 1280 × 720, scaled to the band and lifted so that the diagram — y 118–924 — fills it)
+function fit(f){ const w=f.querySelector(".dfw"); f.querySelector("iframe").style.transform=`scale(${(w.clientWidth/1280).toFixed(4)}) translateY(${(-118*720/1080).toFixed(2)}px)`; }
 // (opened as a local file the deck cannot read its data — the browser refuses fetch() from file:// — so say it, not a black box)
 const LOCAL=location.protocol==="file:";
 function play(f){ if(f.dataset.on)return; f.dataset.on="1"; fit(f);
