@@ -75,9 +75,9 @@ top = '''<header class="top">
 '''
 hero = f'''  <canvas id="edge" height="40" aria-hidden="true"></canvas>
   <section class="hero2">
+    <span class="cue" aria-hidden="true">↓</span>
     <div class="hb">
-      <p class="line ko">미래의 고고학자들이 멸망한 인류를 발굴 중입니다.<br>현재의 당신은 무엇을 남기시겠습니까?</p>
-      <p class="line en">Future archaeologists are excavating extinct humanity.<br>You, in the present: what will you leave?</p>
+      <p class="line">{L("현재의 당신은 무엇을 남기시겠습니까?", "You, in the present: what will you leave?")}</p>
       <div class="ways">
         <a class="way" href="{ENTER}" target="_blank" rel="noopener"><i>{L("체험", "ONE LIFE")}</i><b>{L("태어나기 ↗", "Be born ↗")}</b></a>
         <a class="way" href="{WALL}" target="_blank" rel="noopener"><i>{L("벽", "THE WALL")}</i><b>{L("발굴하기 ↗", "Excavate ↗")}</b></a>
@@ -85,13 +85,15 @@ hero = f'''  <canvas id="edge" height="40" aria-hidden="true"></canvas>
     </div>
   </section>
 '''
+def sec(sid, n, ko, en, inner, cls=""):
+    return (f'  <section class="sec{cls}" id="{sid}">\n    <h2 class="sl"><i>{n}</i>{L(ko, en)}</h2>\n    <div class="sc">\n{inner}    </div>\n  </section>\n')
 # the claim: the fact, the turn, what will be dug up, what the visitor does, what follows
 CLAIM = [("2024년, 인류세는 공식 지질 시대가 되지 못했다.", "In 2024 the Anthropocene failed to become a formal geological epoch."),
          ("시대의 이름은 그 안에 사는 사람이 붙이지 못한다. 미래가 돌아보며 붙인다.", "No one names the epoch they live in. The future does, looking back."),
          ("그때 발굴되는 것은 한 번의 사건이 아니라 우리가 날마다 되풀이한 일이다. 모여 살고, 같은 길을 걷고, 땅을 덮는 일.", "What it digs up will not be one event but what we repeated every day: gathering, walking the same paths, sealing the ground."),
          ("〈발견된 인류〉에서 관객은 약 3분의 삶을 살고, 그 삶이 지층이 되는 것을 미래의 자리에서 내려다본다.", "In <i>Homo inventus</i> a visitor lives a life of about three minutes, and looks down from the future as it becomes strata."),
          ("우리는 세계를 아는 주체이면서, 흔적으로 읽힐 한 종이다.", "We are the subject that knows the world, and a species that will be read by its traces.")]
-claim = ('  <section class="sec claim" id="concept">\n    <h2 class="sl">' + L("개념", "CONCEPT") + '</h2>\n' + "".join(f"    <p>{L(k, e)}</p>\n" for k, e in CLAIM) + "  </section>\n")
+claim = sec("concept", "01", "개념", "CONCEPT", "".join(f"      <p>{L(k, e)}</p>\n" for k, e in CLAIM), " claim")
 look = '  <figure class="deckfig look" data-step="2"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>\n'
 
 # ── 경험: the everyday feeling first, then how to try it ───────────────────────────────────────────────────────────────
@@ -104,21 +106,18 @@ HOW = [("휴대폰으로 들어가 이어폰을 끼세요.", "Open it on your ph
        ("걸어 보세요. 누가 곁에 오면 머물러 보세요. 물으면 응답해 보세요.", "Walk. Stay when someone comes near. Answer when asked."),
        ("벽에서 당신의 빛기둥을 찾아보세요.", "Find your column of light on the wall."),
        ("삶이 끝나면 표본 카드를 받으세요.", "When the life ends, take your specimen card.")]
-exp = ('  <section class="sec exp" id="experience">\n    <h2 class="sl">' + L("경험", "EXPERIENCE") + '</h2>\n    <div class="two"><div class="feel">'
-       + "".join(f"<p>{L(k, e)}</p>" for k, e in FEEL) + '</div>\n    <div><ol class="how">' + "".join(f"<li>{L(k, e)}</li>" for k, e in HOW) + "</ol>"
-       + '</div></div>\n  </section>\n')
+exp = sec("experience", "02", "경험", "EXPERIENCE", '      <div class="feel">' + "".join(f"<p>{L(k, e)}</p>" for k, e in FEEL) + '</div>\n      <ol class="how">' + "".join(f"<li>{L(k, e)}</li>" for k, e in HOW) + "</ol>\n", " exp")
 # ── 구조: a map of nodes; choosing one unfolds what it is (home.js NET) ─────────────────────────────────────────────────
-sysmap = ('  <section class="sec sys" id="system">\n    <h2 class="sl">' + L("구조", "SYSTEM") + '</h2>\n'
-          '    <div class="net" id="net"></div>\n  </section>\n')
+sysmap = sec("system", "03", "구조", "SYSTEM", '      <div class="net" id="net"></div>\n', " sys")
 facts = exp + sysmap
 
 def shot(n, h, ko, en, cls=""):
     return (f'<figure{cls}><a href="assets/gallery/shot{n}-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot{n}-2560.webp" srcset="assets/gallery/shot{n}-1280.webp 1280w, assets/gallery/shot{n}-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 50vw" width="2560" height="{h}" loading="lazy" alt="{en}"></a>'
             f'<figcaption>{L(ko, en.upper())}</figcaption></figure>\n    ')
-gallery = ('  <section class="sec" id="gallery">\n    <h2 class="sl">' + L("갤러리", "GALLERY") + '</h2>\n    <div class="arch">\n    ' + shot(3, 1818, "기둥 전체 · 렌더 · 2026-11-03", "The whole column · render · 2026-11-03", ' class="wide"')
-           + shot(2, 1646, "기둥 안 · 렌더 · 2026-11-03", "Inside the column · render · 2026-11-03") + shot(1, 1443, "위에서 본 땅 · 렌더 · 2026-11-03", "The ground from above · render · 2026-11-03") + "\n    </div>\n  </section>\n")
+gallery = sec("gallery", "04", "갤러리", "GALLERY", '      <div class="arch">\n    ' + shot(3, 1818, "기둥 전체 · 렌더 · 2026-11-03", "The whole column · render · 2026-11-03", ' class="wide"')
+           + shot(2, 1646, "기둥 안 · 렌더 · 2026-11-03", "Inside the column · render · 2026-11-03") + shot(1, 1443, "위에서 본 땅 · 렌더 · 2026-11-03", "The ground from above · render · 2026-11-03") + "\n      </div>\n", " gal")
 
-# ── ATTACHED: for whoever wants it ───────────────────────────────────────────────────────────────────────────────────
+# ── ATTACHED: for whoever wants it ──────────────────────────────────────────────────────────────────────────
 CH = ["work", "start", "object", "trace", "hyper", "nature", "limits"]
 text = "".join(row(s, str(i + 1), *TITLE[s], SEC[s], "row sub chap") for i, s in enumerate(CH))
 lit = SEC["lit"]
@@ -126,14 +125,16 @@ i = lit.index('<div id="entries">')
 lit = ("\n  " + note + lit[:i] + row("mindmap", "", "마인드맵", "Mind map", SEC["mindmap"], "row sub") + lit[i:] + row("press", "", "보도 · 링크", "Press &amp; links", SEC["press"], "row sub")
        + f'\n  <p class="note"><a href="index.html">{L("졸업심사 발표 (슬라이드)", "The graduation talk (slides)")}</a></p>')
 t_ko, t_en = re.search(r'<span class="ko">(.*?)</span>', h1).group(1), re.search(r'<span class="en">(.*?)</span>', h1).group(1)
-rows = (f'  <div class="listbar"><h2 class="sl">{L("첨부", "ATTACHED")}</h2><button type="button" id="allrows" aria-pressed="false">{L("모두 펼치기", "OPEN ALL")}</button></div>\n'
-        + row("text", "A", f"글 · {t_ko}", f"Text · {t_en}", "\n" + text)
-        + row("rules", "B", "규칙과 값", "The rules and their values", SEC["rules"])
-        + row("sound", "C", "소리", "Sound", SEC["sound"])
-        + row("lit", "D", "문헌", "Literature", lit))
+rows = sec("attached", "05", "첨부", "ATTACHED",
+           f'      <div class="listbar"><button type="button" id="allrows" aria-pressed="false">{L("모두 펼치기", "OPEN ALL")}</button></div>\n'
+           + row("text", "A", f"글 · {t_ko}", f"Text · {t_en}", "\n" + text)
+           + row("rules", "B", "규칙과 값", "The rules and their values", SEC["rules"])
+           + row("sound", "C", "소리", "Sound", SEC["sound"])
+           + row("lit", "D", "문헌", "Literature", lit), " att")
 store = '  <div id="figstore" hidden>' + "".join(STORE) + "</div>\n"
-footer = (f'<footer><span>{L("참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향 · 2026", "PARTICIPATORY MEDIA ART INSTALLATION · REAL-TIME WEB · 3D · SPATIAL SOUND · 2026")}</span>'
-          f'<span>{L("박하연 · 지도 강이연 · KAIST Graduation Design Studio", "HAYEON PARK · SUPERVISED BY YIYUN KANG · KAIST GRADUATION DESIGN STUDIO")}</span></footer>\n')
+footer = (f'<footer><span class="sl">{L("정보", "INFO")}</span><div class="sc"><span>〈발견된 인류〉 <i>Homo inventus</i>, 2026</span>'
+          f'<span>{L("참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향", "Participatory media art installation · real-time web · 3D · spatial sound")}</span>'
+          f'<span>{L("박하연 · 지도 강이연 · KAIST Graduation Design Studio", "Hayeon Park · supervised by Yiyun Kang · KAIST Graduation Design Studio")}</span></div></footer>\n')
 css = "<style>\n" + (HERE / "home.css").read_text() + "</style>\n"
 js = "<script>\n" + (HERE / "home.js").read_text() + "</script>\n"
 out = src[:head_end] + css + src[head_end:h0] + top + "<main>\n" + hero + claim + look + facts + gallery + rows + store + "  " + footer + "</main>" + tail

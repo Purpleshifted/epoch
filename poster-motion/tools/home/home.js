@@ -18,13 +18,13 @@ if(E){ let cur=null;
   }
   E.querySelectorAll(".row.sub").forEach(r=>{ r.querySelector(".rh i").textContent=String(r.querySelectorAll(".entry").length).padStart(2,"0"); });
 }
-const tops=[...document.querySelectorAll("main > .row")], allBtn=document.getElementById("allrows");
+const tops=[...document.querySelectorAll(".att .sc > .row")], allBtn=document.getElementById("allrows");
 function setOpen(r,on){ if(r.classList.contains("open")===on)return; r.classList.toggle("open",on); r.querySelector(":scope > .rh").setAttribute("aria-expanded",String(on));
   if(!on) r.querySelectorAll(".deckfig").forEach(stop); later();
   if(allBtn){ allBtn.setAttribute("aria-pressed",String(tops.every(x=>x.classList.contains("open")))); label(); } }
 function label(){ if(!allBtn)return; const all=allBtn.getAttribute("aria-pressed")==="true"; allBtn.innerHTML=all?'<span class="ko">모두 접기</span><span class="en">CLOSE ALL</span>':'<span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span>'; }
 document.addEventListener("click",e=>{ const h=e.target.closest(".rh"); if(h){ const r=h.parentElement, on=!r.classList.contains("open"); setOpen(r,on);
-    if(on&&r.parentElement.tagName==="MAIN"){ const y=r.getBoundingClientRect().top; if(y<0||y>innerHeight*0.6) r.scrollIntoView({block:"start"}); } return; }
+    if(on&&tops.includes(r)){ const y=r.getBoundingClientRect().top; if(y<0||y>innerHeight*0.6) r.scrollIntoView({block:"start"}); } return; }
   const a=e.target.closest('a[href^="#"]'); if(a){ const id=decodeURIComponent(a.getAttribute("href").slice(1)); if(id&&document.getElementById(id)){ e.preventDefault(); history.replaceState(null,"","#"+id); reveal(id); } } });
 // OPEN ALL opens every row, the rows inside rows too (to read straight through, or to print)
 if(allBtn) allBtn.addEventListener("click",()=>{ const on=allBtn.getAttribute("aria-pressed")!=="true"; document.querySelectorAll(".row").forEach(r=>setOpen(r,on)); });
@@ -33,7 +33,7 @@ const heads=()=>[...document.querySelectorAll(".rh")].filter(h=>h.offsetParent!=
 addEventListener("keydown",e=>{ if(e.metaKey||e.ctrlKey||e.altKey)return; const t=e.target; if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){ const hs=heads(); if(!hs.length)return; let i=hs.indexOf(document.activeElement);
     if(i<0){ if(e.key==="ArrowUp")return; i=-1; } const n=Math.max(0,Math.min(hs.length-1,i+(e.key==="ArrowDown"?1:-1))); if(n===i)return; e.preventDefault(); hs[n].focus(); hs[n].scrollIntoView({block:"nearest"}); }
-  else if(e.key==="Escape"){ const r=(document.activeElement&&document.activeElement.closest(".row.open"))||[...document.querySelectorAll("main > .row.open")].find(x=>{const b=x.getBoundingClientRect();return b.top<innerHeight*0.5&&b.bottom>0;}); if(r){ setOpen(r,false); r.querySelector(":scope > .rh").focus(); r.scrollIntoView({block:"nearest"}); } } });
+  else if(e.key==="Escape"){ const r=(document.activeElement&&document.activeElement.closest(".row.open"))||tops.filter(x=>x.classList.contains("open")).find(x=>{const b=x.getBoundingClientRect();return b.top<innerHeight*0.5&&b.bottom>0;}); if(r){ setOpen(r,false); r.querySelector(":scope > .rh").focus(); r.scrollIntoView({block:"nearest"}); } } });
 // a link to something inside a closed row opens the rows around it (the talk's and the mind map's links: #n-…, #b-…)
 function reveal(id){ const el=document.getElementById(id); if(!el)return; const chain=[]; let p=el.closest(".row"); while(p){ chain.unshift(p); p=p.parentElement.closest(".row"); }
   chain.forEach(r=>setOpen(r,true)); requestAnimationFrame(()=>el.scrollIntoView({block:"start"})); }

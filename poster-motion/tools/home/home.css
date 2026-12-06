@@ -1,39 +1,53 @@
 /* HOME (2026-12-06): the work's page, between an artwork's archive and a paper, in the site's own frame — the paper
-   band, the eroded boundary, the ground. Three levels, kept apart: PUT FORWARD (the work's two sentences, the two ways
-   in, the claim in five lines, the one motion graphic, the renders), LISTED (the work, the experience, the rules — a
-   line each), ATTACHED (the full text, the rules' values, the sound, the literature — rows that open for whoever wants
-   them). One interaction: choose a row, it opens where it stands.
-   Type is small, regular and tracked (the artist: "자간 좀 늘리고 사이즈 줄여서 미니멀한 맛 … 너무 볼드함 제목이나 목록").
-   Her references (xdlab.net, jeanyoon.ch/oi) are for the interaction only — not for the look. */
+   band, the eroded boundary, the ground.
+   LEVELS  put forward (the question and the two ways in; then, on scrolling: 개념, 경험, 구조, 갤러리) · attached (the full
+           text, the rules' values, the sound, the literature — rows that open for whoever wants them).
+   GRID    twelve columns, 48 px margins, 24 px gutters. A rail of three columns holds each section's small label; the
+           content hangs from the fourth column — one axis down the whole page. Only the renders and the motion graphic
+           leave it.
+   TYPE    three sizes: 12 (labels, the label face, tracked) · 15 (lists, rows, notes) · 22 (what is put forward).
+           Regular weight everywhere; short items are tracked, sentences are not. Space in steps of 8.
+   One interaction: choose a row (or a node), it opens where it stands. Her references (xdlab.net, jeanyoon.ch/oi) are
+   for the interaction only — not for the look. */
+@font-face{font-family:"PreBlack";font-weight:900;src:url("fonts/Pretendard-Black-title.woff2") format("woff2")}
 html,body{background:#000}
 body{color:var(--ink)}
-header.top{position:static;display:flex;justify-content:space-between;align-items:baseline;gap:16px 24px;flex-wrap:wrap;padding:22px 60px 20px;border:0;background:var(--paper0);backdrop-filter:none}
-header.top .t{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:14px;font-weight:400;letter-spacing:.14em;line-height:1.2;margin:0;padding:0;border:0;max-width:none;color:var(--ink)}
-header.top .t a{border:0;color:inherit}
-header.top .t small{display:inline;font-family:inherit;font-size:14px;font-weight:400;letter-spacing:.14em;color:var(--dim);margin:0 0 0 16px}
-header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;color:#3c3d3a;display:flex;gap:10px 20px;flex-wrap:wrap;align-items:center}
 main{max-width:none;margin:0;padding:0}
+header.top{position:static;display:flex;justify-content:space-between;align-items:baseline;gap:16px 24px;padding:22px 48px 20px;border:0;background:var(--paper0);backdrop-filter:none}
+header.top .t{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:15px;font-weight:400;letter-spacing:.08em;line-height:1.2;margin:0;padding:0;border:0;max-width:none;color:var(--ink)}
+header.top .t a{border:0;color:inherit}
+header.top .t small{display:inline;font-family:inherit;font-size:15px;font-weight:400;letter-spacing:.04em;color:var(--dim);margin:0 0 0 14px}
+header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;color:#3c3d3a;display:flex;align-items:center}
 #edge{display:block;width:100%;height:40px;background:#000}
-/* the home: the work's own two sentences and the two ways in — nothing else */
-.hero2{background:#000;color:var(--white)}
-.hero2 .hb{display:flex;justify-content:space-between;align-items:flex-end;gap:36px 64px;flex-wrap:wrap;padding:15vh 60px 13vh}
-.hero2 .line{margin:0;max-width:none;font-size:17px;font-weight:400;line-height:1.9;letter-spacing:.08em;color:#fff}
-.ways{display:flex;gap:10px;flex-wrap:wrap}
-.way{display:block;min-width:150px;background:#fff;color:var(--ink);padding:11px 14px 12px;border:0;outline:1px solid #fff}
-.way i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:var(--dim);margin-bottom:7px}
-.way b{display:block;font-size:14px;font-weight:400;letter-spacing:.1em;line-height:1.2}
-.way:hover,.way:focus-visible{background:#000;color:#fff}.way:hover i,.way:focus-visible i{color:#a9aaa5}
-/* the sections put forward, on the ground: a small label, then few words */
-.sec{background:#000;color:var(--white);padding:10vh 60px 11vh}
-.sl{display:block;font-family:Neo,monospace;font-size:12px;font-weight:400;letter-spacing:.14em;line-height:1.2;color:#8b8c86;margin:0 0 30px;padding:0;border:0}
-.claim{padding-top:1vh;padding-bottom:9vh}
-.claim p,.feel p{margin:0 0 .9em;max-width:34em;font-size:clamp(17px,1.55vw,21px);font-weight:400;line-height:1.75;letter-spacing:.05em;color:#fff}
-.claim p:last-child,.feel p:last-child{margin-bottom:0}
-/* 경험: the everyday feeling first, then how to try it */
-.exp .two{display:grid;grid-template-columns:1.15fr 1fr;gap:40px 80px;align-items:start}
-.how{margin:0;padding:0;list-style:none;counter-reset:h;border-top:1px solid #2a2b29}
-.how li{counter-increment:h;display:grid;grid-template-columns:30px 1fr;font-size:14.5px;line-height:1.7;letter-spacing:.05em;padding:10px 0;border-bottom:1px solid #1c1d1b;max-width:none}
-.how li::before{content:counter(h);font-family:Neo,monospace;font-size:12px;color:#6d6e68;padding-top:2px}
+/* the grid every section stands on */
+.hero2,.sec,main>footer{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;padding-left:48px;padding-right:48px;background:#000;color:var(--white)}
+.sl{grid-column:1/4;display:block;font-family:Neo,monospace;font-size:12px;font-weight:400;letter-spacing:.12em;line-height:1.9;color:#8b8c86;margin:0;padding:0;border:0}
+.sl i{font-style:normal;color:#55564f;margin-right:14px}
+.sc{grid-column:4/13;min-width:0}
+/* the first screen: the question and the two ways in */
+.hero2{min-height:calc(100svh - 103px);align-content:end;padding-top:48px;padding-bottom:72px}
+.hero2 .cue{grid-column:1/4;align-self:end;font-family:Neo,monospace;font-size:12px;color:#55564f;line-height:1.9}
+.hero2 .hb{grid-column:4/13}
+.hero2 .line{margin:0 0 40px;max-width:none;font-size:clamp(24px,2.6vw,36px);font-weight:400;line-height:1.4;letter-spacing:-.01em;color:#fff}
+.ways{display:flex;gap:12px;flex-wrap:wrap}
+.way{display:block;min-width:168px;color:#fff;padding:12px 16px 13px;border:0;outline:1px solid #6d6e68;outline-offset:-1px}
+.way i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:#8b8c86;margin-bottom:8px}
+.way b{display:block;font-size:15px;font-weight:400;letter-spacing:.06em;line-height:1.2}
+.way:hover,.way:focus-visible{background:#fff;color:var(--ink);outline-color:#fff}.way:hover i,.way:focus-visible i{color:var(--dim)}
+/* what is put forward: 22 px, regular, a measure of about thirty characters of Hangul a line and a half */
+.sec{padding-top:112px;padding-bottom:112px}
+.claim .sc p,.feel p{margin:0 0 .8em;max-width:30em;font-size:22px;font-weight:400;line-height:1.65;letter-spacing:-.005em;color:#fff}
+.claim .sc p:last-child,.feel p:last-child{margin-bottom:0}
+.claim{padding-bottom:88px}
+.deckfig{margin:0;max-width:none;background:#000}
+.dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
+.dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
+.dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
+/* 경험: the feeling, then how to try it */
+.exp .sc{display:grid;grid-template-columns:5fr 4fr;column-gap:24px;row-gap:48px;align-items:start}
+.how{margin:6px 0 0;padding:0;list-style:none;counter-reset:h;border-top:1px solid #2a2b29}
+.how li{counter-increment:h;display:grid;grid-template-columns:32px 1fr;font-size:15px;line-height:1.7;padding:12px 0 13px;border-bottom:1px solid #1c1d1b;max-width:none;color:#e9e9e5}
+.how li::before{content:counter(h);font-family:Neo,monospace;font-size:12px;color:#6d6e68;padding-top:3px}
 /* 구조: a map of nodes; the chosen one unfolds, the others step back */
 .net svg{display:block;width:100%;height:auto;overflow:visible}
 .net line{stroke:#3a3b38;stroke-width:1}
@@ -41,77 +55,76 @@ main{max-width:none;margin:0;padding:0}
 .net g.n{cursor:pointer;outline:none}
 .net g.n .hit{fill:transparent}
 .net g.n .dot{fill:#e9e9e5}
-.net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:14px;letter-spacing:.1em;fill:#e9e9e5;paint-order:stroke;stroke:#000;stroke-width:7px;stroke-linejoin:round}
+.net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:15px;letter-spacing:.06em;fill:#e9e9e5;paint-order:stroke;stroke:#000;stroke-width:7px;stroke-linejoin:round}
 .net g.n text.sp{font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;fill:#9b9c97;visibility:hidden}
 .net g.n:hover .dot,.net g.n:focus-visible .dot,.net g.n.on .dot{fill:#000;stroke:#fff;stroke-width:2}
 .net.sel g.n:not(.on):not(.nb){opacity:.3}
 .net.sel line:not(.on){opacity:.35}
-.netd{min-height:3.6em;margin:22px 0 0;max-width:40em;font-size:14.5px;line-height:1.75;letter-spacing:.05em;color:#e9e9e5}
+.netd{min-height:3.4em;margin:24px 0 0;max-width:40em;font-size:15px;line-height:1.7;color:#e9e9e5}
 .netlist{margin:0;padding:0;list-style:none;border-top:1px solid #2a2b29}
 .netlist li{border-bottom:1px solid #1c1d1b;max-width:none}
-.netlist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:13px 0;font-size:15px;letter-spacing:.1em;cursor:pointer}
-.netlist .more{display:none;padding:0 0 14px;font-size:14px;line-height:1.7;letter-spacing:.04em;color:#c9cac5}
+.netlist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:14px 0;font-size:15px;letter-spacing:.06em;cursor:pointer}
+.netlist .more{display:none;padding:0 0 16px;font-size:15px;line-height:1.7;color:#c9cac5}
 .netlist .more i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;color:#8b8c86;padding-top:6px}
 .netlist li.on .more{display:block}
-.listbar{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9vh 60px 14px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;color:#8b8c86}
-.listbar .sl{margin:0}
-.listbar button{font:inherit;letter-spacing:.12em;color:#9b9c97;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0}
+/* 갤러리: the renders leave the axis and take the whole width */
+.gal .sl{grid-column:1/-1;margin-bottom:32px}
+.gal .sc{grid-column:1/-1}
+.arch{display:grid;grid-template-columns:1fr 1fr;gap:40px 24px}
+.arch figure{margin:0}
+.arch .wide{grid-column:1/-1}
+.arch a{display:block;border:0}
+.arch img{display:block;width:100%;height:auto;background:#000}
+.arch figure:not(.wide) img{aspect-ratio:3/2;object-fit:cover}
+.arch figcaption{font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:#8b8c86;padding-top:10px}
+/* 첨부: rows on the ground; the chosen one turns to paper, an open one is a sheet laid there */
+.listbar{display:flex;justify-content:flex-end;padding:0 0 12px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em}
+.listbar button{font:inherit;letter-spacing:inherit;color:#8b8c86;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0;line-height:1.9}
 .listbar button:hover{color:#fff;border-color:#fff}
-/* a row on the ground */
 .row{border-top:1px solid #2a2b29}
-main>.row:last-of-type{border-bottom:1px solid #2a2b29}
-.rh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:52px 1fr 28px;align-items:baseline;gap:0 14px;width:100%;padding:19px 60px 20px;cursor:pointer;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:400;font-size:16px;letter-spacing:.14em;line-height:1.3;color:var(--white)}
-.rh i{font-family:Neo,monospace;font-style:normal;font-weight:400;font-size:12px;letter-spacing:.14em;color:#6d6e68}
+.att .sc>.row:last-of-type{border-bottom:1px solid #2a2b29}
+.rh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:32px 1fr 24px;align-items:baseline;column-gap:8px;width:100%;padding:18px 16px 19px;cursor:pointer;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:400;font-size:15px;letter-spacing:.06em;line-height:1.4;color:var(--white)}
+.rh i{font-family:Neo,monospace;font-style:normal;font-weight:400;font-size:12px;letter-spacing:.1em;color:#6d6e68}
 .rh small{display:none}
 .rh .pm{font-family:Neo,monospace;font-weight:400;font-size:14px;text-align:right}
 .rh .pm::before{content:"+"}
 .row.open>.rh .pm::before{content:"−"}
 .rh:hover,.rh:focus-visible,.row.open>.rh{background:var(--paper0);color:var(--ink)}
 .rh:hover i,.rh:focus-visible i,.row.open>.rh i{color:#5f605c}
-main>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--rule)}
+.att .sc>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--rule)}
 .rb{height:0;overflow:hidden;visibility:hidden}
-.row.open>.rb{height:auto;overflow:visible;visibility:visible;background:var(--paper0);padding:34px 60px 76px 126px}
-.rb h3,.rb .entry,.rb .row.sub{scroll-margin-top:84px}
-.rb h3{font-size:15px;font-weight:700;letter-spacing:.04em;margin:38px 0 8px}
-/* a row inside a sheet (the parts of 작품 설명 and 배경, the literature's branches): on paper, so its inverse is ink */
-.row.sub{border-top:1px solid var(--rule);max-width:1180px}
+.row.open>.rb{height:auto;overflow:visible;visibility:visible;background:var(--paper0);color:var(--ink);padding:32px 56px 72px}
+/* a row inside a sheet (the text's chapters, the literature's branches): on paper, so its inverse is ink */
+.row.sub{border-top:1px solid var(--rule)}
 .row.sub:last-of-type{border-bottom:1px solid var(--rule)}
-.row.sub.chap{max-width:none}
-.row.sub>.rh{grid-template-columns:40px 1fr 24px;padding:13px 12px 14px;font-size:14.5px;letter-spacing:.1em;color:var(--ink)}
+.row.sub>.rh{padding:14px 12px 15px;margin:0 -12px;width:calc(100% + 24px);color:var(--ink)}
 .row.sub>.rh i{color:var(--dim)}
 .row.sub>.rh:hover,.row.sub>.rh:focus-visible,.row.sub.open>.rh{background:var(--ink);color:#fff}
 .row.sub>.rh:hover i,.row.sub>.rh:focus-visible i,.row.sub.open>.rh i{color:#a9aaa5}
-.row.sub.open>.rb{padding:26px 12px 44px 66px}
-.essayhead{margin:0 0 30px}
-.essayhead .et{display:block;font-size:20px;font-weight:400;line-height:1.5;letter-spacing:.1em;margin:0 0 16px;padding:0;border:0}
-.rb table{max-width:1180px}
+.row.sub.open>.rb{padding:28px 0 48px 40px}
+/* the long text on a sheet: 15.5 px, a calm measure */
+.rb p{font-size:15.5px;line-height:1.85;max-width:39em;margin:0 0 1em}
+.rb .lead{font-size:18px;line-height:1.75;max-width:34em;color:var(--ink)}
+.rb .note{font-size:13px;line-height:1.7;max-width:44em;color:var(--dim)}
+.rb h3{font-size:14px;font-weight:700;letter-spacing:.02em;margin:40px 0 10px;scroll-margin-top:84px}
+.rb .entry,.rb .row.sub{scroll-margin-top:84px}
+.rb ol,.rb ul,.rb dl{font-size:15.5px;line-height:1.85;max-width:39em}
+.rb table{max-width:100%;font-size:14px}
+.rb .quote{font-size:20px;line-height:1.5;max-width:30em}
 th,.cover b,.entry .k small,.lang button,.mono{font-size:12px}
-#map{max-width:1180px}
-/* the renders as they are, on the ground, each with what it is and its date */
-.arch{display:grid;grid-template-columns:1fr 1fr;gap:30px 18px}
-.arch figure{margin:0}
-.arch .wide{grid-column:1/-1}
-.arch a{display:block;border:0}
-.arch img{display:block;width:100%;height:auto;background:#000}
-.arch figcaption{font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:#8b8c86;padding-top:9px}
-/* the one motion graphic (the future looking down into the past): a band of the ground across the sheet, the diagram only */
-.deckfig{margin:30px -60px 34px -126px;max-width:none;background:#000}
-.deckfig.look{margin:0}
-.row.sub>.rb>.deckfig{margin:26px -72px 30px -192px}
-.row.sub>.rb>.deckfig:first-child{margin-top:-26px}
-.dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
-.dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
-.dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
-main>footer{margin:0;padding:34px 60px 56px;border-top:0;color:#6d6e68;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;line-height:1.9;display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap}
-@media (max-width:760px){
-  header.top{padding:16px 16px 14px}
-  .hero2 .hb{padding:9vh 16px 8vh}.hero2 .line{font-size:15.5px;letter-spacing:.05em}.way{flex:1 1 130px;min-width:0}
-  .listbar{padding:7vh 16px 10px}.sec{padding:8vh 16px 9vh}.claim{padding-top:1vh}.claim p,.feel p{font-size:16px;letter-spacing:.03em}.exp .two{grid-template-columns:1fr}
-  .rh{grid-template-columns:30px 1fr 22px;padding:17px 16px 18px;font-size:15.5px}
-  .row.open>.rb{padding:22px 16px 54px}
-  .arch{grid-template-columns:1fr}
-  .row.sub>.rh{grid-template-columns:26px 1fr 20px;padding:12px 8px;font-size:14.5px}.row.sub.open>.rb{padding:16px 8px 30px}
-  .row.sub>.rb>.deckfig{margin:16px -24px 22px}.row.sub>.rb>.deckfig:first-child{margin-top:-16px}
-  main>footer{padding:26px 16px 44px}
+#map{max-width:100%}
+main>footer{padding-top:40px;padding-bottom:64px;border-top:1px solid #1c1d1b;margin:0;font:inherit}
+main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.7;color:#8b8c86}
+@media (max-width:900px){
+  header.top{padding:16px 20px 14px}
+  .hero2,.sec,main>footer{display:block;padding-left:20px;padding-right:20px}
+  .hero2{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100svh - 92px);padding-bottom:56px}.hero2 .cue{display:none}
+  .hero2 .line{font-size:24px;margin-bottom:32px}.way{flex:1 1 130px;min-width:0}
+  .sec{padding-top:72px;padding-bottom:72px}.sl{margin-bottom:24px}
+  .claim .sc p,.feel p{font-size:19px}
+  .exp .sc{display:block}.how{margin-top:40px}
+  .arch{grid-template-columns:1fr;gap:32px}
+  .row.open>.rb{padding:24px 16px 56px}.row.sub.open>.rb{padding:20px 0 36px}
+  main>footer .sl{margin-bottom:12px}
 }
-@media print{html,body{background:#fff}.rh{color:#000!important}.rb{height:auto!important;visibility:visible!important;overflow:visible!important;padding:16px 0 32px!important;background:#fff!important;color:#000!important}.rh .pm,.listbar,.deckfig,header.top nav,#edge,.ways{display:none!important}main>.row.open>.rh{position:static}.hero2,.hero2 .line{background:#fff;color:#000}}
+@media print{html,body{background:#fff}.hero2,.sec,main>footer{background:#fff;color:#000}.rh{color:#000!important}.rb{height:auto!important;visibility:visible!important;overflow:visible!important;padding:16px 0 32px!important}.rh .pm,.listbar,.deckfig,header.top nav,#edge,.ways,.net{display:none!important}.att .sc>.row.open>.rh{position:static}.claim .sc p,.feel p,.hero2 .line,.how li{color:#000}}

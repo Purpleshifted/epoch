@@ -109,41 +109,55 @@ document.addEventListener("DOMContentLoaded",function(){setLang(document.documen
 </script>
 <style>
 /* HOME (2026-12-06): the work's page, between an artwork's archive and a paper, in the site's own frame — the paper
-   band, the eroded boundary, the ground. Three levels, kept apart: PUT FORWARD (the work's two sentences, the two ways
-   in, the claim in five lines, the one motion graphic, the renders), LISTED (the work, the experience, the rules — a
-   line each), ATTACHED (the full text, the rules' values, the sound, the literature — rows that open for whoever wants
-   them). One interaction: choose a row, it opens where it stands.
-   Type is small, regular and tracked (the artist: "자간 좀 늘리고 사이즈 줄여서 미니멀한 맛 … 너무 볼드함 제목이나 목록").
-   Her references (xdlab.net, jeanyoon.ch/oi) are for the interaction only — not for the look. */
+   band, the eroded boundary, the ground.
+   LEVELS  put forward (the question and the two ways in; then, on scrolling: 개념, 경험, 구조, 갤러리) · attached (the full
+           text, the rules' values, the sound, the literature — rows that open for whoever wants them).
+   GRID    twelve columns, 48 px margins, 24 px gutters. A rail of three columns holds each section's small label; the
+           content hangs from the fourth column — one axis down the whole page. Only the renders and the motion graphic
+           leave it.
+   TYPE    three sizes: 12 (labels, the label face, tracked) · 15 (lists, rows, notes) · 22 (what is put forward).
+           Regular weight everywhere; short items are tracked, sentences are not. Space in steps of 8.
+   One interaction: choose a row (or a node), it opens where it stands. Her references (xdlab.net, jeanyoon.ch/oi) are
+   for the interaction only — not for the look. */
+@font-face{font-family:"PreBlack";font-weight:900;src:url("fonts/Pretendard-Black-title.woff2") format("woff2")}
 html,body{background:#000}
 body{color:var(--ink)}
-header.top{position:static;display:flex;justify-content:space-between;align-items:baseline;gap:16px 24px;flex-wrap:wrap;padding:22px 60px 20px;border:0;background:var(--paper0);backdrop-filter:none}
-header.top .t{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:14px;font-weight:400;letter-spacing:.14em;line-height:1.2;margin:0;padding:0;border:0;max-width:none;color:var(--ink)}
-header.top .t a{border:0;color:inherit}
-header.top .t small{display:inline;font-family:inherit;font-size:14px;font-weight:400;letter-spacing:.14em;color:var(--dim);margin:0 0 0 16px}
-header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;color:#3c3d3a;display:flex;gap:10px 20px;flex-wrap:wrap;align-items:center}
 main{max-width:none;margin:0;padding:0}
+header.top{position:static;display:flex;justify-content:space-between;align-items:baseline;gap:16px 24px;padding:22px 48px 20px;border:0;background:var(--paper0);backdrop-filter:none}
+header.top .t{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:15px;font-weight:400;letter-spacing:.08em;line-height:1.2;margin:0;padding:0;border:0;max-width:none;color:var(--ink)}
+header.top .t a{border:0;color:inherit}
+header.top .t small{display:inline;font-family:inherit;font-size:15px;font-weight:400;letter-spacing:.04em;color:var(--dim);margin:0 0 0 14px}
+header.top nav{font-family:Neo,monospace;font-size:12px;letter-spacing:.14em;color:#3c3d3a;display:flex;align-items:center}
 #edge{display:block;width:100%;height:40px;background:#000}
-/* the home: the work's own two sentences and the two ways in — nothing else */
-.hero2{background:#000;color:var(--white)}
-.hero2 .hb{display:flex;justify-content:space-between;align-items:flex-end;gap:36px 64px;flex-wrap:wrap;padding:15vh 60px 13vh}
-.hero2 .line{margin:0;max-width:none;font-size:17px;font-weight:400;line-height:1.9;letter-spacing:.08em;color:#fff}
-.ways{display:flex;gap:10px;flex-wrap:wrap}
-.way{display:block;min-width:150px;background:#fff;color:var(--ink);padding:11px 14px 12px;border:0;outline:1px solid #fff}
-.way i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:var(--dim);margin-bottom:7px}
-.way b{display:block;font-size:14px;font-weight:400;letter-spacing:.1em;line-height:1.2}
-.way:hover,.way:focus-visible{background:#000;color:#fff}.way:hover i,.way:focus-visible i{color:#a9aaa5}
-/* the sections put forward, on the ground: a small label, then few words */
-.sec{background:#000;color:var(--white);padding:10vh 60px 11vh}
-.sl{display:block;font-family:Neo,monospace;font-size:12px;font-weight:400;letter-spacing:.14em;line-height:1.2;color:#8b8c86;margin:0 0 30px;padding:0;border:0}
-.claim{padding-top:1vh;padding-bottom:9vh}
-.claim p,.feel p{margin:0 0 .9em;max-width:34em;font-size:clamp(17px,1.55vw,21px);font-weight:400;line-height:1.75;letter-spacing:.05em;color:#fff}
-.claim p:last-child,.feel p:last-child{margin-bottom:0}
-/* 경험: the everyday feeling first, then how to try it */
-.exp .two{display:grid;grid-template-columns:1.15fr 1fr;gap:40px 80px;align-items:start}
-.how{margin:0;padding:0;list-style:none;counter-reset:h;border-top:1px solid #2a2b29}
-.how li{counter-increment:h;display:grid;grid-template-columns:30px 1fr;font-size:14.5px;line-height:1.7;letter-spacing:.05em;padding:10px 0;border-bottom:1px solid #1c1d1b;max-width:none}
-.how li::before{content:counter(h);font-family:Neo,monospace;font-size:12px;color:#6d6e68;padding-top:2px}
+/* the grid every section stands on */
+.hero2,.sec,main>footer{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;padding-left:48px;padding-right:48px;background:#000;color:var(--white)}
+.sl{grid-column:1/4;display:block;font-family:Neo,monospace;font-size:12px;font-weight:400;letter-spacing:.12em;line-height:1.9;color:#8b8c86;margin:0;padding:0;border:0}
+.sl i{font-style:normal;color:#55564f;margin-right:14px}
+.sc{grid-column:4/13;min-width:0}
+/* the first screen: the question and the two ways in */
+.hero2{min-height:calc(100svh - 103px);align-content:end;padding-top:48px;padding-bottom:72px}
+.hero2 .cue{grid-column:1/4;align-self:end;font-family:Neo,monospace;font-size:12px;color:#55564f;line-height:1.9}
+.hero2 .hb{grid-column:4/13}
+.hero2 .line{margin:0 0 40px;max-width:none;font-size:clamp(24px,2.6vw,36px);font-weight:400;line-height:1.4;letter-spacing:-.01em;color:#fff}
+.ways{display:flex;gap:12px;flex-wrap:wrap}
+.way{display:block;min-width:168px;color:#fff;padding:12px 16px 13px;border:0;outline:1px solid #6d6e68;outline-offset:-1px}
+.way i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:#8b8c86;margin-bottom:8px}
+.way b{display:block;font-size:15px;font-weight:400;letter-spacing:.06em;line-height:1.2}
+.way:hover,.way:focus-visible{background:#fff;color:var(--ink);outline-color:#fff}.way:hover i,.way:focus-visible i{color:var(--dim)}
+/* what is put forward: 22 px, regular, a measure of about thirty characters of Hangul a line and a half */
+.sec{padding-top:112px;padding-bottom:112px}
+.claim .sc p,.feel p{margin:0 0 .8em;max-width:30em;font-size:22px;font-weight:400;line-height:1.65;letter-spacing:-.005em;color:#fff}
+.claim .sc p:last-child,.feel p:last-child{margin-bottom:0}
+.claim{padding-bottom:88px}
+.deckfig{margin:0;max-width:none;background:#000}
+.dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
+.dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
+.dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
+/* 경험: the feeling, then how to try it */
+.exp .sc{display:grid;grid-template-columns:5fr 4fr;column-gap:24px;row-gap:48px;align-items:start}
+.how{margin:6px 0 0;padding:0;list-style:none;counter-reset:h;border-top:1px solid #2a2b29}
+.how li{counter-increment:h;display:grid;grid-template-columns:32px 1fr;font-size:15px;line-height:1.7;padding:12px 0 13px;border-bottom:1px solid #1c1d1b;max-width:none;color:#e9e9e5}
+.how li::before{content:counter(h);font-family:Neo,monospace;font-size:12px;color:#6d6e68;padding-top:3px}
 /* 구조: a map of nodes; the chosen one unfolds, the others step back */
 .net svg{display:block;width:100%;height:auto;overflow:visible}
 .net line{stroke:#3a3b38;stroke-width:1}
@@ -151,80 +165,79 @@ main{max-width:none;margin:0;padding:0}
 .net g.n{cursor:pointer;outline:none}
 .net g.n .hit{fill:transparent}
 .net g.n .dot{fill:#e9e9e5}
-.net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:14px;letter-spacing:.1em;fill:#e9e9e5;paint-order:stroke;stroke:#000;stroke-width:7px;stroke-linejoin:round}
+.net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:15px;letter-spacing:.06em;fill:#e9e9e5;paint-order:stroke;stroke:#000;stroke-width:7px;stroke-linejoin:round}
 .net g.n text.sp{font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;fill:#9b9c97;visibility:hidden}
 .net g.n:hover .dot,.net g.n:focus-visible .dot,.net g.n.on .dot{fill:#000;stroke:#fff;stroke-width:2}
 .net.sel g.n:not(.on):not(.nb){opacity:.3}
 .net.sel line:not(.on){opacity:.35}
-.netd{min-height:3.6em;margin:22px 0 0;max-width:40em;font-size:14.5px;line-height:1.75;letter-spacing:.05em;color:#e9e9e5}
+.netd{min-height:3.4em;margin:24px 0 0;max-width:40em;font-size:15px;line-height:1.7;color:#e9e9e5}
 .netlist{margin:0;padding:0;list-style:none;border-top:1px solid #2a2b29}
 .netlist li{border-bottom:1px solid #1c1d1b;max-width:none}
-.netlist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:13px 0;font-size:15px;letter-spacing:.1em;cursor:pointer}
-.netlist .more{display:none;padding:0 0 14px;font-size:14px;line-height:1.7;letter-spacing:.04em;color:#c9cac5}
+.netlist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:14px 0;font-size:15px;letter-spacing:.06em;cursor:pointer}
+.netlist .more{display:none;padding:0 0 16px;font-size:15px;line-height:1.7;color:#c9cac5}
 .netlist .more i{display:block;font-style:normal;font-family:Neo,monospace;font-size:12px;letter-spacing:.06em;color:#8b8c86;padding-top:6px}
 .netlist li.on .more{display:block}
-.listbar{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9vh 60px 14px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em;color:#8b8c86}
-.listbar .sl{margin:0}
-.listbar button{font:inherit;letter-spacing:.12em;color:#9b9c97;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0}
+/* 갤러리: the renders leave the axis and take the whole width */
+.gal .sl{grid-column:1/-1;margin-bottom:32px}
+.gal .sc{grid-column:1/-1}
+.arch{display:grid;grid-template-columns:1fr 1fr;gap:40px 24px}
+.arch figure{margin:0}
+.arch .wide{grid-column:1/-1}
+.arch a{display:block;border:0}
+.arch img{display:block;width:100%;height:auto;background:#000}
+.arch figure:not(.wide) img{aspect-ratio:3/2;object-fit:cover}
+.arch figcaption{font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:#8b8c86;padding-top:10px}
+/* 첨부: rows on the ground; the chosen one turns to paper, an open one is a sheet laid there */
+.listbar{display:flex;justify-content:flex-end;padding:0 0 12px;font-family:Neo,monospace;font-size:12px;letter-spacing:.12em}
+.listbar button{font:inherit;letter-spacing:inherit;color:#8b8c86;background:none;border:0;border-bottom:1px solid #3a3b38;cursor:pointer;padding:0;line-height:1.9}
 .listbar button:hover{color:#fff;border-color:#fff}
-/* a row on the ground */
 .row{border-top:1px solid #2a2b29}
-main>.row:last-of-type{border-bottom:1px solid #2a2b29}
-.rh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:52px 1fr 28px;align-items:baseline;gap:0 14px;width:100%;padding:19px 60px 20px;cursor:pointer;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:400;font-size:16px;letter-spacing:.14em;line-height:1.3;color:var(--white)}
-.rh i{font-family:Neo,monospace;font-style:normal;font-weight:400;font-size:12px;letter-spacing:.14em;color:#6d6e68}
+.att .sc>.row:last-of-type{border-bottom:1px solid #2a2b29}
+.rh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:32px 1fr 24px;align-items:baseline;column-gap:8px;width:100%;padding:18px 16px 19px;cursor:pointer;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-weight:400;font-size:15px;letter-spacing:.06em;line-height:1.4;color:var(--white)}
+.rh i{font-family:Neo,monospace;font-style:normal;font-weight:400;font-size:12px;letter-spacing:.1em;color:#6d6e68}
 .rh small{display:none}
 .rh .pm{font-family:Neo,monospace;font-weight:400;font-size:14px;text-align:right}
 .rh .pm::before{content:"+"}
 .row.open>.rh .pm::before{content:"−"}
 .rh:hover,.rh:focus-visible,.row.open>.rh{background:var(--paper0);color:var(--ink)}
 .rh:hover i,.rh:focus-visible i,.row.open>.rh i{color:#5f605c}
-main>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--rule)}
+.att .sc>.row.open>.rh{position:sticky;top:0;z-index:4;border-bottom:1px solid var(--rule)}
 .rb{height:0;overflow:hidden;visibility:hidden}
-.row.open>.rb{height:auto;overflow:visible;visibility:visible;background:var(--paper0);padding:34px 60px 76px 126px}
-.rb h3,.rb .entry,.rb .row.sub{scroll-margin-top:84px}
-.rb h3{font-size:15px;font-weight:700;letter-spacing:.04em;margin:38px 0 8px}
-/* a row inside a sheet (the parts of 작품 설명 and 배경, the literature's branches): on paper, so its inverse is ink */
-.row.sub{border-top:1px solid var(--rule);max-width:1180px}
+.row.open>.rb{height:auto;overflow:visible;visibility:visible;background:var(--paper0);color:var(--ink);padding:32px 56px 72px}
+/* a row inside a sheet (the text's chapters, the literature's branches): on paper, so its inverse is ink */
+.row.sub{border-top:1px solid var(--rule)}
 .row.sub:last-of-type{border-bottom:1px solid var(--rule)}
-.row.sub.chap{max-width:none}
-.row.sub>.rh{grid-template-columns:40px 1fr 24px;padding:13px 12px 14px;font-size:14.5px;letter-spacing:.1em;color:var(--ink)}
+.row.sub>.rh{padding:14px 12px 15px;margin:0 -12px;width:calc(100% + 24px);color:var(--ink)}
 .row.sub>.rh i{color:var(--dim)}
 .row.sub>.rh:hover,.row.sub>.rh:focus-visible,.row.sub.open>.rh{background:var(--ink);color:#fff}
 .row.sub>.rh:hover i,.row.sub>.rh:focus-visible i,.row.sub.open>.rh i{color:#a9aaa5}
-.row.sub.open>.rb{padding:26px 12px 44px 66px}
-.essayhead{margin:0 0 30px}
-.essayhead .et{display:block;font-size:20px;font-weight:400;line-height:1.5;letter-spacing:.1em;margin:0 0 16px;padding:0;border:0}
-.rb table{max-width:1180px}
+.row.sub.open>.rb{padding:28px 0 48px 40px}
+/* the long text on a sheet: 15.5 px, a calm measure */
+.rb p{font-size:15.5px;line-height:1.85;max-width:39em;margin:0 0 1em}
+.rb .lead{font-size:18px;line-height:1.75;max-width:34em;color:var(--ink)}
+.rb .note{font-size:13px;line-height:1.7;max-width:44em;color:var(--dim)}
+.rb h3{font-size:14px;font-weight:700;letter-spacing:.02em;margin:40px 0 10px;scroll-margin-top:84px}
+.rb .entry,.rb .row.sub{scroll-margin-top:84px}
+.rb ol,.rb ul,.rb dl{font-size:15.5px;line-height:1.85;max-width:39em}
+.rb table{max-width:100%;font-size:14px}
+.rb .quote{font-size:20px;line-height:1.5;max-width:30em}
 th,.cover b,.entry .k small,.lang button,.mono{font-size:12px}
-#map{max-width:1180px}
-/* the renders as they are, on the ground, each with what it is and its date */
-.arch{display:grid;grid-template-columns:1fr 1fr;gap:30px 18px}
-.arch figure{margin:0}
-.arch .wide{grid-column:1/-1}
-.arch a{display:block;border:0}
-.arch img{display:block;width:100%;height:auto;background:#000}
-.arch figcaption{font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;color:#8b8c86;padding-top:9px}
-/* the one motion graphic (the future looking down into the past): a band of the ground across the sheet, the diagram only */
-.deckfig{margin:30px -60px 34px -126px;max-width:none;background:#000}
-.deckfig.look{margin:0}
-.row.sub>.rb>.deckfig{margin:26px -72px 30px -192px}
-.row.sub>.rb>.deckfig:first-child{margin-top:-26px}
-.dfw{position:relative;width:100%;aspect-ratio:1920/806;background:#000;overflow:hidden}
-.dfw iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
-.dfw .nofile{position:absolute;inset:0;margin:0;max-width:none;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9b9c97;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em}
-main>footer{margin:0;padding:34px 60px 56px;border-top:0;color:#6d6e68;font-family:Neo,monospace;font-size:12px;letter-spacing:.1em;line-height:1.9;display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap}
-@media (max-width:760px){
-  header.top{padding:16px 16px 14px}
-  .hero2 .hb{padding:9vh 16px 8vh}.hero2 .line{font-size:15.5px;letter-spacing:.05em}.way{flex:1 1 130px;min-width:0}
-  .listbar{padding:7vh 16px 10px}.sec{padding:8vh 16px 9vh}.claim{padding-top:1vh}.claim p,.feel p{font-size:16px;letter-spacing:.03em}.exp .two{grid-template-columns:1fr}
-  .rh{grid-template-columns:30px 1fr 22px;padding:17px 16px 18px;font-size:15.5px}
-  .row.open>.rb{padding:22px 16px 54px}
-  .arch{grid-template-columns:1fr}
-  .row.sub>.rh{grid-template-columns:26px 1fr 20px;padding:12px 8px;font-size:14.5px}.row.sub.open>.rb{padding:16px 8px 30px}
-  .row.sub>.rb>.deckfig{margin:16px -24px 22px}.row.sub>.rb>.deckfig:first-child{margin-top:-16px}
-  main>footer{padding:26px 16px 44px}
+#map{max-width:100%}
+main>footer{padding-top:40px;padding-bottom:64px;border-top:1px solid #1c1d1b;margin:0;font:inherit}
+main>footer .sc{display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.7;color:#8b8c86}
+@media (max-width:900px){
+  header.top{padding:16px 20px 14px}
+  .hero2,.sec,main>footer{display:block;padding-left:20px;padding-right:20px}
+  .hero2{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100svh - 92px);padding-bottom:56px}.hero2 .cue{display:none}
+  .hero2 .line{font-size:24px;margin-bottom:32px}.way{flex:1 1 130px;min-width:0}
+  .sec{padding-top:72px;padding-bottom:72px}.sl{margin-bottom:24px}
+  .claim .sc p,.feel p{font-size:19px}
+  .exp .sc{display:block}.how{margin-top:40px}
+  .arch{grid-template-columns:1fr;gap:32px}
+  .row.open>.rb{padding:24px 16px 56px}.row.sub.open>.rb{padding:20px 0 36px}
+  main>footer .sl{margin-bottom:12px}
 }
-@media print{html,body{background:#fff}.rh{color:#000!important}.rb{height:auto!important;visibility:visible!important;overflow:visible!important;padding:16px 0 32px!important;background:#fff!important;color:#000!important}.rh .pm,.listbar,.deckfig,header.top nav,#edge,.ways{display:none!important}main>.row.open>.rh{position:static}.hero2,.hero2 .line{background:#fff;color:#000}}
+@media print{html,body{background:#fff}.hero2,.sec,main>footer{background:#fff;color:#000}.rh{color:#000!important}.rb{height:auto!important;visibility:visible!important;overflow:visible!important;padding:16px 0 32px!important}.rh .pm,.listbar,.deckfig,header.top nav,#edge,.ways,.net{display:none!important}.att .sc>.row.open>.rh{position:static}.claim .sc p,.feel p,.hero2 .line,.how li{color:#000}}
 </style>
 </head>
 <body>
@@ -235,9 +248,9 @@ main>footer{margin:0;padding:34px 60px 56px;border-top:0;color:#6d6e68;font-fami
 <main>
   <canvas id="edge" height="40" aria-hidden="true"></canvas>
   <section class="hero2">
+    <span class="cue" aria-hidden="true">↓</span>
     <div class="hb">
-      <p class="line ko">미래의 고고학자들이 멸망한 인류를 발굴 중입니다.<br>현재의 당신은 무엇을 남기시겠습니까?</p>
-      <p class="line en">Future archaeologists are excavating extinct humanity.<br>You, in the present: what will you leave?</p>
+      <p class="line"><span class="ko">현재의 당신은 무엇을 남기시겠습니까?</span><span class="en">You, in the present: what will you leave?</span></p>
       <div class="ways">
         <a class="way" href="https://anthropocene-redesign.vercel.app/exhibition/experiment" target="_blank" rel="noopener"><i><span class="ko">체험</span><span class="en">ONE LIFE</span></i><b><span class="ko">태어나기 ↗</span><span class="en">Be born ↗</span></b></a>
         <a class="way" href="https://anthropocene-redesign.vercel.app/exhibition/global" target="_blank" rel="noopener"><i><span class="ko">벽</span><span class="en">THE WALL</span></i><b><span class="ko">발굴하기 ↗</span><span class="en">Excavate ↗</span></b></a>
@@ -245,33 +258,44 @@ main>footer{margin:0;padding:34px 60px 56px;border-top:0;color:#6d6e68;font-fami
     </div>
   </section>
   <section class="sec claim" id="concept">
-    <h2 class="sl"><span class="ko">개념</span><span class="en">CONCEPT</span></h2>
-    <p><span class="ko">2024년, 인류세는 공식 지질 시대가 되지 못했다.</span><span class="en">In 2024 the Anthropocene failed to become a formal geological epoch.</span></p>
-    <p><span class="ko">시대의 이름은 그 안에 사는 사람이 붙이지 못한다. 미래가 돌아보며 붙인다.</span><span class="en">No one names the epoch they live in. The future does, looking back.</span></p>
-    <p><span class="ko">그때 발굴되는 것은 한 번의 사건이 아니라 우리가 날마다 되풀이한 일이다. 모여 살고, 같은 길을 걷고, 땅을 덮는 일.</span><span class="en">What it digs up will not be one event but what we repeated every day: gathering, walking the same paths, sealing the ground.</span></p>
-    <p><span class="ko">〈발견된 인류〉에서 관객은 약 3분의 삶을 살고, 그 삶이 지층이 되는 것을 미래의 자리에서 내려다본다.</span><span class="en">In <i>Homo inventus</i> a visitor lives a life of about three minutes, and looks down from the future as it becomes strata.</span></p>
-    <p><span class="ko">우리는 세계를 아는 주체이면서, 흔적으로 읽힐 한 종이다.</span><span class="en">We are the subject that knows the world, and a species that will be read by its traces.</span></p>
+    <h2 class="sl"><i>01</i><span class="ko">개념</span><span class="en">CONCEPT</span></h2>
+    <div class="sc">
+      <p><span class="ko">2024년, 인류세는 공식 지질 시대가 되지 못했다.</span><span class="en">In 2024 the Anthropocene failed to become a formal geological epoch.</span></p>
+      <p><span class="ko">시대의 이름은 그 안에 사는 사람이 붙이지 못한다. 미래가 돌아보며 붙인다.</span><span class="en">No one names the epoch they live in. The future does, looking back.</span></p>
+      <p><span class="ko">그때 발굴되는 것은 한 번의 사건이 아니라 우리가 날마다 되풀이한 일이다. 모여 살고, 같은 길을 걷고, 땅을 덮는 일.</span><span class="en">What it digs up will not be one event but what we repeated every day: gathering, walking the same paths, sealing the ground.</span></p>
+      <p><span class="ko">〈발견된 인류〉에서 관객은 약 3분의 삶을 살고, 그 삶이 지층이 되는 것을 미래의 자리에서 내려다본다.</span><span class="en">In <i>Homo inventus</i> a visitor lives a life of about three minutes, and looks down from the future as it becomes strata.</span></p>
+      <p><span class="ko">우리는 세계를 아는 주체이면서, 흔적으로 읽힐 한 종이다.</span><span class="en">We are the subject that knows the world, and a species that will be read by its traces.</span></p>
+    </div>
   </section>
   <figure class="deckfig look" data-step="2"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>
   <section class="sec exp" id="experience">
-    <h2 class="sl"><span class="ko">경험</span><span class="en">EXPERIENCE</span></h2>
-    <div class="two"><div class="feel"><p><span class="ko">더운 날은 느끼지만, 기후는 보이지 않는다.</span><span class="en">You feel a hot day, but you never see the climate.</span></p><p><span class="ko">변화가 너무 크면 내가 무엇을 해도 달라질 것 같지 않다. 그래서 망설이고, 체념한다.</span><span class="en">When a change is too large, nothing one does seems to matter. So we hesitate, and give up.</span></p><p><span class="ko">여기서는 3분 동안 한 사람으로 살아 본다.</span><span class="en">Here you live as one person, for three minutes.</span></p><p><span class="ko">그리고 내가 한 작은 일이 보이지 않던 전체에 들어가는 것을 벽에서 본다.</span><span class="en">And on the wall you watch your small act enter a whole you could not see.</span></p></div>
-    <div><ol class="how"><li><span class="ko">휴대폰으로 들어가 이어폰을 끼세요.</span><span class="en">Open it on your phone and put in earphones.</span></li><li><span class="ko">태어나세요.</span><span class="en">Be born.</span></li><li><span class="ko">걸어 보세요. 누가 곁에 오면 머물러 보세요. 물으면 응답해 보세요.</span><span class="en">Walk. Stay when someone comes near. Answer when asked.</span></li><li><span class="ko">벽에서 당신의 빛기둥을 찾아보세요.</span><span class="en">Find your column of light on the wall.</span></li><li><span class="ko">삶이 끝나면 표본 카드를 받으세요.</span><span class="en">When the life ends, take your specimen card.</span></li></ol></div></div>
+    <h2 class="sl"><i>02</i><span class="ko">경험</span><span class="en">EXPERIENCE</span></h2>
+    <div class="sc">
+      <div class="feel"><p><span class="ko">더운 날은 느끼지만, 기후는 보이지 않는다.</span><span class="en">You feel a hot day, but you never see the climate.</span></p><p><span class="ko">변화가 너무 크면 내가 무엇을 해도 달라질 것 같지 않다. 그래서 망설이고, 체념한다.</span><span class="en">When a change is too large, nothing one does seems to matter. So we hesitate, and give up.</span></p><p><span class="ko">여기서는 3분 동안 한 사람으로 살아 본다.</span><span class="en">Here you live as one person, for three minutes.</span></p><p><span class="ko">그리고 내가 한 작은 일이 보이지 않던 전체에 들어가는 것을 벽에서 본다.</span><span class="en">And on the wall you watch your small act enter a whole you could not see.</span></p></div>
+      <ol class="how"><li><span class="ko">휴대폰으로 들어가 이어폰을 끼세요.</span><span class="en">Open it on your phone and put in earphones.</span></li><li><span class="ko">태어나세요.</span><span class="en">Be born.</span></li><li><span class="ko">걸어 보세요. 누가 곁에 오면 머물러 보세요. 물으면 응답해 보세요.</span><span class="en">Walk. Stay when someone comes near. Answer when asked.</span></li><li><span class="ko">벽에서 당신의 빛기둥을 찾아보세요.</span><span class="en">Find your column of light on the wall.</span></li><li><span class="ko">삶이 끝나면 표본 카드를 받으세요.</span><span class="en">When the life ends, take your specimen card.</span></li></ol>
+    </div>
   </section>
   <section class="sec sys" id="system">
-    <h2 class="sl"><span class="ko">구조</span><span class="en">SYSTEM</span></h2>
-    <div class="net" id="net"></div>
+    <h2 class="sl"><i>03</i><span class="ko">구조</span><span class="en">SYSTEM</span></h2>
+    <div class="sc">
+      <div class="net" id="net"></div>
+    </div>
   </section>
-  <section class="sec" id="gallery">
-    <h2 class="sl"><span class="ko">갤러리</span><span class="en">GALLERY</span></h2>
-    <div class="arch">
+  <section class="sec gal" id="gallery">
+    <h2 class="sl"><i>04</i><span class="ko">갤러리</span><span class="en">GALLERY</span></h2>
+    <div class="sc">
+      <div class="arch">
     <figure class="wide"><a href="assets/gallery/shot3-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot3-2560.webp" srcset="assets/gallery/shot3-1280.webp 1280w, assets/gallery/shot3-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 50vw" width="2560" height="1818" loading="lazy" alt="The whole column · render · 2026-11-03"></a><figcaption><span class="ko">기둥 전체 · 렌더 · 2026-11-03</span><span class="en">THE WHOLE COLUMN · RENDER · 2026-11-03</span></figcaption></figure>
     <figure><a href="assets/gallery/shot2-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot2-2560.webp" srcset="assets/gallery/shot2-1280.webp 1280w, assets/gallery/shot2-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 50vw" width="2560" height="1646" loading="lazy" alt="Inside the column · render · 2026-11-03"></a><figcaption><span class="ko">기둥 안 · 렌더 · 2026-11-03</span><span class="en">INSIDE THE COLUMN · RENDER · 2026-11-03</span></figcaption></figure>
     <figure><a href="assets/gallery/shot1-full.jpg" target="_blank" rel="noopener"><img src="assets/gallery/shot1-2560.webp" srcset="assets/gallery/shot1-1280.webp 1280w, assets/gallery/shot1-2560.webp 2560w" sizes="(max-width: 760px) 100vw, 50vw" width="2560" height="1443" loading="lazy" alt="The ground from above · render · 2026-11-03"></a><figcaption><span class="ko">위에서 본 땅 · 렌더 · 2026-11-03</span><span class="en">THE GROUND FROM ABOVE · RENDER · 2026-11-03</span></figcaption></figure>
     
+      </div>
     </div>
   </section>
-  <div class="listbar"><h2 class="sl"><span class="ko">첨부</span><span class="en">ATTACHED</span></h2><button type="button" id="allrows" aria-pressed="false"><span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span></button></div>
+  <section class="sec att" id="attached">
+    <h2 class="sl"><i>05</i><span class="ko">첨부</span><span class="en">ATTACHED</span></h2>
+    <div class="sc">
+      <div class="listbar"><button type="button" id="allrows" aria-pressed="false"><span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span></button></div>
   <section class="row" id="text">
     <button type="button" class="rh" aria-expanded="false"><i>A</i><span class="rtw"><span class="rt"><span class="ko">글 · 시대는 상상되는 한편 해석된다</span><span class="en">Text · An epoch, imagined and interpreted</span></span></span><b class="pm" aria-hidden="true"></b></button>
     <div class="rb">
@@ -582,6 +606,8 @@ main>footer{margin:0;padding:34px 60px 56px;border-top:0;color:#6d6e68;font-fami
 
   <p class="note"><a href="index.html"><span class="ko">졸업심사 발표 (슬라이드)</span><span class="en">The graduation talk (slides)</span></a></p></div>
   </section>
+    </div>
+  </section>
   <div id="figstore" hidden>
   <div class="fig"><div id="fig-crawford"></div><div class="tip"><span class="ko">왼쪽: 크로퍼드 호수의 호상점토 코어. 한 해에 한 쌍씩 쌓이고, 짙은 띠가 골든 스파이크로 제안된 1952년 플루토늄 정점이다. 오른쪽: 스파이크가 갖춰야 할 조건과 SQS의 표결.</span><span class="en">Left: the varved core of Crawford Lake, Ontario — one couplet a year; the dark band is the 1952 plutonium peak proposed as the golden spike. Right: what a spike must satisfy, and the vote of the Subcommission on Quaternary Stratigraphy.</span></div></div>
   <div class="fig"><div id="fig-event"></div><div class="tip"><span class="ko">시대에는 어디서나 같은 경계 하나가 필요하다. 사건은 장소마다 다른 때 시작되었고 지금도 넓어지고 있다. 작품은 둘을 함께 담는다. 기둥은 그 덩어리이고, 경계선은 미래에서 그어질 것이다.</span><span class="en">An epoch needs one boundary everywhere; an event is diachronous — it began in different places at different times and is still widening. The work keeps both: the column is the mass, and the line would be drawn from the future.</span></div></div>
@@ -592,7 +618,7 @@ main>footer{margin:0;padding:34px 60px 56px;border-top:0;color:#6d6e68;font-fami
   <div class="fig"><div id="fig-imperv"></div><div class="tip"><span class="ko">불투수면과 하천의 상태. 작품에서도 덮인 땅의 빗물은 스며들지 못하고 배관을 따라 열린 땅으로 간다. 볼티모어는 상류 하천의 3분의 2를 묻었다(Elmore &amp; Kaushal 2008).</span><span class="en">Impervious cover and stream condition. In the work too, rain on sealed ground cannot soak in and runs through pipes to open ground. Baltimore has buried two thirds of its headwaters (Elmore &amp; Kaushal 2008).</span></div></div>
   <div class="fig"><div id="fig-trail"></div><div class="tip"><span class="ko">능동 보행자 모형. 보행자는 곧은 길 대신 이미 밟힌 땅을 고른다. 땅은 걸을수록 다져지고, 아무도 걷지 않으면 식생과 함께 회복된다. 작품에서 길은 넷 이상이 거듭 지난 곳에 나고, 발길이 끊긴 곳에는 식생이 돌아온다.</span><span class="en">The active-walker model. Walkers trade the straight line for trampled ground; trampling rises under steps and recovers with vegetation. In the work a walkway forms where four or more keep passing, and vegetation returns where the trail fades.</span></div></div>
   <div class="fig dark"><svg id="sndmap" viewBox="0 0 1600 760" role="img" aria-label="The sound architecture"></svg><div class="tip"><span class="ko">11월 판의 소리 구조. 하나의 사건 기록, 두 규모. 상자는 apps/web/src/lib/sound의 모듈이고, 점선 상자는 NoiseCraft 페이지, 회색 상자는 선택이거나 전시에서 꺼 둔 것이다.</span><span class="en">The sound architecture as of November. One event log, two scales. Boxes are modules of apps/web/src/lib/sound; the dashed box is the NoiseCraft page; grey boxes are optional or off for the show.</span></div></div></div>
-  <footer><span><span class="ko">참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향 · 2026</span><span class="en">PARTICIPATORY MEDIA ART INSTALLATION · REAL-TIME WEB · 3D · SPATIAL SOUND · 2026</span></span><span><span class="ko">박하연 · 지도 강이연 · KAIST Graduation Design Studio</span><span class="en">HAYEON PARK · SUPERVISED BY YIYUN KANG · KAIST GRADUATION DESIGN STUDIO</span></span></footer>
+  <footer><span class="sl"><span class="ko">정보</span><span class="en">INFO</span></span><div class="sc"><span>〈발견된 인류〉 <i>Homo inventus</i>, 2026</span><span><span class="ko">참여형 미디어아트 설치 · 실시간 웹 · 3D · 공간 음향</span><span class="en">Participatory media art installation · real-time web · 3D · spatial sound</span></span><span><span class="ko">박하연 · 지도 강이연 · KAIST Graduation Design Studio</span><span class="en">Hayeon Park · supervised by Yiyun Kang · KAIST Graduation Design Studio</span></span></div></footer>
 </main>
 
 
@@ -1000,13 +1026,13 @@ if(E){ let cur=null;
   }
   E.querySelectorAll(".row.sub").forEach(r=>{ r.querySelector(".rh i").textContent=String(r.querySelectorAll(".entry").length).padStart(2,"0"); });
 }
-const tops=[...document.querySelectorAll("main > .row")], allBtn=document.getElementById("allrows");
+const tops=[...document.querySelectorAll(".att .sc > .row")], allBtn=document.getElementById("allrows");
 function setOpen(r,on){ if(r.classList.contains("open")===on)return; r.classList.toggle("open",on); r.querySelector(":scope > .rh").setAttribute("aria-expanded",String(on));
   if(!on) r.querySelectorAll(".deckfig").forEach(stop); later();
   if(allBtn){ allBtn.setAttribute("aria-pressed",String(tops.every(x=>x.classList.contains("open")))); label(); } }
 function label(){ if(!allBtn)return; const all=allBtn.getAttribute("aria-pressed")==="true"; allBtn.innerHTML=all?'<span class="ko">모두 접기</span><span class="en">CLOSE ALL</span>':'<span class="ko">모두 펼치기</span><span class="en">OPEN ALL</span>'; }
 document.addEventListener("click",e=>{ const h=e.target.closest(".rh"); if(h){ const r=h.parentElement, on=!r.classList.contains("open"); setOpen(r,on);
-    if(on&&r.parentElement.tagName==="MAIN"){ const y=r.getBoundingClientRect().top; if(y<0||y>innerHeight*0.6) r.scrollIntoView({block:"start"}); } return; }
+    if(on&&tops.includes(r)){ const y=r.getBoundingClientRect().top; if(y<0||y>innerHeight*0.6) r.scrollIntoView({block:"start"}); } return; }
   const a=e.target.closest('a[href^="#"]'); if(a){ const id=decodeURIComponent(a.getAttribute("href").slice(1)); if(id&&document.getElementById(id)){ e.preventDefault(); history.replaceState(null,"","#"+id); reveal(id); } } });
 // OPEN ALL opens every row, the rows inside rows too (to read straight through, or to print)
 if(allBtn) allBtn.addEventListener("click",()=>{ const on=allBtn.getAttribute("aria-pressed")!=="true"; document.querySelectorAll(".row").forEach(r=>setOpen(r,on)); });
@@ -1015,7 +1041,7 @@ const heads=()=>[...document.querySelectorAll(".rh")].filter(h=>h.offsetParent!=
 addEventListener("keydown",e=>{ if(e.metaKey||e.ctrlKey||e.altKey)return; const t=e.target; if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){ const hs=heads(); if(!hs.length)return; let i=hs.indexOf(document.activeElement);
     if(i<0){ if(e.key==="ArrowUp")return; i=-1; } const n=Math.max(0,Math.min(hs.length-1,i+(e.key==="ArrowDown"?1:-1))); if(n===i)return; e.preventDefault(); hs[n].focus(); hs[n].scrollIntoView({block:"nearest"}); }
-  else if(e.key==="Escape"){ const r=(document.activeElement&&document.activeElement.closest(".row.open"))||[...document.querySelectorAll("main > .row.open")].find(x=>{const b=x.getBoundingClientRect();return b.top<innerHeight*0.5&&b.bottom>0;}); if(r){ setOpen(r,false); r.querySelector(":scope > .rh").focus(); r.scrollIntoView({block:"nearest"}); } } });
+  else if(e.key==="Escape"){ const r=(document.activeElement&&document.activeElement.closest(".row.open"))||tops.filter(x=>x.classList.contains("open")).find(x=>{const b=x.getBoundingClientRect();return b.top<innerHeight*0.5&&b.bottom>0;}); if(r){ setOpen(r,false); r.querySelector(":scope > .rh").focus(); r.scrollIntoView({block:"nearest"}); } } });
 // a link to something inside a closed row opens the rows around it (the talk's and the mind map's links: #n-…, #b-…)
 function reveal(id){ const el=document.getElementById(id); if(!el)return; const chain=[]; let p=el.closest(".row"); while(p){ chain.unshift(p); p=p.parentElement.closest(".row"); }
   chain.forEach(r=>setOpen(r,true)); requestAnimationFrame(()=>el.scrollIntoView({block:"start"})); }
