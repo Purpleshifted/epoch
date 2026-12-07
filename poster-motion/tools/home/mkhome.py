@@ -68,14 +68,15 @@ WALL = "https://anthropocene-redesign.vercel.app/exhibition/global"
 # 어울리게"): the experience on the phone, this page, the gallery. Drawn here (tools/home/qr.py), no library, no request.
 sys.path.insert(0, str(HERE))
 import qr as _qr
-QR = [("https://anthropocene-redesign.vercel.app/v2/mobile?experiment=1&ui=0&lang=ko", ("체험", "ONE LIFE"), ("휴대폰으로", "On a phone")),
-      ("https://homo-inventus.vercel.app", ("이 페이지", "THIS PAGE"), ("발견된 인류", "Homo inventus")),
-      ("https://anthropocene-redesign.vercel.app/exhibition/gallery", ("갤러리", "GALLERY"), ("타인의 기록", "Records of others"))]
+# (its word under it, in English whatever the page's language: "아래 설명은 늘 영어로 … experience / documentation / gallery")
+QR = [("https://anthropocene-redesign.vercel.app/v2/mobile?experiment=1&ui=0&lang=ko", "Experience"),
+      ("https://homo-inventus.vercel.app", "Documentation"),
+      ("https://anthropocene-redesign.vercel.app/exhibition/gallery", "Gallery")]
 def qrsvg(url):
     M = _qr.encode(url, "M"); n = len(M) + 8
     p = "".join(f"M{x + 4},{y + 4}h1v1h-1z" for y, r in enumerate(M) for x, c in enumerate(r) if c)
     return f'<svg viewBox="0 0 {n} {n}" shape-rendering="crispEdges" aria-hidden="true"><rect width="{n}" height="{n}" fill="#fff"/><path d="{p}" fill="#000"/></svg>'
-QRS = "".join(f'<a class="qr" href="{u}" target="_blank" rel="noopener">{qrsvg(u)}<span><i>{L(*k)}</i><b>{L(*w)}</b></span></a>' for u, k, w in QR)
+QRS = "".join(f'<a class="qr" href="{u}" target="_blank" rel="noopener">{qrsvg(u)}<b>{w}</b></a>' for u, w in QR)
 
 # ── PUT FORWARD ──────────────────────────────────────────────────────────────────────────────────────────────────────
 top = '''<header class="top">
