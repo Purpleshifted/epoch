@@ -48,7 +48,7 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 @media (max-width:1180px){.way{grid-column:span 3}}
 /* three QR codes, in a row above the two sentences, on the ways' columns: the code small and white, its label beside it in the 11
    and the 13 (2026-12-07) */
-.qrs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));column-gap:24px;margin:0 0 56px}
+.qrs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));column-gap:24px;margin:0 0 128px}
 .qr{grid-column:span 2;display:flex;align-items:flex-end;gap:14px;border:0;color:#fff}
 .qr svg{display:block;flex:0 0 88px;width:88px;height:88px}
 .qr span{display:grid;row-gap:6px;min-width:0}
@@ -193,7 +193,7 @@ main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;borde
   .hero2,.sec,main>footer{display:block;padding-left:20px;padding-right:20px}
   .hero2{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100svh - 96px);padding-bottom:20px}.hero2 .cue{display:none}
   .hero2 .line{letter-spacing:.02em;margin-bottom:32px}.ways{grid-template-columns:1fr 1fr;column-gap:10px}.way{grid-column:auto}
-  .qrs{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px;margin:0 0 36px}.qr{grid-column:auto;flex-direction:column;align-items:flex-start;gap:10px}.qr svg{flex:none;width:100%;max-width:96px;height:auto}.qr b{font-size:12px}
+  .qrs{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px;margin:0 0 72px}.qr{grid-column:auto;flex-direction:column;align-items:flex-start;gap:10px}.qr svg{flex:none;width:100%;max-width:96px;height:auto}.qr b{font-size:12px}
   .sec{padding-top:64px;padding-bottom:64px}.sl{margin-bottom:20px}
   .how{margin-top:36px;max-width:none}
   .how li,.netd{font-size:14px}
