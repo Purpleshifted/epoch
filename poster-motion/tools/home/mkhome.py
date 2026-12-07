@@ -38,6 +38,11 @@ def grab(pat, s):
     return m
 
 def L(ko, en): return f'<span class="ko">{ko}</span><span class="en">{en}</span>'
+# the artist's line breaks, kept as lines: each line its own block, balanced on its own, so that on a phone a line too long
+# for the screen breaks in two even halves and never leaves a word alone before the next line (2026-12-07: "모바일 문단나눔")
+def LN(ko, en):
+    ln = lambda t: "".join(f'<span class="ln">{x}</span>' for x in t.split("<br>"))
+    return L(ln(ko), ln(en))
 
 h1 = grab(r"<h1>(.*?)</h1>", pre).group(1)                      # the statement's title (both languages)
 note = grab(r'<p class="note ko">.*?</p>', pre).group(0) + "\n  " + grab(r'<p class="note en">.*?</p>', pre).group(0)
@@ -89,7 +94,7 @@ hero = f'''  <canvas id="edge" height="40" aria-hidden="true"></canvas>
     <span class="cue" aria-hidden="true">↓</span>
     <div class="hb">
       <div class="qrs">{QRS}</div>
-      <p class="line">{L("미래의 고고학자들이 멸망한 인류를 발굴 중입니다.<br>현재의 당신은 무엇을 남기시겠습니까?", "Future archaeologists are excavating extinct humanity.<br>You, in the present: what will you leave?")}</p>
+      <p class="line">{LN("미래의 고고학자들이 멸망한 인류를 발굴 중입니다.<br>현재의 당신은 무엇을 남기시겠습니까?", "Future archaeologists are excavating extinct humanity.<br>You, in the present: what will you leave?")}</p>
       <div class="ways">
         <a class="way" href="{ENTER}" target="_blank" rel="noopener"><i>{L("체험", "ONE LIFE")}</i><b>{L("태어나기", "Be born")}</b><u aria-hidden="true">↗</u></a>
         <a class="way" href="{WALL}" target="_blank" rel="noopener"><i>{L("벽", "THE WALL")}</i><b>{L("발굴하기", "Excavate")}</b><u aria-hidden="true">↗</u></a>
@@ -119,7 +124,7 @@ CLAIM = [("시대의 전체 풍경은 과거가 상상하고, 미래가 해석�
 # of the content's columns, the graphic on five; its window shows only what is drawn (x 580–1340, y 190–900 of the stage)
 LOOK = '<figure class="deckfig look" data-step="2" data-crop="580,190,760,710"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>'
 claim = sec("concept", "개념", "CONCEPT", f'      <div class="ctext">\n      <h3 class="ct">{L(t_ko + ".", t_en)}</h3>\n      <p class="q">{QUOTE[0]}<small>{L(QUOTE[1], QUOTE[2])}</small></p>\n'
-            + "".join(f"      <p>{L(k, e)}</p>\n" for k, e in CLAIM) + "      " + more("text", t_ko, t_en, ("글", "TEXT")) + "\n      </div>\n      " + LOOK + "\n", " claim")
+            + "".join(f"      <p>{LN(k, e)}</p>\n" for k, e in CLAIM) + "      " + more("text", t_ko, t_en, ("글", "TEXT")) + "\n      </div>\n      " + LOOK + "\n", " claim")
 look = ""
 
 # ── 경험: the everyday feeling first, then how to try it ───────────────────────────────────────────────────────────────
@@ -128,14 +133,14 @@ look = ""
 FEEL = [("기후 위기를 이야기할 때 우리는 티핑 포인트를 말한다.<br>한번 넘으면 되돌릴 수 없는 문턱이다.", "When we talk about the climate crisis, we speak of tipping points:<br>thresholds that cannot be uncrossed."),
         ("거대한 현상 앞에서 개인의 삶은 작아진다.<br>알고자 할수록 회의주의와 비관론은 달콤해지고,<br>무지에 머무르는 것이 그럴싸한 선택지로 보이기도 한다.<br>어차피 그 삶이 너무 작아 아무것도 아니라면.",
          "Before a phenomenon so vast, an individual life grows small.<br>The more one tries to know, the sweeter scepticism and pessimism become, and staying ignorant can look like a plausible choice.<br>If that life is too small to be anything at all, anyway."),
-        ("그래도 태어난 이상, 우리는 무엇을 하며 살아갈지 매 순간 사유하고 결정하며,<br>그 작은 파문이 세상으로 퍼져 나가는 것을 관찰할 수 있어야 한다.<br>나는 그 관찰의 순간을 포착하고 재현하고자 한다.",
-         "Still, having been born, we should think and decide at every moment what to do with our lives, and be able to observe that small ripple spreading into the world.<br>I want to capture that moment of observation, and reproduce it.")]
+        ("한편 태어난 이상 우리는 무엇을 하며 살아갈지 매 순간 사유하고 결정하며<br>나로 인한 파문이 세상으로 퍼져 나가는 것을 관찰할 수 있어야 한다.<br>나는 그 관찰의 순간을 포착하고 재현하고자 한다.",
+         "Yet, having been born, we should think and decide at every moment what to do with our lives,<br>and be able to observe the ripple we cause spreading into the world.<br>I want to capture that moment of observation, and reproduce it.")]
 HOW = [("휴대폰으로 들어가 이어폰을 끼세요.", "Open it on your phone and put in earphones."),
        ("태어나세요.", "Be born."),
        ("걸어 보세요. 누가 곁에 오면 머물러 보세요. 물으면 응답해 보세요.", "Walk. Stay when someone comes near. Answer when asked."),
        ("벽에서 당신의 빛기둥을 찾아보세요.", "Find your column of light on the wall."),
        ("삶이 끝나면 표본 카드를 받으세요.", "When the life ends, take your specimen card.")]
-exp = sec("experience", "경험", "EXPERIENCE", '      <div class="feel">' + "".join(f"<p>{L(k, e)}</p>" for k, e in FEEL) + '</div>\n      <ol class="how">' + "".join(f"<li>{L(k, e)}</li>" for k, e in HOW) + "</ol>\n", " exp")
+exp = sec("experience", "경험", "EXPERIENCE", '      <div class="feel">' + "".join(f"<p>{LN(k, e)}</p>" for k, e in FEEL) + '</div>\n      <ol class="how">' + "".join(f"<li>{L(k, e)}</li>" for k, e in HOW) + "</ol>\n", " exp")
 # ── 구조: a map of nodes; choosing one unfolds what it is (home.js NET) ─────────────────────────────────────────────────
 # the sound is listened to in the map: its situations open under the map when the 이름과 소리 node is chosen
 # (the report's cards, as plain rows: ▶, the situation's name, one line)

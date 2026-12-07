@@ -63,6 +63,8 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 .claim .ct{margin:0 0 40px;font-size:24px;font-weight:400;line-height:1.45;letter-spacing:.01em;color:#fff;text-wrap:balance}
 .claim .look{grid-column:5/10;margin-top:-8px}
 .claim .sc p,.feel p{margin:0 0 .9em;max-width:34em;font-size:16px;font-weight:400;line-height:1.8;letter-spacing:0;color:#fff;text-wrap:balance}   /* (lines of even length: no word left alone on a line) */
+.ln{display:block;text-wrap:balance}
+.hero2 .line,.claim .sc p,.feel p,.how li{word-break:keep-all;overflow-wrap:break-word}
 .claim .sc p:last-child,.feel p:last-child{margin-bottom:0}
 /* (the quote the concept opens on: as it was said, its source in the 13 under it) */
 .claim .sc p.q{margin-bottom:1.6em}
