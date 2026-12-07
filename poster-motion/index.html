@@ -202,7 +202,10 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 .net g.n{cursor:pointer;outline:none}
 .net g.n .hit{fill:transparent}
 .net g.n .dot{fill:#e9e9e5}
-.net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:13px;letter-spacing:.08em;fill:#e9e9e5;paint-order:stroke;stroke:#000;stroke-width:7px;stroke-linejoin:round}
+.net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:13px;letter-spacing:.08em;fill:#e9e9e5}
+/* (the black halo that keeps a join from running through a name is its own copy under the name: Safari paints a stroke
+   glyph by glyph, so with paint-order each letter's halo cut into the letter before it — "Event lcg", 2026-12-07) */
+.net g.n text.h{fill:#000;stroke:#000;stroke-width:7px;stroke-linejoin:round}
 .net g.n:hover .dot,.net g.n:focus-visible .dot,.net g.n.on .dot{fill:#000;stroke:#fff;stroke-width:2}
 .net.sel g.n:not(.on):not(.nb){opacity:.3}
 .net.sel line:not(.on){opacity:.35}
@@ -1155,7 +1158,7 @@ if(netEl){ const lb=document.getElementById("listenbox"), ts=(k,e)=>`<tspan clas
     const at=n=>m==="phone"?PH[n[0]]:[n[1],n[2]], A=Object.fromEntries(NET.n.map(n=>[n[0],at(n)]));
     netEl.className="net"+(m==="phone"?" ph":"");
     netEl.innerHTML=`<svg viewBox="${m==="phone"?"0 0 360 600":"0 0 1000 500"}" preserveAspectRatio="xMinYMid meet" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${A[a][0]}" y1="${A[a][1]}" x2="${A[b][0]}" y2="${A[b][1]}"/>`).join("")
-      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${A[n[0]][0]},${A[n[0]][1]})"><rect class="hit" x="-12" y="-16" width="${m==="phone"?130:170}" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="4.5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
+      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${A[n[0]][0]},${A[n[0]][1]})"><rect class="hit" x="-12" y="-16" width="${m==="phone"?130:170}" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text class="h" x="16" y="4.5" aria-hidden="true">${ts(n[3],n[4])}</text><text x="16" y="4.5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
   function pick(id){
     clearInterval(tm); cur=cur===id?null:id; const nb=new Set(); netEl.classList.toggle("sel",!!cur);
     netEl.querySelectorAll("line").forEach(l=>{ const on=!!cur&&(l.dataset.a===cur||l.dataset.b===cur); l.classList.toggle("on",on); if(on){ nb.add(l.dataset.a); nb.add(l.dataset.b); } });

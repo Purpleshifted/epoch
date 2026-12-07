@@ -91,7 +91,7 @@ if(netEl){ const lb=document.getElementById("listenbox"), ts=(k,e)=>`<tspan clas
     const at=n=>m==="phone"?PH[n[0]]:[n[1],n[2]], A=Object.fromEntries(NET.n.map(n=>[n[0],at(n)]));
     netEl.className="net"+(m==="phone"?" ph":"");
     netEl.innerHTML=`<svg viewBox="${m==="phone"?"0 0 360 600":"0 0 1000 500"}" preserveAspectRatio="xMinYMid meet" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${A[a][0]}" y1="${A[a][1]}" x2="${A[b][0]}" y2="${A[b][1]}"/>`).join("")
-      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${A[n[0]][0]},${A[n[0]][1]})"><rect class="hit" x="-12" y="-16" width="${m==="phone"?130:170}" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="4.5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
+      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${A[n[0]][0]},${A[n[0]][1]})"><rect class="hit" x="-12" y="-16" width="${m==="phone"?130:170}" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text class="h" x="16" y="4.5" aria-hidden="true">${ts(n[3],n[4])}</text><text x="16" y="4.5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
   function pick(id){
     clearInterval(tm); cur=cur===id?null:id; const nb=new Set(); netEl.classList.toggle("sel",!!cur);
     netEl.querySelectorAll("line").forEach(l=>{ const on=!!cur&&(l.dataset.a===cur||l.dataset.b===cur); l.classList.toggle("on",on); if(on){ nb.add(l.dataset.a); nb.add(l.dataset.b); } });

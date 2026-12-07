@@ -92,7 +92,10 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 .net g.n{cursor:pointer;outline:none}
 .net g.n .hit{fill:transparent}
 .net g.n .dot{fill:#e9e9e5}
-.net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:13px;letter-spacing:.08em;fill:#e9e9e5;paint-order:stroke;stroke:#000;stroke-width:7px;stroke-linejoin:round}
+.net g.n text{font-family:Pretendard,"Apple SD Gothic Neo",sans-serif;font-size:13px;letter-spacing:.08em;fill:#e9e9e5}
+/* (the black halo that keeps a join from running through a name is its own copy under the name: Safari paints a stroke
+   glyph by glyph, so with paint-order each letter's halo cut into the letter before it — "Event lcg", 2026-12-07) */
+.net g.n text.h{fill:#000;stroke:#000;stroke-width:7px;stroke-linejoin:round}
 .net g.n:hover .dot,.net g.n:focus-visible .dot,.net g.n.on .dot{fill:#000;stroke:#fff;stroke-width:2}
 .net.sel g.n:not(.on):not(.nb){opacity:.3}
 .net.sel line:not(.on){opacity:.35}
