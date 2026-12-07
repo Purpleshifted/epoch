@@ -99,12 +99,6 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 .netd{min-height:4.9em;margin:20px 0 0;max-width:none;font-size:13px;line-height:1.75;color:#e9e9e5}
 .netd .vals{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:8px;font-family:Neo,monospace;font-size:11px;letter-spacing:.08em;line-height:2;color:#8b8c86}
 .netd .vals i{font-style:normal;visibility:hidden}
-.netlist{margin:0;padding:0;list-style:none;border-top:1px solid #2a2b29}
-.netlist li{border-bottom:1px solid #1c1d1b;max-width:none}
-.netlist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:13px 0;font-size:14px;letter-spacing:.08em;cursor:pointer}
-.netlist .more{display:none;padding:0 0 14px;font-size:14px;line-height:1.75;color:#c9cac5}
-.netlist .more i{display:block;font-style:normal;font-family:Neo,monospace;font-size:11px;letter-spacing:.08em;color:#8b8c86;padding-top:5px}
-.netlist li.on .more{display:block}
 /* the sound is listened to here: its situations open when the 이름과 소리 node is chosen — ▶, the name, one line */
 .listenbox{display:none;margin:24px 0 0}
 .listenbox.on{display:block}
@@ -199,6 +193,9 @@ main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;borde
   .sec{padding-top:64px;padding-bottom:64px}.sl{margin-bottom:20px}
   .how{margin-top:36px;max-width:none}
   .how li,.netd{font-size:14px}
+  /* (the upright map: as tall as it needs; what a node is stays in view at the screen's foot while the map is on screen) */
+  .net.ph svg{max-height:none}
+  .net.ph .netd{position:sticky;bottom:0;z-index:1;margin:0 -20px;padding:14px 20px 18px;background:#000;border-top:1px solid #2a2b29;min-height:6.5em}
   .sec .sc p.more{margin-top:36px}.more a{gap:12px}
   .listenbox .lcard{grid-template-columns:28px minmax(0,1fr)}.listenbox .lcard b,.listenbox .lcard span,.listenbox .lcard p{font-size:14px}.listenbox .lcard p{grid-column:2;grid-row:2;padding-top:2px}
   .gal+.gal{padding-top:0}.gal .sc img{max-height:none;width:100%}

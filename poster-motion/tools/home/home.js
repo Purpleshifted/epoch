@@ -82,25 +82,29 @@ const NET={ n:[
 const netEl=document.getElementById("net");
 if(netEl){ const lb=document.getElementById("listenbox"), ts=(k,e)=>`<tspan class="ko">${k}</tspan><tspan class="en">${e}</tspan>`; let mode=null, cur=null, tm=null;
   const P=Object.fromEntries(NET.n.map(n=>[n[0],n]));
-  // (the sound's situations stand under the map; on a phone, inside the list's own item)
+  // (the sound's situations stand under the map)
   function listen(on){ if(!lb)return; if(!on&&lb.classList.contains("on")){ const s=document.getElementById("listen-stop"); if(s) s.click(); } lb.classList.toggle("on",on); }
-  function build(){ const m=innerWidth<760?"list":"map"; if(m===mode)return; mode=m; cur=null; clearInterval(tm); if(lb){ listen(false); netEl.after(lb); }
-    if(m==="list"){ netEl.className="net"; netEl.innerHTML='<ul class="netlist">'+NET.n.map(n=>`<li data-id="${n[0]}"><button type="button">${two(n[3],n[4])}</button><div class="more">${two(n[5],n[6])}${n[7].map(s=>`<i>${two(s[0],s[1])}</i>`).join("")}</div></li>`).join("")+"</ul>"; if(lb) netEl.querySelector('li[data-id="sound"]').appendChild(lb); return; }
-    netEl.innerHTML=`<svg viewBox="0 0 1000 500" preserveAspectRatio="xMinYMid meet" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${P[a][1]}" y1="${P[a][2]}" x2="${P[b][1]}" y2="${P[b][2]}"/>`).join("")
-      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${n[1]},${n[2]})"><rect class="hit" x="-12" y="-16" width="170" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="4.5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
-  function pick(id){ if(mode==="list"){ netEl.querySelectorAll("li").forEach(li=>li.classList.toggle("on",li.dataset.id===id&&!li.classList.contains("on"))); listen(!!netEl.querySelector('li.on[data-id="sound"]')); return; }
+  // (on a phone the same map stands upright: one node a row, the work flowing down from the visitor to the future's ground,
+  //  so every name keeps its size — 2026-12-07: "모바일 버전에서 규칙도 맵으로")
+  const PH={visitor:[18,24],card:[196,70],sound:[112,116],bots:[18,162],log:[150,208],beam:[226,254],build:[34,300],path:[150,346],veg:[244,392],pipe:[96,438],fossil:[18,484],wall:[150,530],future:[214,576]};
+  function build(){ const m=innerWidth<760?"phone":"map"; if(m===mode)return; mode=m; cur=null; clearInterval(tm); if(lb){ listen(false); netEl.after(lb); }
+    const at=n=>m==="phone"?PH[n[0]]:[n[1],n[2]], A=Object.fromEntries(NET.n.map(n=>[n[0],at(n)]));
+    netEl.className="net"+(m==="phone"?" ph":"");
+    netEl.innerHTML=`<svg viewBox="${m==="phone"?"0 0 360 600":"0 0 1000 500"}" preserveAspectRatio="xMinYMid meet" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${A[a][0]}" y1="${A[a][1]}" x2="${A[b][0]}" y2="${A[b][1]}"/>`).join("")
+      +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${A[n[0]][0]},${A[n[0]][1]})"><rect class="hit" x="-12" y="-16" width="${m==="phone"?130:170}" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text x="16" y="4.5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
+  function pick(id){
     clearInterval(tm); cur=cur===id?null:id; const nb=new Set(); netEl.classList.toggle("sel",!!cur);
     netEl.querySelectorAll("line").forEach(l=>{ const on=!!cur&&(l.dataset.a===cur||l.dataset.b===cur); l.classList.toggle("on",on); if(on){ nb.add(l.dataset.a); nb.add(l.dataset.b); } });
     netEl.querySelectorAll("g.n").forEach(g=>{ g.classList.toggle("on",g.dataset.id===cur); g.classList.toggle("nb",nb.has(g.dataset.id)&&g.dataset.id!==cur); });
     const d=netEl.querySelector(".netd"); d.innerHTML=cur?two(P[cur][5],P[cur][6])+`<span class="vals">${P[cur][7].map(s=>`<i class="sp">${two(s[0],s[1])}</i>`).join("")}</span>`:""; listen(cur==="sound");
     if(cur){ const sp=[...d.querySelectorAll(".sp")]; let i=0; tm=setInterval(()=>{ if(i>=sp.length){ clearInterval(tm); return; } sp[i++].style.visibility="visible"; },130); } }
-  netEl.addEventListener("click",e=>{ if(e.target.closest(".listenbox"))return; const t=e.target.closest("g.n, .netlist li"); if(t) pick(t.dataset.id); });
+  netEl.addEventListener("click",e=>{ if(e.target.closest(".listenbox"))return; const t=e.target.closest("g.n"); if(t) pick(t.dataset.id); });
   netEl.addEventListener("keydown",e=>{ if(e.key!=="Enter"&&e.key!==" ")return; const t=e.target.closest("g.n"); if(t){ e.preventDefault(); pick(t.dataset.id); } });
   // a situation that is playing stops when its own row is pressed again
   if(lb) lb.addEventListener("click",e=>{ const c=e.target.closest(".lcard"); if(c&&c.classList.contains("on")){ e.stopPropagation(); e.preventDefault(); document.getElementById("listen-stop").click(); } },true);
   build(); addEventListener("resize",build);
   // the map says how it is used by being used once: when it first comes on screen the visitor's node is chosen
-  if("IntersectionObserver" in window){ const io=new IntersectionObserver(es=>{ if(!es.some(x=>x.isIntersecting))return; io.disconnect(); if(!cur&&!netEl.querySelector("li.on")) pick("visitor"); },{threshold:.5}); io.observe(netEl); } }
+  if("IntersectionObserver" in window){ const io=new IntersectionObserver(es=>{ if(!es.some(x=>x.isIntersecting))return; io.disconnect(); if(!cur) pick("visitor"); },{threshold:.5}); io.observe(netEl); } }
 // SCREENS: the scroll settles on each part (CSS scroll snap: touch, a trackpad, the keys). A mouse wheel turns in notches
 // too small to leave a part — the page would spring back — so a notch goes one part on. Inside a part taller than the
 // screen (the map with the sound's rows open) the wheel scrolls it as usual, up to its edge.
