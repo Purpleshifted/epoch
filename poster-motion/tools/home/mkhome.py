@@ -40,8 +40,15 @@ def grab(pat, s):
 def L(ko, en): return f'<span class="ko">{ko}</span><span class="en">{en}</span>'
 # the artist's line breaks, kept as lines: each line its own block, balanced on its own, so that on a phone a line too long
 # for the screen breaks in two even halves and never leaves a word alone before the next line (2026-12-07: "모바일 문단나눔")
+# (words that read as one, never split at a line's end: "퍼져 / 나가는" — the artist, 2026-12-07: "왜 끊겨있는 거지")
+def KEEP(t):
+    t = re.sub(r"(\S+) 수 (있|없)", "\\1\u00a0수\u00a0\\2", t)          # 관찰할 수 있어야, 되돌릴 수 없는
+    t = re.sub(r"(\S+) (것)", "\\1\u00a0\\2", t)                        # 나가는 것을, 머무르는 것이
+    for a in ("퍼져 나가", "보이기도 한다", "발견될 것인지", "남고 싶은지", "발견될 흔적"):
+        t = t.replace(a, a.replace(" ", "\u00a0"))
+    return t
 def LN(ko, en):
-    ln = lambda t: "".join(f'<span class="ln">{x}</span>' for x in t.split("<br>"))
+    ln = lambda t: "".join(f'<span class="ln">{KEEP(x)}</span>' for x in t.split("<br>"))
     return L(ln(ko), ln(en))
 
 h1 = grab(r"<h1>(.*?)</h1>", pre).group(1)                      # the statement's title (both languages)
