@@ -67,9 +67,10 @@ addEventListener("scroll",later,{passive:true}); addEventListener("resize",later
 const NET={ n:[
  ["visitor",70,240,"관객","Visitor","약 3분의 삶을 한 번 산다. 걷고, 머물고, 응답한다. 화면에는 자기 둘레만 보인다.","Lives one life of about three minutes: walks, stays, answers. The screen shows only what is around.",[["삶 180초","LIFE 180 S"],["시야 24","SIGHT 24"],["응답 7초","ANSWER WITHIN 7 S"]]],
  ["bots",70,400,"봇","Bots","관객이 없을 때도 무리 지어 마을을 이루고 이 세계를 산다.","Live this world in herds and villages, also when no visitor is there.",[["무리 6 · 외톨이 2","6 HERDS · 2 LONERS"],["마을 5","5 VILLAGES"],["사람 1 = 봇 10","1 PERSON = 10 BOTS"]]],
- ["card",250,110,"표본 카드","Specimen card","삶이 끝나면 받는 기록 한 장. 개체 번호, 존속 시간, 세계선, 사인.","One sheet of record at the end of a life: number, span, worldline, cause of death.",[["50 × 90 mm","50 × 90 MM"]]],
+ ["card",300,50,"표본 카드","Specimen card","삶이 끝나면 받는 기록 한 장. 개체 번호, 존속 시간, 세계선, 사인.","One sheet of record at the end of a life: number, span, worldline, cause of death.",[["50 × 90 mm","50 × 90 MM"]]],
  ["log",290,300,"사건 기록","Event log","누가, 언제, 어디에 있었는가. 작품이 저장하는 것은 이것뿐이고, 서버에 하나만 있다.","Who was where, and when. It is all the work stores, and there is one, on a server.",[["하나의 공유된 세계","ONE SHARED WORLD"],["위치 초당 8회","PLACES 8 TIMES A SECOND"]]],
- ["sound",280,440,"이름과 소리","Name and sound","이름은 그 삶의 멜로디다. 묻고 답하면 두 멜로디가 얽힌다. 소리는 브라우저가 만든다.","A name is the melody of a life. A question answered weaves two melodies. The browser makes the sound.",[["여덟 박의 멜로디","A MELODY OF EIGHT STEPS"]]],
+ ["name",200,150,"이름","Name","그 삶의 멜로디를 적은 기호. 가로 여덟 칸은 마디의 박, 세로 여덟 칸은 음 높이. 표본 카드에 남는다.","The notation of a life's melody: eight steps across, eight pitches up. It stays on the specimen card.",[["8 × 8 칸","8 × 8 CELLS"]]],
+ ["sound",280,440,"소리","Sound","이름의 멜로디를 브라우저가 연주한다. 곁에 오면 화음이 되고, 응답하면 두 멜로디가 얽히고, 길을 걸으면 심장박동 같은 저음이 깔린다.","The browser plays the name's melody. Near another it becomes a harmony, an answer weaves two melodies, and walking a path lays a heartbeat under it.",[["여덟 박의 멜로디","A MELODY OF EIGHT STEPS"],["헤드폰: 머리 둘레에","HEADPHONES: AROUND THE HEAD"]]],
  ["beam",470,70,"빛기둥","Light column","살아 있는 관객마다 벽에 하나씩 서고, 미래의 땅까지 이어진다.","One stands on the wall for every visitor alive, and reaches the future's ground.",[["30초 유지","HELD 30 S"]]],
  ["build",500,200,"건물","Buildings","서로 다른 여럿이 가까이 함께 머문 곳에 오른다.","Rise where several different people stay close together.",[["4명 이상","4 OR MORE"],["반경 2.75","RADIUS 2.75"],["60초 안","WITHIN 60 S"]]],
  ["path",500,300,"길","Paths","여럿이 거듭 지난 곳에 난다.","Form where several keep passing.",[["보행자 4명 이상","4 WALKERS OR MORE"]]],
@@ -78,19 +79,19 @@ const NET={ n:[
  ["pipe",690,260,"배관","Pipes","건물과 길이 땅을 덮으면, 빗물은 배관을 따라 열린 땅으로 간다.","Where buildings and paths seal the ground, rain runs through pipes to open ground.",[["덮인 땅 → 열린 땅","SEALED → OPEN GROUND"]]],
  ["wall",850,300,"벽","The wall","시공간의 기둥. 아래가 과거, 맨 위가 현재다.","A column of spacetime: the past below, the present at the top.",[["한 단 20초","A SLOT 20 S"]]],
  ["future",850,90,"미래층","The future layer","인류가 사라진 뒤 남아서 발견되는 땅. 발굴자들이 그 위를 걷는다.","The ground found after humanity has gone. Excavators walk it.",[["발굴자 6명","6 EXCAVATORS"],["가까움 10 · 발견 4","NEAR 10 · FOUND 4"]]] ],
- l:[["visitor","log"],["bots","log"],["log","build"],["log","path"],["log","veg"],["build","pipe"],["path","pipe"],["build","fossil"],["fossil","wall"],["path","wall"],["pipe","wall"],["veg","wall"],["wall","future"],["visitor","beam"],["beam","future"],["visitor","sound"],["log","sound"],["visitor","card"]] };
+ l:[["visitor","log"],["bots","log"],["log","build"],["log","path"],["log","veg"],["build","pipe"],["path","pipe"],["build","fossil"],["fossil","wall"],["path","wall"],["pipe","wall"],["veg","wall"],["wall","future"],["visitor","beam"],["beam","future"],["visitor","name"],["name","card"],["name","sound"],["log","sound"],["sound","wall"]] };
 const netEl=document.getElementById("net");
 if(netEl){ const lb=document.getElementById("listenbox"), ts=(k,e)=>`<tspan class="ko">${k}</tspan><tspan class="en">${e}</tspan>`; let mode=null, cur=null, tm=null;
   const P=Object.fromEntries(NET.n.map(n=>[n[0],n]));
   // (the sound's situations stand under the map)
   function listen(on){ if(!lb)return; if(!on&&lb.classList.contains("on")){ const s=document.getElementById("listen-stop"); if(s) s.click(); } lb.classList.toggle("on",on); }
   // (on a phone the same map stands upright: one node a row, the work flowing down from the visitor to the future's ground,
-  //  so every name keeps its size — 2026-12-07: "모바일 버전에서 규칙도 맵으로")
-  const PH={visitor:[18,24],card:[196,70],sound:[112,116],bots:[18,162],log:[150,208],beam:[226,254],build:[34,300],path:[150,346],veg:[244,392],pipe:[96,438],fossil:[18,484],wall:[150,530],future:[214,576]};
+  //  so every name keeps its size — 2026-12-07: "모바일 버전에서 규칙도 맵으로"; 이름 and 소리 two nodes since the same day: "분리되어야 하는 개념")
+  const PH={visitor:[18,24],name:[120,68],card:[220,112],sound:[200,156],bots:[18,200],log:[120,244],beam:[236,288],build:[34,332],path:[150,376],veg:[244,420],pipe:[96,464],fossil:[18,508],wall:[150,552],future:[214,596]};
   function build(){ const m=innerWidth<760?"phone":"map"; if(m===mode)return; mode=m; cur=null; clearInterval(tm); if(lb){ listen(false); netEl.after(lb); }
     const at=n=>m==="phone"?PH[n[0]]:[n[1],n[2]], A=Object.fromEntries(NET.n.map(n=>[n[0],at(n)]));
     netEl.className="net"+(m==="phone"?" ph":"");
-    netEl.innerHTML=`<svg viewBox="${m==="phone"?"0 0 360 600":"0 0 1000 500"}" preserveAspectRatio="xMinYMid meet" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${A[a][0]}" y1="${A[a][1]}" x2="${A[b][0]}" y2="${A[b][1]}"/>`).join("")
+    netEl.innerHTML=`<svg viewBox="${m==="phone"?"0 0 360 620":"0 0 1000 500"}" preserveAspectRatio="xMinYMid meet" role="group" aria-label="The work's system">`+NET.l.map(([a,b])=>`<line data-a="${a}" data-b="${b}" x1="${A[a][0]}" y1="${A[a][1]}" x2="${A[b][0]}" y2="${A[b][1]}"/>`).join("")
       +NET.n.map(n=>`<g class="n" data-id="${n[0]}" tabindex="0" role="button" transform="translate(${A[n[0]][0]},${A[n[0]][1]})"><rect class="hit" x="-12" y="-16" width="${m==="phone"?130:170}" height="32"/><rect class="dot" x="-4" y="-4" width="8" height="8"/><text class="h" x="16" y="4.5" aria-hidden="true">${ts(n[3],n[4])}</text><text x="16" y="4.5">${ts(n[3],n[4])}</text></g>`).join("")+`</svg><p class="netd" aria-live="polite"></p>`; }
   function pick(id){
     clearInterval(tm); cur=cur===id?null:id; const nb=new Set(); netEl.classList.toggle("sel",!!cur);
