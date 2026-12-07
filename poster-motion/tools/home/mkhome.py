@@ -64,6 +64,19 @@ assert len(SEC) == 12, list(SEC)
 ENTER = "https://anthropocene-redesign.vercel.app/exhibition/experiment"
 WALL = "https://anthropocene-redesign.vercel.app/exhibition/global"
 
+# three QR codes above the two sentences ("큐알이 더 위에"), for a phone at the show (the artist, 2026-12-07: "세개 연달아 … 미니멀 레이아웃에
+# 어울리게"): the experience on the phone, this page, the gallery. Drawn here (tools/home/qr.py), no library, no request.
+sys.path.insert(0, str(HERE))
+import qr as _qr
+QR = [("https://anthropocene-redesign.vercel.app/v2/mobile?experiment=1&ui=0&lang=ko", ("체험", "ONE LIFE"), ("휴대폰으로", "On a phone")),
+      ("https://homo-inventus.vercel.app", ("이 페이지", "THIS PAGE"), ("발견된 인류", "Homo inventus")),
+      ("https://anthropocene-redesign.vercel.app/exhibition/gallery", ("갤러리", "GALLERY"), ("전시 갤러리", "The exhibition"))]
+def qrsvg(url):
+    M = _qr.encode(url, "M"); n = len(M) + 8
+    p = "".join(f"M{x + 4},{y + 4}h1v1h-1z" for y, r in enumerate(M) for x, c in enumerate(r) if c)
+    return f'<svg viewBox="0 0 {n} {n}" shape-rendering="crispEdges" aria-hidden="true"><rect width="{n}" height="{n}" fill="#fff"/><path d="{p}" fill="#000"/></svg>'
+QRS = "".join(f'<a class="qr" href="{u}" target="_blank" rel="noopener">{qrsvg(u)}<span><i>{L(*k)}</i><b>{L(*w)}</b></span></a>' for u, k, w in QR)
+
 # ── PUT FORWARD ──────────────────────────────────────────────────────────────────────────────────────────────────────
 top = '''<header class="top">
   <h1 class="t"><a href="./">발견된 인류</a><small>Homo inventus</small></h1>
@@ -74,6 +87,7 @@ hero = f'''  <canvas id="edge" height="40" aria-hidden="true"></canvas>
   <section class="hero2">
     <span class="cue" aria-hidden="true">↓</span>
     <div class="hb">
+      <div class="qrs">{QRS}</div>
       <p class="line">{L("미래의 고고학자들이 멸망한 인류를 발굴 중입니다.<br>현재의 당신은 무엇을 남기시겠습니까?", "Future archaeologists are excavating extinct humanity.<br>You, in the present: what will you leave?")}</p>
       <div class="ways">
         <a class="way" href="{ENTER}" target="_blank" rel="noopener"><i>{L("체험", "ONE LIFE")}</i><b>{L("태어나기", "Be born")}</b><u aria-hidden="true">↗</u></a>
