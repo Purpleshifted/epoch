@@ -70,7 +70,7 @@ sys.path.insert(0, str(HERE))
 import qr as _qr
 QR = [("https://anthropocene-redesign.vercel.app/v2/mobile?experiment=1&ui=0&lang=ko", ("체험", "ONE LIFE"), ("휴대폰으로", "On a phone")),
       ("https://homo-inventus.vercel.app", ("이 페이지", "THIS PAGE"), ("발견된 인류", "Homo inventus")),
-      ("https://anthropocene-redesign.vercel.app/exhibition/gallery", ("갤러리", "GALLERY"), ("전시 갤러리", "The exhibition"))]
+      ("https://anthropocene-redesign.vercel.app/exhibition/gallery", ("갤러리", "GALLERY"), ("타인의 기록", "Records of others"))]
 def qrsvg(url):
     M = _qr.encode(url, "M"); n = len(M) + 8
     p = "".join(f"M{x + 4},{y + 4}h1v1h-1z" for y, r in enumerate(M) for x, c in enumerate(r) if c)
