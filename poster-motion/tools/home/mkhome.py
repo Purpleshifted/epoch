@@ -104,7 +104,7 @@ def more(doc, ko, en, lab=None):
     k = f'<i>{L(*lab)}</i>' if lab else ""
     return f'<p class="more"><a href="#{doc}" data-doc="{doc}">{k}<b>{L(ko + " →", en + " →")}</b></a></p>'
 t_ko, t_en = re.search(r'<span class="ko">(.*?)</span>', h1).group(1), re.search(r'<span class="en">(.*?)</span>', h1).group(1)
-# 개념 — the artist's own text (2026-12-06, "아래버전으로 고쳐봤는데 손봐줘"), touched up lightly: the passive "~에 의해 ~되고"
+# 개념 — the text's title first, larger (the artist, 2026-12-07: "개념 바로 아래에 글 제목이 더 크게"); then the artist's own text (2026-12-06, "아래버전으로 고쳐봤는데 손봐줘"), touched up lightly: the passive "~에 의해 ~되고"
 # made active, spacing, 〈 〉. It opens on the words of the Crawford Lake team's lead, quoted as they stood on the site's
 # first references page (The New York Times, 5 March 2024) — her "인류세는 이미 존재하는 개념이다 … 그대로 인용해".
 QUOTE = ("“We are in the Anthropocene, irrespective of a line on the time scale.”",
@@ -113,12 +113,12 @@ QUOTE = ("“We are in the Anthropocene, irrespective of a line on the time scal
 CLAIM = [("시대의 전체 풍경은 과거가 상상하고, 미래가 해석하며, 현재가 구성한다.", "The whole landscape of an epoch is imagined by the past, interpreted by the future, and composed by the present."),
          ("〈발견된 인류〉는 이 세 시선을 한 교차로에 놓는다.<br>그리고 질문을 던진다.<br>인류라는 종은 어떤 모습으로 발견될 것인지,<br>그 속에서 자신은 무엇으로 남고 싶은지.",
           "<i>Homo inventus</i> sets these three gazes at one crossing.<br>And it asks:<br>in what form will the species called humanity be found,<br>and what, within it, does one want to remain as?"),
-         ("우리는 세계를 살아가는 주체인 동시에, 그저 다른 종과 다를 바 없는 흔적이다.", "We are subjects who live the world and, at the same time, traces no different from any other species'.")]
+         ("우리는 세계를 살아가는 주체이자 발견될 흔적이다.", "We are subjects who live the world, and traces still to be found.")]
 # the one motion graphic — the future looking down into the past (the talk's ①′, the diagram only) — stands beside the
 # concept, on the same screen (the artist, 2026-12-06: "이 모션 그래픽이 '개념' 수정버전 옆에 뜨도록 비율 조정해"): the text on four
 # of the content's columns, the graphic on five; its window shows only what is drawn (x 580–1340, y 190–900 of the stage)
 LOOK = '<figure class="deckfig look" data-step="2" data-crop="580,190,760,710"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>'
-claim = sec("concept", "개념", "CONCEPT", f'      <div class="ctext">\n      <p class="q">{QUOTE[0]}<small>{L(QUOTE[1], QUOTE[2])}</small></p>\n'
+claim = sec("concept", "개념", "CONCEPT", f'      <div class="ctext">\n      <h3 class="ct">{L(t_ko + ".", t_en)}</h3>\n      <p class="q">{QUOTE[0]}<small>{L(QUOTE[1], QUOTE[2])}</small></p>\n'
             + "".join(f"      <p>{L(k, e)}</p>\n" for k, e in CLAIM) + "      " + more("text", t_ko, t_en, ("글", "TEXT")) + "\n      </div>\n      " + LOOK + "\n", " claim")
 look = ""
 

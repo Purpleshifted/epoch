@@ -169,6 +169,8 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 /* 개념: the text on four of the content's columns, the motion graphic on five, beside it */
 .claim .sc{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));column-gap:24px;align-items:start}
 .claim .ctext{grid-column:1/5;min-width:0}
+/* (the text's title, the one thing on the page above the 16: it names what the concept is) */
+.claim .ct{margin:0 0 40px;font-size:24px;font-weight:400;line-height:1.45;letter-spacing:.01em;color:#fff;text-wrap:balance}
 .claim .look{grid-column:5/10;margin-top:-8px}
 .claim .sc p,.feel p{margin:0 0 .9em;max-width:34em;font-size:16px;font-weight:400;line-height:1.8;letter-spacing:0;color:#fff;text-wrap:balance}   /* (lines of even length: no word left alone on a line) */
 .claim .sc p:last-child,.feel p:last-child{margin-bottom:0}
@@ -296,7 +298,7 @@ main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;borde
 @media (max-width:900px){
   html{scroll-snap-type:y proximity}
   .sec:not(.gal+.gal){scroll-snap-align:start}
-  .claim .sc{display:block}.claim .look{margin:40px -20px 0}
+  .claim .sc{display:block}.claim .ct{font-size:20px;margin-bottom:32px}.claim .look{margin:40px -20px 0}
   header.top{height:56px;padding:0 20px}header.top .lang{gap:14px}
   .hero2,.sec,main>footer{display:block;padding-left:20px;padding-right:20px}
   .hero2{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100svh - 96px);padding-bottom:20px}.hero2 .cue{display:none}
@@ -345,10 +347,11 @@ main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;borde
     <h2 class="sl"><span class="ko">개념</span><span class="en">CONCEPT</span></h2>
     <div class="sc">
       <div class="ctext">
+      <h3 class="ct"><span class="ko">시대는 상상되는 한편 해석된다.</span><span class="en">An epoch, imagined and interpreted</span></h3>
       <p class="q">“We are in the Anthropocene, irrespective of a line on the time scale.”<small><span class="ko">프랜신 매카시 · 크로퍼드 호수 연구 책임<br>인류세 제안이 부결된 직후, 『뉴욕 타임스』 2024년 3월 5일</span><span class="en">Francine McCarthy · lead of the Crawford Lake research<br>just after the proposal was voted down, The New York Times, 5 March 2024</span></small></p>
       <p><span class="ko">시대의 전체 풍경은 과거가 상상하고, 미래가 해석하며, 현재가 구성한다.</span><span class="en">The whole landscape of an epoch is imagined by the past, interpreted by the future, and composed by the present.</span></p>
       <p><span class="ko">〈발견된 인류〉는 이 세 시선을 한 교차로에 놓는다.<br>그리고 질문을 던진다.<br>인류라는 종은 어떤 모습으로 발견될 것인지,<br>그 속에서 자신은 무엇으로 남고 싶은지.</span><span class="en"><i>Homo inventus</i> sets these three gazes at one crossing.<br>And it asks:<br>in what form will the species called humanity be found,<br>and what, within it, does one want to remain as?</span></p>
-      <p><span class="ko">우리는 세계를 살아가는 주체인 동시에, 그저 다른 종과 다를 바 없는 흔적이다.</span><span class="en">We are subjects who live the world and, at the same time, traces no different from any other species'.</span></p>
+      <p><span class="ko">우리는 세계를 살아가는 주체이자 발견될 흔적이다.</span><span class="en">We are subjects who live the world, and traces still to be found.</span></p>
       <p class="more"><a href="#text" data-doc="text"><i><span class="ko">글</span><span class="en">TEXT</span></i><b><span class="ko">시대는 상상되는 한편 해석된다 →</span><span class="en">An epoch, imagined and interpreted →</span></b></a></p>
       </div>
       <figure class="deckfig look" data-step="2" data-crop="580,190,760,710"><div class="dfw"><iframe title="" tabindex="-1" aria-hidden="true"></iframe></div></figure>

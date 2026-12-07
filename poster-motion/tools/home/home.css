@@ -59,6 +59,8 @@ header.top .lang button[aria-pressed=true]{background:none;color:var(--ink);bord
 /* 개념: the text on four of the content's columns, the motion graphic on five, beside it */
 .claim .sc{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));column-gap:24px;align-items:start}
 .claim .ctext{grid-column:1/5;min-width:0}
+/* (the text's title, the one thing on the page above the 16: it names what the concept is) */
+.claim .ct{margin:0 0 40px;font-size:24px;font-weight:400;line-height:1.45;letter-spacing:.01em;color:#fff;text-wrap:balance}
 .claim .look{grid-column:5/10;margin-top:-8px}
 .claim .sc p,.feel p{margin:0 0 .9em;max-width:34em;font-size:16px;font-weight:400;line-height:1.8;letter-spacing:0;color:#fff;text-wrap:balance}   /* (lines of even length: no word left alone on a line) */
 .claim .sc p:last-child,.feel p:last-child{margin-bottom:0}
@@ -186,7 +188,7 @@ main>footer .flinks a:hover,main>footer .flinks a:focus-visible{color:#fff;borde
 @media (max-width:900px){
   html{scroll-snap-type:y proximity}
   .sec:not(.gal+.gal){scroll-snap-align:start}
-  .claim .sc{display:block}.claim .look{margin:40px -20px 0}
+  .claim .sc{display:block}.claim .ct{font-size:20px;margin-bottom:32px}.claim .look{margin:40px -20px 0}
   header.top{height:56px;padding:0 20px}header.top .lang{gap:14px}
   .hero2,.sec,main>footer{display:block;padding-left:20px;padding-right:20px}
   .hero2{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100svh - 96px);padding-bottom:20px}.hero2 .cue{display:none}
